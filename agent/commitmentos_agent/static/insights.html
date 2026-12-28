@@ -145,8 +145,8 @@ function renderRuns() {
     $("#why-title").textContent = "Why this agent acted"; $("#why-meta").textContent = "";
     return;
   }
-  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Finance agent",
-                 collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
+  const panes = {sales: "Sales agent", support: "Customer care agent", billing: "Finance agent",
+                 install: "Installation agent", auditor: "Auditor"};
   $("#runs").innerHTML = runs.map(r => {
     const stopped = r.refused.filter(c => MEMORY_RULES.has(c));
     const result = !r.finished ? "Didn't finish" : stopped.length ? `Stopped ${plural(stopped.length, "time", "times")}` : "Done";
@@ -171,8 +171,8 @@ function renderWhy(events) {
   const rows = steps(events);
   const final = events.find(e => e.kind === "final");
   const t = totals(events);
-  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Finance agent",
-                 collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
+  const panes = {sales: "Sales agent", support: "Customer care agent", billing: "Finance agent",
+                 install: "Installation agent", auditor: "Auditor"};
   $("#why-title").textContent = `Why the ${panes[start.pane] || start.pane} acted this way`;
   $("#why-meta").textContent = [start.t ? new Date(start.t).toLocaleString([], {hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"}) : "", t ? secs(t.total_ms) : ""].filter(Boolean).join(" · ");
 
@@ -213,7 +213,7 @@ function renderWhy(events) {
   $("#why-steps").innerHTML = stepsHtml(rows);
 }
 
-const TEAMS = {sales: "sales", support: "support", account: "account", billing: "finance", collections: "collections", install: "installation", auditor: "audit"};
+const TEAMS = {sales: "sales", support: "support", billing: "finance", install: "installation", auditor: "audit"};
 
 async function refresh() {
   try {

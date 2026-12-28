@@ -308,8 +308,8 @@ body{font-family:Figtree,system-ui,sans-serif}
 .cos-chip{border-radius:10px;padding:5px 10px;font-size:13px}
 """
 
-TEAM_WORDS = {"finance": "Finance", "collections": "Collections", "sales": "Sales", "support": "Support",
-              "account": "Account team", "installation": "Installation", "audit": "Audit"}
+TEAM_WORDS = {"finance": "Finance", "sales": "Sales", "support": "Customer care",
+              "installation": "Installation", "audit": "Audit"}
 
 # What each approval sets off, in plain words.
 _OUTCOMES = {

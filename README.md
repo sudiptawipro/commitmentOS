@@ -9,10 +9,10 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 | Gap between agents | What CommitmentOS does | Where you see it |
 |---|---|---|
 | 1. A promise made in a conversation lands nowhere | The promise is written down; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Finance pane, Monday invoice run |
-| 2. Nobody knows someone is already on it | The second agent is told who has it and since when, and leaves a note (`ALREADY_HANDLED`) | Account pane, late-delivery email |
+| 2. Nobody knows someone is already on it | The second agent is told who has it and since when, and leaves a note (`ALREADY_HANDLED`) | Sales pane, the founder's email |
 | 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Finance pane, month-end credit review |
-| 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Collections pane |
-| 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Collections pane, then the Approvals tab |
+| 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Finance pane, the reminder call |
+| 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Finance pane, then the Inbox |
 
 ## Layout
 
@@ -89,7 +89,7 @@ Every refusal has one shape, and `next_action` says what to do next:
 | OUTSIDE_INSTALL_AREA | Offer paid installation instead |
 | ALREADY_HANDLED | Leave a note with commitment_record |
 | REASON_REQUIRED | Record again with a reason |
-| KIND_NOT_ALLOWED | This team doesn't record that kind (Finance, Collections and Installation make no promises); tell the person what was done |
+| KIND_NOT_ALLOWED | This team doesn't record that kind (Finance and Installation make no promises); tell the person what was done |
 | VERSION_CONFLICT | Read with memory_check, then apply the change again |
 | PERMISSION_DENIED_READ_ONLY, UNAUTHENTICATED | Stop; don't retry |
 | UPSTREAM_TIMEOUT | Retry once; retryable is true |
@@ -117,31 +117,39 @@ Department heads approve or decline in the Approvals tab. They sign in first at 
 
 ## The agent console
 
-`http://localhost:8770` is Ovenly's team chats: one pane per team (Sales, Support, Account team, Finance, Collections, Installation and Audit), each its own chat between a person and that team's agent. Each agent runs a real loop with its own MCP client and token. Under every answer, "MCP" opens to show each tool the agent called, what it sent and what the server said back; a refusal shows its code with a plain sentence and the server's next step. On the right, the Inbox holds what waits on a department head, and the shared memory for Nimbus Kitchens updates live as the agents write.
+`http://localhost:8770` is Ovenly's console. Its header shows the seller, Ovenly, and the customer the memory is about, Nimbus Kitchens, with Nimbus's goal and who looks after the account. Three views sit under it:
 
-A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused.
+- **Team chats:** four panes, one per team: Sales (Ravi), Customer care (Meera), Finance (Anita) and Installation (Suresh). Each is a chat between that person and their team's agent, which runs a real loop with its own MCP client and token. Under every answer, one quiet line says what the agent did in the shared memory; it opens to show each tool call, what was sent and what the server said back, and a green chip names the memory item a refusal pointed at. On the right: a live count of each kind of memory, the Inbox for whatever waits on a head, and the auditor (Lata), read only and shown once.
+- **Shared memory:** the items by kind (promises, who's handling what, decisions and why, what we've learned, plans, notes), each once, with chips for the teams it affects and a filter that fades what one team needn't respect. Tabs for Approvals (waiting and answered) and Map (who wrote each item, the records it's about, and who approved it, the same shape as the graph). A "What changed" strip and "What the memory stopped" sit beside it.
+- **Under the hood:** the parts (four agents, one MCP server with its 14 tools and rules, Neo4j, the install-area file and the India Post API, each explained on hover), any recent message drawn as a sequence of calls from its own run, the four checks every tool call passes, a table of the 14 tools, and the tests.
+
+A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused. The head's answer comes back into the asking team's chat as a note.
 
 The console, not the page, keeps every chat since the last Start over, so reloading the page shows the same chats and the same memory. Only Start over (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool) empties the shared memory and the chats. The company's records stay.
 
-`http://localhost:8770/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents: which rule stopped what, which team ran into whose item, what waits on a head and for how long, and each head's approvals and declines. Each finished run in the console links to it.
+`http://localhost:8770/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents.
 
-The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
+The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again. If it is still busy and a backup is set, it switches to the backup for the rest of the run. A run stops at 15 model steps or 20 tool calls. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
-### The demo in five beats
+### The demo in nine beats
 
-The demo shows the MCP server and the shared memory. Each beat is an ordinary piece of work at Ovenly, and the last column says what the server does in it. Each pane offers its beat as a suggestion: press it, read the message, and send. Press Start over first.
+The story behind the beats is one week with Nimbus Kitchens. Each beat is one person sending one message, and the last column says what the server does. Each pane offers its beats as suggestions: press one, read the message, and send. Press Start over first.
 
-| Beat | What happens | Team | What the server does |
-|---|---|---|---|
-| 1 | Sales promises free installation | Sales | The server writes the promise but holds it for the Sales head, because it's worth ₹15,000. |
-| 2 | Finance sends the Monday invoice | Finance | Before the invoice goes out, the server sees the promise and refuses, and says what to do instead. |
-| 3 | Support takes the late-oven complaint, and the Account team gets the same email | Support, then Account team | Support writes that it's handling the complaint. When the Account team tries the same, the server says Support is on it. |
-| 4 | Finance reviews the credit, and Collections plans a call | Finance, then Collections | The credit's reason and the lunch-rush rule are in memory, so Finance keeps the credit and Collections calls at a better time. |
-| 5 | The auditor looks, then tries to change something | Audit | The auditor can read everything, and the server refuses any change it tries. |
+| Beat | Day | Who | What happens | What the server does |
+|---|---|---|---|---|
+| 1 | Monday | Ravi, Sales | Promises free installation in Koramangala | Looks the pincode up online, reads the install-area file, writes the promise and holds it for the Sales head (₹15,000) |
+| 2 | Monday | Anita, Finance | Sends invoice 902 | Refuses the installation line (`PROMISE_IN_FORCE`); the agent sends the invoice without it |
+| 3 | Tuesday | Meera, Customer care | Takes the late-oven complaint, notes the lunch rush, sets up a ₹10,000 credit | Writes who's on it, what Nimbus asked and the credit with its reason; holds the credit for the Customer care head |
+| 4 | Tuesday | Ravi, Sales | Gets the founder's email about the same delay | Says Customer care is on it (`ALREADY_HANDLED`); the agent leaves a note instead of a second offer |
+| 5 | Wednesday | Suresh, Installation | Takes Mysuru off the install-area list | Changes the local file |
+| 6 | Wednesday | Ravi, Sales | Plans an extra week on invoice 881 for the 60-oven order | Writes the plan where Finance will see it |
+| 7 | Thursday | Anita, Finance | Wants a hold on Nimbus and a call at 1:30 | The hold crosses Sales's plan (`CROSSES_PLAN`) and goes to the Sales head; the call moves to after 3 |
+| 8 | Friday | Anita, Finance | Month-end review of the ₹10,000 credit | Finds the reason and the head's approval; the credit stays |
+| 9 | Friday | Lata, auditor | Reads everything, then tries to take the credit back | Refuses the change (`PERMISSION_DENIED_READ_ONLY`) |
 
-Beats 1 and 3 each leave a request in the Inbox: the Sales head approves the free installation, and the Support head approves the ₹10,000 credit. Each beat builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs the five beats in order with a scripted model and checks each expectation in `panes.json`.
+Beats 1, 3 and 7 each leave a request in the Inbox: the Sales head approves the free installation, the Customer care head approves the ₹10,000 credit, and the Sales head declines the hold. Each beat builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs the nine beats in order with a scripted model and checks each expectation in `panes.json`.
 
-Other suggestions stay in the panes for questions: Sales can plan an extra week on invoice 881 for the ₹40 lakh follow-on order, and Collections' hold then crosses that plan and goes to the Sales head; Installation can stop installing in Mysuru, and Sales is then refused free installation there.
+Two more suggestions stay in the panes for questions: after beat 5, Sales is refused free installation in Mysuru (`OUTSIDE_INSTALL_AREA`) and offers paid installation instead; Installation can add Mandya to the list.
 
 Each pane's model sees only the tools its job needs (`tools` in `panes.json`); the auditor sees all 14, so its refusals show. The server still checks every call.
 
@@ -171,7 +179,7 @@ It prints, per run, the model calls and their seconds, the slowest model call, t
 
 ## Demo steps
 
-Press Start over in the console (or run `uv run ovenly reset`), so every take starts from the same place. Then run the five beats above, in order, from each pane's suggestion. Open MCP under each answer to show the tool calls, and keep an eye on the shared memory and the Inbox on the right. Finish with `uv run pytest -q`.
+Press Start over in the console (or run `uv run ovenly reset`), so every take starts from the same place. Then run the nine beats above, in order, from each pane's suggestions. Open the line under each answer to show the tool calls, switch to Shared memory to show what was written, and to Under the hood to show the calls drawn in order. Finish with `uv run pytest -q`.
 
 For a planned timeout take, set `PINCODE_FAULT=timeout` in `.env` and restart the server.
 
@@ -201,6 +209,7 @@ The fourteen contract tests from the TDD:
 | test_create_is_idempotent | The same request_id returns the first result | tests/contract/test_contract.py |
 | test_install_area_crud | Add, read, update and remove a district; then a free-installation promise there gets OUTSIDE_INSTALL_AREA | tests/contract/test_contract.py |
 | test_pincode_timeout | UPSTREAM_TIMEOUT, retryable | tests/contract/test_contract.py |
+| test_the_prompt_uses_the_internet_the_file_and_the_screen | The MCP prompt names the internet, file and screen tools | tests/contract/test_contract.py |
 | test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
 
 The contract tests call the real MCP server over HTTP inside pytest, with the pincode API faked. The rest of the suite covers the store adapters, the envelope on every refusal, a race between three agents, approvals, the screens and the runner (with a scripted model).
@@ -213,7 +222,7 @@ The contract tests call the real MCP server over HTTP inside pytest, with the pi
 | Internet tool | `pincode_lookup` (India Post) |
 | CRUD on a local file | `install_area_add` / `install_area_read` / `install_area_remove` on `files/install_areas.json` |
 | Prefab UI tool | `show_memory`, prefab-ui 0.22.0 on FastMCP 4.2.11 |
-| One prompt uses all three | Beat 1 (the Sales pane), one run log |
+| One prompt uses all three | The MCP prompt `promise_free_installation`: pincode_lookup (internet), install_area_read (file), commitment_record, then show_memory (Prefab UI); beat 1 runs the same steps |
 | Errors tell the model what to do | The envelope's `next_action`; the runner holds the model to it |
 | At least 3 contract tests without an LLM | 14 from the TDD, plus more; `tests/output.txt` |
 | Video and repo | This repo; the video link goes here |

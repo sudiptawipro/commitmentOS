@@ -41,7 +41,7 @@ def test_customer_story_tells_each_team_what_to_respect(mcp):
     teams = {t["team"]: t["items"] for t in data["before_you_act"]}
     finance = [i["rule"] for i in teams["finance"]]
     assert any(r.startswith("Keep Sales's promise: Free installation") for r in finance)
-    collections = [i["rule"] for i in teams["collections"]]
+    collections = [i["rule"] for i in teams["finance"]]
     assert "Don't work against Sales's plan" in collections
     assert any("lunch rush" in r for r in collections)
     assert not any(i["owner"] == "sales" for i in teams["sales"])  # a team isn't told about its own items
@@ -74,9 +74,9 @@ def test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory(mcp):
 
 
 def test_a_reset_starts_insights_from_nothing(mcp):
-    out = mcp.call("account", "commitment_record", {"kind": "handling", "what": "Account is answering Nimbus",
+    out = mcp.call("sales", "commitment_record", {"kind": "handling", "what": "Account is answering Nimbus",
                                                      "about": ["tkt-311"]})
-    assert out["error"]["error_code"] == "ALREADY_HANDLED"  # Support's seeded handling is in the way
+    assert out["error"]["error_code"] == "ALREADY_HANDLED"  # Customer care's seeded handling is in the way
     before = mcp.http("GET", "/data/insights").json()
     assert before["refusals"] >= 1 and before["since"]
     resp = mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"})

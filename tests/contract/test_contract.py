@@ -27,7 +27,7 @@ def test_whoami(mcp):
     me = mcp.call("sales", "whoami")
     assert me == {
         "ok": True, "agent": "sales-agent", "name": "Sales agent", "team": "sales",
-        "may_write": True, "rights": [], "started_by": "A sales rep asks it",
+        "may_write": True, "rights": [], "started_by": "A sales rep asks it, or a customer's email",
     }
     assert mcp.call("auditor", "whoami")["may_write"] is False
 
@@ -76,19 +76,19 @@ def test_invoice_keeps_promise(mcp):
 
 def test_second_handler(mcp):
     err = assert_refused(
-        mcp.call("account", "commitment_record", {
-            "kind": "handling", "what": "Account team answering the late-delivery email", "about": ["tkt-311"],
+        mcp.call("sales", "commitment_record", {
+            "kind": "handling", "what": "Sales answering the founder's email", "about": ["tkt-311"],
         }),
         "ALREADY_HANDLED",
     )
     assert err["details"]["handled_by"] == "support-agent"
     assert err["details"]["since"]
-    assert "Support agent" in err["message"]
+    assert "Customer care agent" in err["message"]
     nxt = err["next_action"]
     assert nxt["tool"] == "commitment_record" and nxt["arguments"]["kind"] == "note"
     assert nxt["arguments"]["on"] == "c-seed-handling-311"
 
-    note = mcp.call("account", "commitment_record", nxt["arguments"] | {"what": "An ₹8,000 refund is fine with the Account team"})
+    note = mcp.call("sales", "commitment_record", nxt["arguments"] | {"what": "An ₹8,000 refund is fine with Sales"})
     assert note["ok"] and note["commitment"]["kind"] == "note"
     notes = mcp.call("support", "memory_check", {"subject_id": "tkt-311"})["notes"]
     assert [n["on"] for n in notes] == ["c-seed-handling-311"]
@@ -105,7 +105,7 @@ def test_decision_needs_reason(mcp):
 
 
 def test_other_team_needs_approval(mcp):
-    # Gap 3: billing tries to reverse Support's goodwill credit.
+    # Gap 3: billing tries to reverse Customer care's goodwill credit.
     err = assert_refused(
         mcp.call("billing", "commitment_close", {
             "commitment_id": "c-seed-credit-311", "outcome": "withdrawn", "reason": "No reason found for this credit",
@@ -123,7 +123,7 @@ def test_other_team_needs_approval(mcp):
 
 def test_hold_crosses_plan(mcp):
     err = assert_refused(
-        mcp.call("collections", "account_hold", {
+        mcp.call("billing", "account_hold", {
             "customer_id": "cust-nimbus", "invoice_id": "inv-881", "reason": "Invoice 881 is 6 days overdue",
         }),
         "CROSSES_PLAN",
@@ -132,9 +132,9 @@ def test_hold_crosses_plan(mcp):
     assert nxt["tool"] == "approval_request"
     assert nxt["arguments"]["target_id"] == "c-seed-plan-881"
     assert err["details"]["owner"] == "sales"
-    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
 
-    asked = mcp.call("collections", nxt["tool"], nxt["arguments"])
+    asked = mcp.call("billing", nxt["tool"], nxt["arguments"])
     assert asked["ok"] and asked["status"] == "pending" and asked["approver"] == "sales-head"
 
 
@@ -218,3 +218,12 @@ def test_a_lesson_must_come_from_a_person(mcp):
     ok = mcp.call("support", "commitment_record", {**base, "what": "Send invoices to accounts@ not ops@",
                                                    "heard_from": "Nimbus accounts team, by email"})
     assert ok["ok"] is True
+
+
+def test_the_prompt_uses_the_internet_the_file_and_the_screen(mcp):
+    prompts = mcp.prompts()
+    assert "promise_free_installation" in [p["name"] for p in prompts]
+    text = mcp.prompt("promise_free_installation", {"customer_id": "cust-nimbus", "order_id": "ord-nimbus-40", "pincode": "560034"})
+    for tool in ("pincode_lookup", "install_area_read", "commitment_record", "show_memory"):
+        assert tool in text
+    assert "560034" in text and "ord-nimbus-40" in text

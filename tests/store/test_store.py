@@ -120,6 +120,6 @@ def test_reset_gives_a_blank_shared_memory_over_the_records(store, areas):
         for label in ("Commitment", "Event", "Approval", "Refusal"):
             assert tx.find(label) == [], label
         assert {n["id"] for n in tx.find("Invoice")} == {"inv-881", "inv-902"}
-        assert len(tx.find("Agent")) == 7 and tx.get("cust-nimbus") is not None
+        assert len(tx.find("Agent")) == 5 and tx.get("cust-nimbus") is not None
         assert tx.out("inv-902", "FOR")[0]["id"] == "ord-nimbus-40"
     assert areas.find("Mysore") is not None

@@ -6,9 +6,9 @@ HOLD = {"customer_id": "cust-nimbus", "invoice_id": "inv-881", "reason": "Invoic
 
 
 def _ask_hold(mcp):
-    refused = mcp.call("collections", "account_hold", HOLD)
+    refused = mcp.call("billing", "account_hold", HOLD)
     nxt = refused["error"]["next_action"]
-    return mcp.call("collections", nxt["tool"], nxt["arguments"])
+    return mcp.call("billing", nxt["tool"], nxt["arguments"])
 
 
 def test_agent_cannot_approve(mcp):
@@ -17,20 +17,20 @@ def test_agent_cannot_approve(mcp):
     # No MCP tool approves anything.
     assert not [t for t in mcp.tools() if "approve" in t and t != "approval_request"]
     # An agent's token can't sign in to the approvals screen...
-    resp = mcp.sign_in("collections")
+    resp = mcp.sign_in("billing")
     assert resp.status_code == 403 and resp.json()["error_code"] == "AGENT_CANNOT_APPROVE"
     # ...and can't decide with its bearer token either.
     resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"},
-                    headers={"Authorization": "Bearer t-collections"})
+                    headers={"Authorization": "Bearer t-billing"})
     assert resp.status_code == 403 and resp.json()["error_code"] == "AGENT_CANNOT_APPROVE"
     # The wrong head can't decide another team's request.
     assert mcp.sign_in("support_head").status_code == 200
     resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
     assert resp.status_code == 403 and resp.json()["error_code"] == "NOT_YOURS"
     # Still pending, account not held.
-    approvals = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})["approvals"]
+    approvals = mcp.call("billing", "memory_check", {"subject_id": "inv-881"})["approvals"]
     assert [a["status"] for a in approvals] == ["pending"]
-    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
 
 
 def test_sales_head_declines_the_hold(mcp):
@@ -39,10 +39,10 @@ def test_sales_head_declines_the_hold(mcp):
     resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "decline", "note": "The ₹40 lakh order closes this week"})
     assert resp.status_code == 200 and resp.json()["status"] == "declined"
     # Decline leaves the plan as it was, and the agent learns the outcome from memory_check.
-    check = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})
+    check = mcp.call("billing", "memory_check", {"subject_id": "inv-881"})
     assert check["plans"][0]["id"] == "c-seed-plan-881" and check["plans"][0]["status"] == "in_force"
     assert check["approvals"][0]["status"] == "declined"
-    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
     # A decided request can't be decided again.
     again = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
     assert again.status_code == 409
@@ -56,7 +56,7 @@ def test_approve_rechecks_the_version(mcp):
     mcp.sign_in("sales_head")
     resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
     assert resp.status_code == 200 and resp.json()["status"] == "expired"
-    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
 
 
 def test_approve_carries_out_the_action(mcp):
@@ -64,7 +64,7 @@ def test_approve_carries_out_the_action(mcp):
     mcp.sign_in("sales_head")
     resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
     assert resp.json()["status"] == "approved"
-    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is True
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is True
 
 
 def test_head_agrees_to_a_promise_over_the_limit(mcp):
@@ -153,7 +153,7 @@ def test_a_head_decides_inside_the_console(mcp):
     assert run(no_head)["ok"] is False
 
     async def agent_sign_in():
-        return await console.head_sign_in("tab-1", TOKENS["COLLECTIONS_TOKEN"])
+        return await console.head_sign_in("tab-1", TOKENS["BILLING_TOKEN"])
     assert "agent's token" in run(agent_sign_in)["message"]
 
     async def head_sign_in():
@@ -166,9 +166,9 @@ def test_a_head_decides_inside_the_console(mcp):
         return await console.decide("tab-1", approval_id, head["id"], "decline", "The 40-lakh order closes this week")
     out = run(decline)
     assert out["ok"] and out["result"]["status"] == "declined"
-    check = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})
+    check = mcp.call("billing", "memory_check", {"subject_id": "inv-881"})
     assert check["approvals"][0]["status"] == "declined"
-    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
 
 
 def test_a_credit_cant_skip_the_head_by_being_written_as_a_promise(mcp):
@@ -179,11 +179,11 @@ def test_a_credit_cant_skip_the_head_by_being_written_as_a_promise(mcp):
     nxt = out["error"]["next_action"]
     assert nxt["tool"] == "commitment_record" and nxt["arguments"]["kind"] == "decision"
     assert nxt["arguments"]["terms"]["credit"] == 10000
-    # Following the hint, the credit waits on the Support head.
+    # Following the hint, the credit waits on the Customer care head.
     args = {**nxt["arguments"], "reason": "Six ovens came nine days late"}
     args.pop("ends_when", None)
     made = mcp.call("support", "commitment_record", args)
-    assert made["commitment"]["status"] == "pending" and made["approval"]["approver_name"] == "Support head"
+    assert made["commitment"]["status"] == "pending" and made["approval"]["approver_name"] == "Customer care head"
 
 
 def test_a_credit_decision_must_say_how_much(mcp):

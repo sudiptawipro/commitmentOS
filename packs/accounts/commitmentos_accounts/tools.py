@@ -23,7 +23,7 @@ from commitmentos.commitments import check, write_event
 from commitmentos.errors import Refusal
 from commitmentos.model import now
 from commitmentos.org import Caller
-from commitmentos.rules import get_or_404, require_writer
+from commitmentos.rules import get_or_404, require_writer, team_words
 from commitmentos.server import CommitmentServer, current_caller
 from commitmentos.store.base import GraphTx, Node
 
@@ -62,15 +62,15 @@ class AccountsPack:
         kind, terms = item.get("kind"), item.get("terms") or {}
         about = " ".join(item.get("about") or [])
         if kind == "promise" and terms.get("waives"):
-            return {"finance", "installation", "collections"}
+            return {"finance", "installation"}
         if kind == "plan" and "inv-" in about:
-            return {"collections", "finance"}
+            return {"finance"}
         if kind == "handling":
-            return {"account", "sales", "support", "collections"}
+            return {"sales", "support", "finance"}
         if kind == "learned":
-            return {"sales", "support", "account", "collections", "installation"}
+            return {"sales", "support", "finance", "installation"}
         if kind == "decision" and terms.get("credit"):
-            return {"finance", "collections", "account"}
+            return {"finance", "sales"}
         return None
 
     def waived_value(self, tx: GraphTx, draft: dict[str, Any]) -> int | None:
@@ -253,8 +253,8 @@ class AccountsPack:
                 continue
             raise Refusal(
                 "CROSSES_PLAN",
-                f"{item['owner'].capitalize()} plans: {item['what']}. A hold now would cut across it.",
-                instruction=f"Don't hold the account. Ask the {item['owner']} head with approval_request.",
+                f"{team_words(tx, item['owner'])} plans: {item['what']}. A hold now would cut across it.",
+                instruction=f"Don't hold the account. Ask the {team_words(tx, item['owner'])} head with approval_request.",
                 tool="approval_request",
                 arguments={
                     "target_id": item["id"],
@@ -319,6 +319,28 @@ class AccountsPack:
 
         core.on_reset(reset_demo)
         core.affects = self.affects
+
+        @core.mcp.prompt(
+            name="promise_free_installation",
+            description="Promise a customer free installation, but only where Ovenly installs: looks the pincode "
+                        "up online, checks the install-area file, writes the promise, then shows the shared memory.",
+        )
+        def promise_free_installation(
+            customer_id: Annotated[str, Field(description="The customer, such as cust-nimbus")],
+            order_id: Annotated[str, Field(description="The order the ovens are on, such as ord-nimbus-40")],
+            pincode: Annotated[str, Field(description="The kitchen's 6-digit pincode, such as 560034")],
+        ) -> str:
+            return (
+                f"A customer wants free installation for the kitchen at pincode {pincode}, on order {order_id}.\n"
+                f"1. Call memory_check on {order_id} and respect anything in force.\n"
+                f"2. Call pincode_lookup with pincode {pincode} to get the district from India Post.\n"
+                "3. Call install_area_read and check the district is on Ovenly's install-area list.\n"
+                "4. If it is, call commitment_record with kind promise, what 'Free installation on the order', "
+                f"about ['{order_id}'], terms {{'waives': 'installation', 'pincode': '{pincode}'}} and an ends_when. "
+                "If it isn't, don't promise it free; offer paid installation and record that instead.\n"
+                f"5. Call show_memory on {customer_id} so the person sees what the shared memory now holds.\n"
+                "Then tell the person in one or two plain sentences what you did, and whether it waits on a head."
+            )
 
         @core.tool("customer_read", read_only=True)
         def customer_read(

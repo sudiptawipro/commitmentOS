@@ -1,4 +1,4 @@
-"""One name for each team, everywhere a person reads it.
+"""One name for each of the four teams and the auditor, everywhere a person reads it.
 
 The table is the one at the top of the demo's expected-state page. A test fails if an old
 name, such as Billing for Finance, shows up again in text a person reads."""
@@ -18,14 +18,13 @@ ROOT = Path(__file__).resolve().parents[2]
 # pane id: (team, person, agent, head)
 TEAMS = {
     "sales": ("Sales", "Ravi", "Sales agent", "Sales head"),
-    "support": ("Support", "Meera", "Support agent", "Support head"),
-    "account": ("Account team", "Kabir", "Account agent", "Account lead"),
+    "support": ("Customer care", "Meera", "Customer care agent", "Customer care head"),
     "billing": ("Finance", "Anita", "Finance agent", "Finance head"),
-    "collections": ("Collections", "Imran", "Collections agent", "Collections lead"),
     "install": ("Installation", "Suresh", "Installation agent", "Installation lead"),
     "auditor": ("Audit", "Lata", "Auditor", "Audit lead"),
 }
-OLD_NAMES = [r"\bBilling\b", r"\bbilling agent\b", r"\bAccounts\b", r"\bAccount manager agent\b"]
+OLD_NAMES = [r"\bBilling\b", r"\bbilling agent\b", r"\bAccounts\b", r"\bAccount manager agent\b",
+             r"\bAccount team\b", r"\bCollections\b", r"\bSupport (head|agent|team)\b", r"\bKabir\b", r"\bImran\b"]
 UI_FILES = [
     "agent/commitmentos_agent/static/console.html",
     "agent/commitmentos_agent/static/insights.html",
@@ -59,8 +58,8 @@ def test_every_pane_uses_the_one_name_for_its_team():
     assert set(panes) == set(TEAMS)
     agents = {a.team: a.name for a in ORG.agents}
     teams = {t.id: t for t in ORG.teams}
-    team_of_pane = {"sales": "sales", "support": "support", "account": "account", "billing": "finance",
-                    "collections": "collections", "install": "installation", "auditor": "audit"}
+    team_of_pane = {"sales": "sales", "support": "support", "billing": "finance",
+                    "install": "installation", "auditor": "audit"}
     for pane_id, (team, person, agent, head) in TEAMS.items():
         p = panes[pane_id]
         assert (p["team_name"], p["person"], p["title"]) == (team, person, agent), pane_id

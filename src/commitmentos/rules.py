@@ -49,6 +49,12 @@ GROUP_NAMES = {
 }
 
 
+def team_words(tx: GraphTx, team_id: str) -> str:
+    """A team's own name, such as Customer care for support."""
+    node = tx.get(team_id)
+    return (node or {}).get("name") or team_id
+
+
 def require_writer(caller: Caller) -> None:
     if caller.read_only:
         raise Refusal(
@@ -496,7 +502,7 @@ class MemoryService:
             if owner != caller.team:  # rule 3
                 raise Refusal(
                     "OWNER_APPROVAL_REQUIRED",
-                    f"This {node['kind']} belongs to {owner}. Only {owner} can change it, or its head must agree.",
+                    f"This {node['kind']} belongs to {team_words(tx, owner)}. Only {team_words(tx, owner)} can change it, or its head must agree.",
                     tool="approval_request",
                     arguments={
                         "target_id": commitment_id,
@@ -583,10 +589,10 @@ class MemoryService:
                 agreed = tx.out(commitment_id, "AGREED_BY")
                 raise Refusal(
                     "OWNER_APPROVAL_REQUIRED",
-                    f"This {node['kind']} belongs to {owner}"
+                    f"This {node['kind']} belongs to {team_words(tx, owner)}"
                     + (f" and {agreed[0].get('name', agreed[0]['id'])} agreed to it" if agreed else "")
                     + (f". Its reason: {node['reason']}" if node.get("reason") else "")
-                    + f". Only {owner} can close it, or its head must agree.",
+                    + f". Only {team_words(tx, owner)} can close it, or its head must agree.",
                     tool="approval_request",
                     arguments={
                         "target_id": commitment_id,

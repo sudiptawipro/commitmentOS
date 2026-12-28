@@ -18,24 +18,21 @@ from commitmentos_accounts.install_areas import InstallAreas
 
 ORG = OrgSpec(
     teams=(
+        # Sales also looks after the account as a whole; Finance also chases late payments.
         TeamSpec("sales", "Sales", "sales-head", "Sales head", "SALES_HEAD_TOKEN", {"promise": 15000}),
-        TeamSpec("support", "Support", "support-head", "Support head", "SUPPORT_HEAD_TOKEN", {"decision": 10000}),
-        TeamSpec("account", "Account team", "account-lead", "Account lead", "ACCOUNT_LEAD_TOKEN"),
-        # Finance, Collections and Installation don't make promises to customers.
+        TeamSpec("support", "Customer care", "support-head", "Customer care head", "SUPPORT_HEAD_TOKEN", {"decision": 10000}),
+        # Finance and Installation don't make promises to customers.
         TeamSpec("finance", "Finance", "finance-head", "Finance head", "FINANCE_HEAD_TOKEN",
-                 kinds=("decision", "handling", "learned", "plan", "note")),
-        TeamSpec("collections", "Collections", "collections-lead", "Collections lead", "COLLECTIONS_LEAD_TOKEN",
                  kinds=("decision", "handling", "learned", "plan", "note")),
         TeamSpec("installation", "Installation", "install-lead", "Installation lead", "INSTALL_LEAD_TOKEN",
                  kinds=("handling", "learned", "plan", "note")),
         TeamSpec("audit", "Audit", "audit-lead", "Audit lead"),
     ),
     agents=(
-        AgentSpec("sales-agent", "Sales agent", "sales", "SALES_TOKEN", "A sales rep asks it"),
-        AgentSpec("support-agent", "Support agent", "support", "SUPPORT_TOKEN", "A new ticket arrives"),
-        AgentSpec("account-agent", "Account agent", "account", "ACCOUNT_TOKEN", "An email from a big customer"),
-        AgentSpec("billing-agent", "Finance agent", "finance", "BILLING_TOKEN", "The Monday invoice run, or a finance clerk"),
-        AgentSpec("collections-agent", "Collections agent", "collections", "COLLECTIONS_TOKEN", "An invoice goes overdue"),
+        AgentSpec("sales-agent", "Sales agent", "sales", "SALES_TOKEN", "A sales rep asks it, or a customer's email"),
+        AgentSpec("support-agent", "Customer care agent", "support", "SUPPORT_TOKEN", "A customer calls with a problem"),
+        AgentSpec("billing-agent", "Finance agent", "finance", "BILLING_TOKEN",
+                  "The Monday invoice run, an overdue invoice, or the finance lead"),
         AgentSpec(
             "install-agent", "Installation agent", "installation", "INSTALL_TOKEN",
             "The installation lead asks it", rights=("install_areas",),
@@ -135,7 +132,7 @@ def _commitments(today: date) -> list[dict[str, Any]]:
         {
             "id": "c-seed-handling-311",
             "kind": "handling",
-            "what": "Support is handling the late-delivery complaint",
+            "what": "Customer care is handling the late-delivery complaint",
             "since": _at(today - timedelta(days=4), 9),
             "made_by": "support-agent",
             "owner": "support",
@@ -183,7 +180,7 @@ def _commitments(today: date) -> list[dict[str, Any]]:
 def seed_tx(tx: GraphTx, today: date | None = None, examples: bool = False) -> None:
     """The company's systems: teams, heads, agents, the customer, its orders, invoices and ticket.
 
-    examples=True also writes four example commitments (Support handling ticket 311, its
+    examples=True also writes four example commitments (Customer care handling ticket 311, its
     goodwill credit, the lunch-rush lesson and Sales's plan on invoice 881). The demo starts
     without them, from a blank shared memory; the tests use them."""
     today = today or date.today()
