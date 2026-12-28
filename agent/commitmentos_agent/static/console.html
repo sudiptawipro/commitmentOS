@@ -152,7 +152,9 @@ async function boot() {
   $("#screens").href = cfg.screens_url;
   $("#approvals").href = cfg.approvals_url;
   const m = $("#model");
-  m.textContent = cfg.model_ready ? `Model: ${cfg.model}` : "No model key: set GEMINI_API_KEY in .env";
+  m.textContent = cfg.model_ready
+    ? `Model: ${cfg.model} · Backup: ${cfg.backup_model || "none"}`
+    : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");
   if (!cfg.model_ready) m.classList.add("off");
   const root = $("#panes");
   for (const p of cfg.panes) {

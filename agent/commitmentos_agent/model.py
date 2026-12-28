@@ -44,6 +44,13 @@ class Model(Protocol):
     def add_user(self, text: str) -> None: ...
 
 
+def models_from_env() -> tuple[str | None, str | None]:
+    """(main model, backup model) from .env: GEMINI_MODEL and GEMINI_FALLBACK_MODEL. Empty means not set."""
+    main = os.environ.get("GEMINI_MODEL", "").strip() or None
+    fallback = os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or None
+    return main, fallback
+
+
 def _clean_schema(schema: dict[str, Any]) -> dict[str, Any]:
     """Drop keys Gemini's function declarations don't take."""
     drop = {"$schema", "title", "additionalProperties"}
@@ -65,10 +72,12 @@ class GeminiModel:
         key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not key:
             raise RuntimeError("Set GEMINI_API_KEY in .env to run the agents with Gemini.")
-        self.name = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
-        # A second model for when the main one stays busy. Set GEMINI_FALLBACK_MODEL=none to turn it off.
-        fallback = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
-        self.fallback_name = None if fallback.lower() in ("", "none", "off") else fallback
+        main, fallback = models_from_env()
+        self.name = model or main
+        if not self.name:
+            raise RuntimeError("Set GEMINI_MODEL in .env, for example GEMINI_MODEL=gemini-3.5-flash.")
+        # The backup for when the main model stays busy; none unless GEMINI_FALLBACK_MODEL is set.
+        self.fallback_name = fallback
         self._client = genai.Client(api_key=key)
         self._contents: list[Any] = []
         self._config: Any = None

@@ -15,6 +15,7 @@ it picks, add the result, repeat until it answers or hits the cap.
 from __future__ import annotations
 
 import json
+import os
 import time
 import uuid
 from collections.abc import Callable
@@ -33,7 +34,19 @@ from commitmentos_agent.model import Model, ToolCall, ToolSpec
 MAX_STEPS = 15
 MAX_TOOL_CALLS = 20
 RETRY_WAITS = (3.0, 8.0)
-MODEL_BUSY_WAITS = (2.0, 5.0, 10.0)
+MODEL_BUSY_WAITS = (2.0, 5.0, 10.0)  # default; MODEL_RETRY_WAITS in .env overrides it
+
+
+def busy_waits_from_env() -> tuple[float, ...]:
+    """MODEL_RETRY_WAITS="2,5,10": seconds to wait before each retry of a busy model."""
+    raw = os.environ.get("MODEL_RETRY_WAITS", "").strip()
+    if not raw:
+        return MODEL_BUSY_WAITS
+    try:
+        waits = tuple(float(x) for x in raw.split(",") if x.strip())
+    except ValueError:
+        return MODEL_BUSY_WAITS
+    return tuple(w for w in waits if w >= 0)
 BUSY_CODES = {429, 500, 502, 503, 504}
 
 
@@ -112,7 +125,9 @@ class Runner:
         log_dir: str | Path = "logs",
         sleep: Callable[[float], None] = time.sleep,
         transport_factory: Callable[[str], Any] | None = None,
+        busy_waits: tuple[float, ...] | None = None,
     ) -> None:
+        self.busy_waits = busy_waits if busy_waits is not None else busy_waits_from_env()
         self.server_url = server_url
         self.model_factory = model_factory
         self.log_dir = Path(log_dir)
@@ -199,13 +214,14 @@ class Runner:
     async def _next_turn(self, model: Model, log: Callable[..., None]) -> Any:
         """Ask the model for its next turn, waiting out a busy model.
 
-        Retries after 2, 5 and 10 seconds. If the model is still busy and a
-        fallback model is set (GEMINI_FALLBACK_MODEL), switches to it and
-        tries the same way once more. The conversation so far is kept.
+        Retries after each wait in MODEL_RETRY_WAITS (default 2, 5 and 10
+        seconds). If the model is still busy and GEMINI_FALLBACK_MODEL is set,
+        switches to it and tries the same way once more, keeping the
+        conversation. With no fallback set, the run stops with a plain message.
         """
         switched = False
         while True:
-            waits = list(MODEL_BUSY_WAITS)
+            waits = list(self.busy_waits)
             while True:
                 try:
                     return await anyio.to_thread.run_sync(model.next_turn)

@@ -21,7 +21,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
-from commitmentos_agent.model import GeminiModel, Model
+from commitmentos_agent.model import GeminiModel, Model, models_from_env
 from commitmentos_agent.runner import ModelBusy, Pane, Runner
 
 
@@ -95,12 +95,14 @@ class Console:
                 token = os.environ.get(spec["token_env"], "")
                 who = await console.whoami(token) if token else {"ok": False, "error": {"message": f"{spec['token_env']} is not set in .env"}}
                 panes.append({k: v for k, v in spec.items() if k != "token_env"} | {"whoami": who})
-            model_ready = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+            main_model, backup_model = models_from_env()
+            model_ready = bool((os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")) and main_model)
             return JSONResponse({
                 "panes": panes,
                 "screens_url": console.config.get("screens_url"),
                 "approvals_url": console.config.get("approvals_url"),
-                "model": os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"),
+                "model": main_model,
+                "backup_model": backup_model,
                 "model_ready": model_ready,
             })
 

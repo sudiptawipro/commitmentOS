@@ -27,6 +27,7 @@ def _runner(mcp, tmp_path, app=None) -> Runner:
         model_factory=lambda: ScriptedModel([]),
         log_dir=tmp_path,
         sleep=lambda s: None,
+        busy_waits=(2.0, 5.0, 10.0),
         transport_factory=lambda token: StreamableHttpTransport(
             "http://localhost/mcp", headers={"Authorization": f"Bearer {token}"}, httpx_client_factory=factory
         ),
@@ -238,3 +239,16 @@ def test_busy_model_without_fallback_gives_a_plain_error(mcp, tmp_path):
     model = _FlakyModel(99, [], final="never")
     with pytest.raises(ModelBusy, match="busy right now"):
         _run(mcp, _runner(mcp, tmp_path), "billing", "hi", model)
+
+
+def test_model_settings_come_from_env(monkeypatch):
+    from commitmentos_agent.model import models_from_env
+    from commitmentos_agent.runner import busy_waits_from_env
+
+    monkeypatch.setenv("GEMINI_MODEL", "main-x")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "")
+    monkeypatch.setenv("MODEL_RETRY_WAITS", "1, 3")
+    assert models_from_env() == ("main-x", None)
+    assert busy_waits_from_env() == (1.0, 3.0)
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-y")
+    assert models_from_env() == ("main-x", "backup-y")
