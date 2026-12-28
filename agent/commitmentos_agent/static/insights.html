@@ -136,8 +136,15 @@ function renderHeads() {
 
 function renderRuns() {
   const runs = data.runs || [];
-  if (!runs.length) return;
-  if (!chosen) chosen = runs[0].run;
+  if (!runs.some(r => r.run === chosen)) chosen = runs.length ? runs[0].run : null;
+  if (!runs.length) {
+    // A blank shared memory: nothing from before the last Start over.
+    $("#runs").innerHTML = `<li class="muted">No runs yet. Start one in the console.</li>`;
+    $("#why").innerHTML = `<p class="muted">Send a message in the console. This page explains each agent's run as it finishes.</p>`;
+    $("#why-reply").innerHTML = ""; $("#why-steps").innerHTML = "";
+    $("#why-title").textContent = "Why this agent acted"; $("#why-meta").textContent = "";
+    return;
+  }
   const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Finance agent",
                  collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
   $("#runs").innerHTML = runs.map(r => {
@@ -190,6 +197,17 @@ function renderWhy(events) {
     const acts = rows.filter(r => ["ok", "wait"].includes(r.tone));
     cards.push({step: "2. What it did", head: acts.length ? acts.map(r => r.title).join("; ") : "Only read", body: "No rule stopped this run.", cls: "k-learned"});
   }
+  // What happened to this run's writes since: a head's answer, or a close.
+  const now = (data && data.items) || {};
+  const since = events.filter(e => e.kind === "tool_result" && e.tool === "commitment_record" && e.result && e.result.ok !== false)
+    .map(e => (e.result.commitment || {})).filter(c => c.id && now[c.id] && now[c.id].status !== c.status)
+    .map(c => {
+      const n = now[c.id];
+      if (n.status === "in_force" && n.agreed_by) return `The ${n.agreed_by} approved "${n.what}". It's in force now.`;
+      if (n.status === "declined") return `The head declined "${n.what}".`;
+      return `"${n.what}" is now ${n.status.replace("_", " ")}.`;
+    });
+  if (since.length) cards.push({step: `${cards.length + 1}. Since then`, head: since[0], body: since.slice(1).join(" "), cls: "k-handling"});
   $("#why").innerHTML = cards.map(c => `<div class="${c.cls}"><span class="step">${esc(c.step)}</span><b>${esc(c.head)}</b><span class="small">${esc(c.body)}</span></div>`).join("");
   $("#why-reply").innerHTML = final && final.reply ? `<div class="reply">${esc(final.reply)}</div>` : "";
   $("#why-steps").innerHTML = stepsHtml(rows);

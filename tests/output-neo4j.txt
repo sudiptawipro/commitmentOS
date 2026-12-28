@@ -1,4 +1,4 @@
-CommitmentOS test run: 64 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 69 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
@@ -27,6 +27,8 @@ PASSED  tests/contract/test_approvals.py::test_a_promise_sent_with_value_0_still
 PASSED  tests/contract/test_approvals.py::test_billing_may_not_record_a_promise[neo4j]
 PASSED  tests/contract/test_approvals.py::test_a_missing_field_says_which_and_gives_an_example[neo4j]
 PASSED  tests/contract/test_approvals.py::test_a_head_decides_inside_the_console[neo4j]
+PASSED  tests/contract/test_approvals.py::test_a_credit_cant_skip_the_head_by_being_written_as_a_promise[neo4j]
+PASSED  tests/contract/test_approvals.py::test_a_credit_decision_must_say_how_much[neo4j]
 PASSED  tests/contract/test_concurrency.py::test_one_handler_wins_a_race[neo4j]
 PASSED  tests/contract/test_contract.py::test_whoami[neo4j]
 PASSED  tests/contract/test_contract.py::test_unknown_token[neo4j]
@@ -51,12 +53,15 @@ PASSED  tests/contract/test_insights.py::test_insights_show_what_waits_on_a_head
 PASSED  tests/contract/test_insights.py::test_customer_story_tells_each_team_what_to_respect[neo4j]
 PASSED  tests/contract/test_insights.py::test_typos_are_saved_but_not_counted_as_stops[neo4j]
 PASSED  tests/contract/test_insights.py::test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory[neo4j]
+PASSED  tests/contract/test_insights.py::test_a_reset_starts_insights_from_nothing[neo4j]
+PASSED  tests/contract/test_insights.py::test_insights_know_each_item_as_it_stands_now[neo4j]
 PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[neo4j]
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[neo4j]
 PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[neo4j]
 PASSED  tests/contract/test_screens.py::test_memory_screen_tells_each_team_what_to_respect[neo4j]
 PASSED  tests/contract/test_screens.py::test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval[neo4j]
 PASSED  tests/contract/test_screens.py::test_after_beat_one_the_picture_is_the_promise_on_the_order_approved[neo4j]
+PASSED  tests/contract/test_screens.py::test_the_memory_page_opens_on_lanes_by_kind_that_fill_up[neo4j]
 PASSED  tests/store/test_store.py::test_create_get_link_find[neo4j]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[neo4j]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[neo4j]

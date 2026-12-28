@@ -131,7 +131,8 @@ class Approvals:
 
     def _finish(self, tx: GraphTx, approval: Node, approver: Approver, status: str, summary: str,
                 note: str, subjects: list[str]) -> dict[str, Any]:
-        tx.update(approval["id"], {"status": status, "decided_at": now(), "outcome_note": note or summary})
+        tx.update(approval["id"], {"status": status, "decided_at": now(), "outcome_note": note or summary,
+                                   "head_note": note or None})
         tx.link(approval["id"], "DECIDED_BY", approver.person_id)
         targets = tx.out(approval["id"], "TARGETS")
         write_event(

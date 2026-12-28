@@ -37,8 +37,11 @@ RULE_WORDS: dict[str, str] = {
 }
 
 # Codes that mean the shared memory stopped a mistake, as against a typo.
+# A memory rule blocks an agent because of what another team wrote, or because of its role.
+# Other refusals (a missing field, a kind this team doesn't record) send the agent back with
+# a hint to fix its own call; they are saved but not counted as mistakes stopped.
 MEMORY_RULES = {"PROMISE_IN_FORCE", "CROSSES_PLAN", "ALREADY_HANDLED", "OWNER_APPROVAL_REQUIRED",
-                "OUTSIDE_INSTALL_AREA", "REASON_REQUIRED", "KIND_NOT_ALLOWED", "PERMISSION_DENIED_READ_ONLY"}
+                "OUTSIDE_INSTALL_AREA", "PERMISSION_DENIED_READ_ONLY"}
 
 _SUBJECT_ARGS = ("subject_id", "invoice_id", "customer_id", "order_id", "ticket_id")
 
@@ -248,6 +251,21 @@ def customer_data(tx: GraphTx, subject_id: str, affects: Affects | None = None) 
     }
 
 
+START_ID = "memory-start"
+
+
+def mark_start(tx: GraphTx) -> None:
+    """Note when this shared memory started (first seed, or the last reset), so the
+    console and Insights show only runs from since then."""
+    if tx.get(START_ID) is None:
+        tx.create("MemoryStart", {"id": START_ID, "started_at": now()})
+
+
+def started_at(tx: GraphTx) -> str | None:
+    node = tx.get(START_ID)
+    return node.get("started_at") if node else None
+
+
 def insights_data(tx: GraphTx) -> dict[str, Any]:
     """Patterns across every agent: rules that stopped something, team-versus-team
     crossings, what waits on a head and for how long, and each head's answers."""
@@ -294,6 +312,11 @@ def insights_data(tx: GraphTx) -> dict[str, Any]:
 
     return {
         "ok": True,
+        "since": started_at(tx),
+        # Each commitment as it stands now, so a run's story can say what happened to its writes since.
+        "items": {c["id"]: {"what": c.get("what"), "status": c.get("status"),
+                            "agreed_by": next((n.get("name") for n in tx.out(c["id"], "AGREED_BY")), None)}
+                  for c in tx.find("Commitment")},
         "stopped": len(stops),
         "refusals": len(refusals),
         "by_rule": [{"code": c, "words": RULE_WORDS.get(c, c), "count": n} for c, n in by_rule.most_common()],

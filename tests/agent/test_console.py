@@ -126,7 +126,7 @@ def test_a_heads_answer_comes_back_to_the_asking_team_in_plain_words():
          "approver_name": "Sales head", "decided_at": "2026-12-28T10:00:00+00:00",
          "target": {"what": "Free installation on the 40-oven order"}},
         {"status": "declined", "action": "account_hold", "requested_by": "collections-agent", "approver_name": "Sales head",
-         "decided_at": "2026-12-28T11:00:00+00:00", "outcome_note": "The 40 lakh order closes this week",
+         "decided_at": "2026-12-28T11:00:00+00:00", "head_note": "The 40 lakh order closes this week",
          "target": {"what": "Give Nimbus an extra week on invoice 881"}},
         {"status": "pending", "action": "agree", "requested_by": "support-agent", "approver_name": "Support head",
          "target": {"what": "₹10,000 goodwill credit"}},
@@ -145,3 +145,22 @@ def test_a_teams_chat_stops_waiting_the_moment_the_head_answers():
     assert waiting_on(pending) == {"sales-agent": ["Sales head"]}
     answered = {"approvals": [{"status": "approved", "requested_by": "sales-agent", "approver_name": "Sales head"}]}
     assert waiting_on(answered) == {}
+
+
+def test_insights_leave_out_runs_from_before_the_last_start_over(tmp_path):
+    from datetime import datetime, timedelta
+
+    def write(name, when):
+        (tmp_path / f"run-{name}.jsonl").write_text("\n".join(json.dumps(e) for e in [
+            {"t": when.isoformat(timespec="milliseconds"), "run": name, "pane": "billing", "kind": "run_start",
+             "message": "Send invoice 902"},
+            {"t": when.isoformat(timespec="milliseconds"), "run": name, "pane": "billing", "kind": "final",
+             "reply": "Sent.", "timing": {"total_ms": 900}}]) + "\n")
+
+    now = datetime.now()
+    write("20261228-090000-old111", now - timedelta(hours=2))
+    write("20261228-120000-new222", now)
+    console = _console(tmp_path)
+    started = (now - timedelta(minutes=5)).astimezone().isoformat(timespec="seconds")
+    assert [r["run"] for r in console.run_logs(since=started)] == ["20261228-120000-new222"]
+    assert len(console.run_logs()) == 2  # with no start known, every run shows

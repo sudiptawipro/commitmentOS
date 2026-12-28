@@ -211,6 +211,7 @@ def memory_view(tx: GraphTx, subject_id: str) -> dict[str, Any]:
                     "created_at": appr.get("created_at"),
                     "decided_at": appr.get("decided_at"),
                     "outcome_note": appr.get("outcome_note"),
+                    "head_note": appr.get("head_note"),
                     "params": appr.get("params") or {},
                     "target": c,
                     "at_stake": at_stake,

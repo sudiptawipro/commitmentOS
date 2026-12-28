@@ -55,8 +55,8 @@ def approval_notes(memory: dict[str, Any]) -> list[dict[str, Any]]:
         else:
             verb = (action or "the request").replace("_", " ")
             text = f"The {head} {status} the request to {verb} \"{what}\"."
-        if a.get("outcome_note"):
-            text += f" Their note: {a['outcome_note']}"
+        if a.get("head_note"):
+            text += f" Their note: {a['head_note']}"
         notes.append({"agent": a["requested_by"], "at": a.get("decided_at"), "status": status, "text": text})
     notes.sort(key=lambda n: n.get("at") or "")
     return notes
@@ -229,10 +229,21 @@ class Console:
     def log_dir(self) -> Path:
         return Path(getattr(self.runner, "log_dir", "logs"))
 
-    def run_logs(self, limit: int = 30) -> list[dict[str, Any]]:
-        """The newest runs from logs/, newest first, each summed up for the insights page."""
+    def run_logs(self, limit: int = 30, since: str | None = None) -> list[dict[str, Any]]:
+        """The newest runs from logs/, newest first, each summed up for the insights page.
+
+        since is when the shared memory last started (the server's last reset): runs from
+        before it are left out, so Insights never shows a run the memory no longer holds."""
+        from datetime import datetime
+
         from commitmentos_agent.timings import summarize
 
+        start = None
+        if since:
+            try:
+                start = datetime.fromisoformat(since)
+            except ValueError:
+                start = None
         out = []
         for path in sorted(self.log_dir().glob("run-*.jsonl"))[-limit:][::-1]:
             try:
@@ -241,8 +252,15 @@ class Console:
                 continue
             if not events:
                 continue
-            row = summarize(path)
             first, last = events[0], events[-1]
+            if start is not None:
+                try:
+                    began = datetime.fromisoformat(first.get("t", "")).astimezone()
+                except ValueError:
+                    continue
+                if began < start:
+                    continue
+            row = summarize(path)
             refused = [e["result"]["error"]["error_code"] for e in events if e.get("kind") == "tool_result"
                        and (e.get("result") or {}).get("ok") is False and (e["result"].get("error") or {}).get("error_code")]
             out.append({"run": first.get("run"), "pane": first.get("pane"), "at": first.get("t"),
@@ -320,7 +338,7 @@ class Console:
 
         async def insights(request: Request) -> JSONResponse:
             data = await console.server_json("/data/insights")
-            data["runs"] = console.run_logs()
+            data["runs"] = console.run_logs(since=data.get("since"))
             return JSONResponse(data)
 
         async def runlog(request: Request) -> JSONResponse:

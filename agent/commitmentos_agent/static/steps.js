@@ -12,8 +12,9 @@
     NOT_FOUND: "the id is unknown", UPSTREAM_TIMEOUT: "the lookup timed out", UPSTREAM_ERROR: "the lookup failed",
     UNAUTHENTICATED: "the token is unknown", INTERNAL_ERROR: "the server failed",
   };
+  // The same list as MEMORY_RULES in src/commitmentos/insights.py.
   const MEMORY_RULES = new Set(["PROMISE_IN_FORCE", "CROSSES_PLAN", "ALREADY_HANDLED", "OWNER_APPROVAL_REQUIRED",
-    "OUTSIDE_INSTALL_AREA", "REASON_REQUIRED", "KIND_NOT_ALLOWED", "PERMISSION_DENIED_READ_ONLY"]);
+    "OUTSIDE_INSTALL_AREA", "PERMISSION_DENIED_READ_ONLY"]);
   const KIND = {promise: "Promise", handling: "Being handled", decision: "Decision", learned: "Learned", plan: "Plan", note: "Note"};
   const GROUPS = [["promises", "promise"], ["being_handled", "handling"], ["decisions", "decision"], ["learned", "learned"], ["plans", "plan"], ["notes", "note"]];
   const TEAM = {finance: "Finance", collections: "Collections", sales: "Sales", support: "Support", account: "Account team", installation: "Installation", audit: "Audit"};

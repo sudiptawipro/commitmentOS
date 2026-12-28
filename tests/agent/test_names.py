@@ -82,3 +82,11 @@ def test_no_old_team_name_in_text_a_person_reads():
 def test_the_beats_name_teams_the_same_way():
     for beat in load_config()["beats"]:
         assert "Billing" not in json.dumps(beat, ensure_ascii=False)
+
+
+def test_the_page_and_the_server_agree_on_what_counts_as_blocked_by_a_rule():
+    from commitmentos.insights import MEMORY_RULES
+
+    js = (ROOT / "agent/commitmentos_agent/static/steps.js").read_text(encoding="utf-8")
+    listed = re.search(r"const MEMORY_RULES = new Set\(\[(.*?)\]\)", js, re.S).group(1)
+    assert set(re.findall(r'"([A-Z_]+)"', listed)) == MEMORY_RULES
