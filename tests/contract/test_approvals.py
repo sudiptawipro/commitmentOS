@@ -169,3 +169,25 @@ def test_a_head_decides_inside_the_console(mcp):
     check = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})
     assert check["approvals"][0]["status"] == "declined"
     assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+
+
+def test_a_credit_cant_skip_the_head_by_being_written_as_a_promise(mcp):
+    out = mcp.call("support", "commitment_record", {
+        "kind": "promise", "what": "₹10,000 credit for the late Koramangala ovens", "about": ["tkt-311"],
+        "terms": {"credit": 10000}, "ends_when": "the credit note is issued"})
+    assert out["error"]["error_code"] == "VALIDATION_ERROR"
+    nxt = out["error"]["next_action"]
+    assert nxt["tool"] == "commitment_record" and nxt["arguments"]["kind"] == "decision"
+    assert nxt["arguments"]["terms"]["credit"] == 10000
+    # Following the hint, the credit waits on the Support head.
+    args = {**nxt["arguments"], "reason": "Six ovens came nine days late"}
+    args.pop("ends_when", None)
+    made = mcp.call("support", "commitment_record", args)
+    assert made["commitment"]["status"] == "pending" and made["approval"]["approver_name"] == "Support head"
+
+
+def test_a_credit_decision_must_say_how_much(mcp):
+    out = mcp.call("support", "commitment_record", {
+        "kind": "decision", "what": "Goodwill credit for the late ovens", "about": ["tkt-311"],
+        "reason": "Six ovens came nine days late"})
+    assert out["error"]["error_code"] == "VALIDATION_ERROR" and out["error"]["details"]["field"] == "terms.credit"

@@ -1,4 +1,4 @@
-CommitmentOS test run: 77 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 79 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -39,6 +39,8 @@ PASSED  tests/contract/test_approvals.py::test_a_promise_sent_with_value_0_still
 PASSED  tests/contract/test_approvals.py::test_billing_may_not_record_a_promise[memory]
 PASSED  tests/contract/test_approvals.py::test_a_missing_field_says_which_and_gives_an_example[memory]
 PASSED  tests/contract/test_approvals.py::test_a_head_decides_inside_the_console[memory]
+PASSED  tests/contract/test_approvals.py::test_a_credit_cant_skip_the_head_by_being_written_as_a_promise[memory]
+PASSED  tests/contract/test_approvals.py::test_a_credit_decision_must_say_how_much[memory]
 PASSED  tests/contract/test_concurrency.py::test_one_handler_wins_a_race[memory]
 PASSED  tests/contract/test_contract.py::test_whoami[memory]
 PASSED  tests/contract/test_contract.py::test_unknown_token[memory]

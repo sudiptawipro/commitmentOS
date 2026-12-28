@@ -118,7 +118,21 @@ function mcpHtml(run) {
     }
   }
   if (!calls.length) return "";
-  const refused = calls.filter(c => c.result && c.result.ok === false).length;
+  // Three kinds of "no" from the server, in plain words. Only a real failure is red.
+  const HINT = new Set(["VALIDATION_ERROR", "KIND_NOT_ALLOWED", "REASON_REQUIRED", "NOT_FOUND", "VERSION_CONFLICT"]);
+  const sort = r => {
+    const code = ((r && r.error) || {}).error_code;
+    if (!r || r.ok !== false) return null;
+    if (window.CosSteps.MEMORY_RULES.has(code)) return "rule";
+    if (HINT.has(code)) return "hint";
+    return "fail";
+  };
+  const n = {rule: 0, hint: 0, fail: 0};
+  for (const c of calls) { const k = sort(c.result); if (k) n[k] += 1; }
+  const parts = [];
+  if (n.rule) parts.push(`${n.rule} blocked by a rule`);
+  if (n.hint) parts.push(`${n.hint} sent back with a hint`);
+  if (n.fail) parts.push(`<span class="bad">${n.fail} failed</span>`);
   const rows = calls.map(c => {
     const r = c.result;
     let said;
@@ -126,8 +140,11 @@ function mcpHtml(run) {
     else if (r.ok === false) {
       const err = r.error || {};
       const nxt = err.next_action || {};
-      const why = RULES[err.error_code] ? `Refused, because ${RULES[err.error_code]}.` : "Refused.";
-      said = `<p class="mcp-refused"><code>${esc(err.error_code)}</code> ${esc(why)}</p>
+      const kind = sort(r);
+      const why = kind === "rule" ? `Blocked by a rule: ${RULES[err.error_code] || "another team's item is in the way"}.`
+        : kind === "hint" ? "Sent back with a hint: the server said what to fix, and the agent tried again."
+        : "Failed.";
+      said = `<p class="mcp-${kind}"><code>${esc(err.error_code)}</code> ${esc(why)}</p>
         <p class="small">${esc(err.message || "")}</p>
         ${nxt.instruction ? `<p class="small mcp-next">What to do instead: ${esc(nxt.instruction)}${nxt.tool ? ` <code>${esc(nxt.tool)}</code>` : ""}</p>` : ""}
         <details class="raw"><summary>Full answer</summary><pre>${esc(pretty(r))}</pre></details>`;
@@ -137,7 +154,7 @@ function mcpHtml(run) {
       <span class="label">Server said</span>${said}</li>`;
   }).join("");
   const names = [...new Set(calls.map(c => c.tool))].join(", ");
-  return `<details class="mcp"><summary>MCP: ${calls.length} ${calls.length === 1 ? "call" : "calls"}${refused ? `, ${refused} refused` : ""} <span class="muted">(${esc(names)})</span></summary><ol>${rows}</ol></details>`;
+  return `<details class="mcp"><summary>MCP: ${calls.length} ${calls.length === 1 ? "call" : "calls"}${parts.length ? " · " + parts.join(" · ") : ""} <span class="muted">(${esc(names)})</span></summary><ol>${rows}</ol></details>`;
 }
 
 function liveLine(run) {

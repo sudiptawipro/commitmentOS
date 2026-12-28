@@ -163,6 +163,34 @@ class MemoryService:
             details={"kind": kind, "team": caller.team, "allowed": list(allowed)},
         )
 
+    def _check_credit(self, kind: str, what: str, fields: dict[str, Any], args: dict[str, Any],
+                      about: list[str]) -> None:
+        """A credit is a decision with its amount in terms.credit, so its value is known and
+        a large one goes to the head. Written any other way, it would skip the approval."""
+        terms = fields.get("terms") or {}
+        mentions = "credit" in what.lower()
+        if kind != "decision" and (terms.get("credit") is not None or (kind == "promise" and mentions)):
+            amount = terms.get("credit", "<amount in rupees>")
+            raise Refusal(
+                "VALIDATION_ERROR",
+                f"A credit is a decision, not a {kind}.",
+                instruction="Record it as a decision with the amount in terms.credit and the reason for it, "
+                            "and call commitment_record again.",
+                tool="commitment_record",
+                arguments={**args, "kind": "decision", "about": about, "terms": {**terms, "credit": amount},
+                           "reason": fields.get("reason") or "<why the customer gets it>"},
+                details={"field": "kind"},
+            )
+        if kind == "decision" and mentions and terms.get("credit") is None:
+            raise Refusal(
+                "VALIDATION_ERROR",
+                "A credit must carry its amount in terms.credit, so the server can tell whether it needs the head.",
+                instruction="Add terms.credit with the amount in rupees, such as 10000, and call commitment_record again.",
+                tool="commitment_record",
+                arguments={**args, "about": about, "terms": {**terms, "credit": "<amount in rupees>"}},
+                details={"field": "terms.credit"},
+            )
+
     def _check_heard_from(self, tx: GraphTx, heard_from: str) -> None:
         """A lesson is what a person told us. An agent's own run notes are not lessons."""
         said_by = heard_from.lower()
@@ -328,6 +356,7 @@ class MemoryService:
             for subject_id in about:
                 get_or_404(tx, subject_id, "customer, order, invoice or ticket")
             self._check_kind_allowed(tx, caller, kind)
+            self._check_credit(kind, what, fields, args, list(about))
             for field in MUST_CARRY[kind]:
                 if field == "reason":
                     continue  # rule 6 below

@@ -195,8 +195,10 @@ body.chats .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 360
 .mcp .tool { font: 500 13px var(--mono); color: var(--ink); }
 .mcp pre { font: 12px/1.45 var(--mono); background: var(--soft); border-radius: 8px; padding: 8px; margin: 2px 0 6px; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
 .mcp .label { display: block; margin: 4px 0 2px; font-size: 12px; }
-.mcp-refused { margin: 2px 0; color: var(--bad); }
-.mcp-refused code { font: 600 12px var(--mono); background: var(--k-refusal); padding: 1px 6px; border-radius: 6px; }
+.mcp-rule, .mcp-hint, .mcp-fail { margin: 2px 0; }
+.mcp-rule { color: var(--clay-ink); } .mcp-hint { color: var(--warn); } .mcp-fail { color: var(--bad); }
+.mcp-rule code, .mcp-hint code, .mcp-fail code { font: 600 12px var(--mono); padding: 1px 6px; border-radius: 6px; }
+.mcp-rule code { background: var(--k-promise); } .mcp-hint code { background: var(--k-plan); } .mcp-fail code { background: var(--k-refusal); }
 .mcp-next { color: var(--ink2); }
 .mcp-next code { font: 12px var(--mono); }
 .mcp .raw summary { cursor: pointer; color: var(--muted); font-size: 12px; }
