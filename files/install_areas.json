@@ -1,0 +1,38 @@
+{
+  "areas": [
+    {
+      "district": "Bangalore",
+      "state": "Karnataka",
+      "aliases": [
+        "Bengaluru",
+        "Bengaluru Urban",
+        "Bangalore Urban"
+      ],
+      "note": "Bengaluru city, all pincodes"
+    },
+    {
+      "district": "Bangalore Rural",
+      "state": "Karnataka",
+      "aliases": [
+        "Bengaluru Rural"
+      ],
+      "note": ""
+    },
+    {
+      "district": "Mysore",
+      "state": "Karnataka",
+      "aliases": [
+        "Mysuru"
+      ],
+      "note": ""
+    },
+    {
+      "district": "Tumkur",
+      "state": "Karnataka",
+      "aliases": [
+        "Tumakuru"
+      ],
+      "note": "installs from March"
+    }
+  ]
+}
