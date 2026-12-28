@@ -258,7 +258,7 @@ class AccountsPack:
         store = core.store
         pack = self
 
-        @core.tool("customer_read")
+        @core.tool("customer_read", read_only=True)
         def customer_read(
             customer_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
         ) -> dict[str, Any]:
@@ -290,7 +290,7 @@ class AccountsPack:
             with store.transaction() as tx:
                 return pack.account_hold(tx, caller, customer_id, reason, invoice_id)
 
-        @core.tool("pincode_lookup")
+        @core.tool("pincode_lookup", read_only=True)
         def pincode_lookup(
             pincode: Annotated[str, Field(description="A 6-digit Indian pincode, such as 560034")],
         ) -> dict[str, Any]:
@@ -307,7 +307,7 @@ class AccountsPack:
                 "install_area_file": str(pack.areas.path),
             }
 
-        @core.tool("install_area_read")
+        @core.tool("install_area_read", read_only=True)
         def install_area_read() -> dict[str, Any]:
             """Read Ovenly's install-area list (the local file files/install_areas.json)."""
             current_caller()

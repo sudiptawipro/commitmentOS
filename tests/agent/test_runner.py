@@ -252,3 +252,140 @@ def test_model_settings_come_from_env(monkeypatch):
     assert busy_waits_from_env() == (1.0, 3.0)
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-y")
     assert models_from_env() == ("main-x", "backup-y")
+
+
+class _SlowModel(ScriptedModel):
+    """Hangs on its first call, longer than the runner waits; answers at once after that."""
+
+    def __init__(self, hang: float, steps, final="Done."):
+        super().__init__(steps, final)
+        self.name = "main-model"
+        self.hang = hang
+        self._turn = 0
+
+    def abandon(self):
+        self._turn += 1
+
+    def next_turn(self):
+        import time as _t
+
+        self._turn += 1
+        mine = self._turn
+        if self.hang:
+            wait, self.hang = self.hang, 0
+            _t.sleep(wait)
+            if mine != self._turn:
+                raise TimeoutError("late")
+        return super().next_turn()
+
+
+def test_hung_model_call_times_out_and_is_retried(mcp, tmp_path):
+    runner = _runner(mcp, tmp_path)
+    runner.model_timeout = 0.2
+    model = _SlowModel(1.0, [{"tool": "memory_check", "arguments": {"subject_id": "inv-902"}}])
+    result = _run(mcp, runner, "billing", "send inv-902", model)
+    events = _log(result)
+    slow = [e for e in events if e["kind"] == "model_slow"]
+    assert len(slow) == 1 and slow[0]["timeout_seconds"] == 0.2
+    assert [e["tool"] for e in events if e["kind"] == "tool_call"] == ["memory_check"]
+    assert result.reply == "Done."
+
+
+def test_model_timeout_comes_from_env(monkeypatch):
+    from commitmentos_agent.model import thinking_from_env, timeout_from_env
+
+    monkeypatch.setenv("MODEL_TIMEOUT_SECONDS", "12")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "Low")
+    assert timeout_from_env() == 12.0
+    assert thinking_from_env() == "low"
+    monkeypatch.setenv("MODEL_TIMEOUT_SECONDS", "")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "")
+    assert timeout_from_env() == 30.0
+    assert thinking_from_env() is None
+
+
+class _OneTurn:
+    """Asks for several tools in one turn, then replies."""
+
+    name = "one-turn"
+
+    def __init__(self, calls):
+        self.calls = calls
+        self.seen = None
+        self.done = False
+
+    def start(self, system, tools, message):
+        return None
+
+    def next_turn(self):
+        if self.done:
+            return ModelTurn("Done.", usage={"tokens_in": 10, "tokens_out": 2})
+        self.done = True
+        return ModelTurn(None, [ToolCall(n, a) for n, a in self.calls], usage={"tokens_in": 100, "tokens_out": 20})
+
+    def add_tool_results(self, results):
+        self.seen = results
+
+    def add_user(self, text):
+        return None
+
+
+def test_reads_in_one_turn_run_together_and_keep_their_order(mcp, tmp_path):
+    model = _OneTurn([("memory_check", {"subject_id": "inv-902"}), ("customer_read", {"customer_id": "cust-nimbus"}),
+                      ("memory_check", {"subject_id": "cust-nimbus"})])
+    result = _run(mcp, _runner(mcp, tmp_path), "billing", "look", model)
+    events = _log(result)
+    par = [e for e in events if e["kind"] == "parallel_reads"]
+    assert par and par[0]["tools"] == ["memory_check", "customer_read", "memory_check"]
+    assert [c.name for c, _ in model.seen] == ["memory_check", "customer_read", "memory_check"]
+    assert model.seen[0][1]["subject"]["id"] == "inv-902" and model.seen[2][1]["subject"]["id"] == "cust-nimbus"
+    assert all(r["ok"] for _, r in model.seen)
+
+
+def test_a_write_in_the_turn_keeps_calls_in_order(mcp, tmp_path):
+    model = _OneTurn([("memory_check", {"subject_id": "cust-nimbus"}),
+                      ("commitment_record", {"kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"],
+                                             "applies_when": "Before messaging"})])
+    result = _run(mcp, _runner(mcp, tmp_path), "support", "note it", model)
+    events = _log(result)
+    assert not [e for e in events if e["kind"] == "parallel_reads"]
+    assert [e["tool"] for e in events if e["kind"] == "tool_call"] == ["memory_check", "commitment_record"]
+
+
+def test_every_step_is_timed_and_timings_sums_them(mcp, tmp_path, capsys):
+    from commitmentos_agent.timings import main as timings, summarize
+
+    model = _OneTurn([("memory_check", {"subject_id": "inv-902"})])
+    result = _run(mcp, _runner(mcp, tmp_path), "billing", "look", model)
+    events = _log(result)
+    assert all("ms" in e for e in events if e["kind"] in ("model_choice", "tool_result"))
+    assert "setup_ms" in events[0]
+    final = events[-1]["timing"]
+    assert final["model_calls"] == 2 and final["tokens_in"] == 110 and final["total_ms"] >= final["tool_ms"]
+    row = summarize(Path(result.log_path))
+    assert row["model_calls"] == 2 and row["tool_calls"] == 1 and row["finished"]
+    timings(["--logs", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert "billing" in out and "Model share of the time" in out
+
+
+def test_read_tools_are_marked_read_only(mcp):
+    import anyio as _anyio
+    from fastmcp import Client
+
+    from commitmentos_agent.runner import READ_ONLY, _read_only_hint
+
+    async def listed():
+        async with Client(mcp.core.mcp) as client:
+            return await client.list_tools()
+
+    tools = mcp.portal.call(listed)
+    marked = {t.name for t in tools if _read_only_hint(t)}
+    assert marked == READ_ONLY
+    assert len(tools) == 14
+
+
+def test_memory_check_names_its_record(mcp):
+    out = mcp.call("billing", "memory_check", {"subject_id": "inv-902"})
+    assert out["subject"]["type"] == "Invoice" and out["subject"]["number"] == "902"
+    assert out["subject"]["status"] == "draft"

@@ -115,8 +115,12 @@ class CommitmentServer:
 
     # -- tool registration ---------------------------------------------------
 
-    def tool(self, name: str | None = None, *, description: str | None = None, app: bool = False) -> Callable:
-        """Register fn as an MCP tool that knows its caller and returns the envelope on refusal."""
+    def tool(self, name: str | None = None, *, description: str | None = None, app: bool = False,
+             read_only: bool = False) -> Callable:
+        """Register fn as an MCP tool that knows its caller and returns the envelope on refusal.
+
+        read_only marks a tool that changes nothing (readOnlyHint), so a client may run
+        several such calls at once."""
 
         def decorator(fn: Callable[..., dict[str, Any]]) -> Callable[..., Any]:
             @functools.wraps(fn)
@@ -140,7 +144,9 @@ class CommitmentServer:
                 finally:
                     _caller.reset(token)
 
-            extra = {"app": True} if app else {}
+            extra: dict[str, Any] = {"app": True} if app else {}
+            if read_only:
+                extra["annotations"] = {"readOnlyHint": True}
             self.mcp.tool(wrapper, name=name or fn.__name__, description=description or fn.__doc__, **extra)
             return fn
 
@@ -162,12 +168,12 @@ class CommitmentServer:
     def _register_core_tools(self) -> None:
         svc = self.service
 
-        @self.tool("whoami")
+        @self.tool("whoami", read_only=True)
         def whoami() -> dict[str, Any]:
             """Who the server says you are: your agent id, team and whether you may write."""
             return svc.whoami(current_caller())
 
-        @self.tool("memory_check")
+        @self.tool("memory_check", read_only=True)
         def memory_check(
             subject_id: Annotated[str, Field(description="A customer, order, invoice or ticket id, such as cust-nimbus or inv-881")],
         ) -> dict[str, Any]:
@@ -219,7 +225,7 @@ class CommitmentServer:
             return svc.close(current_caller(), commitment_id=commitment_id, outcome=outcome, reason=reason,
                              expected_version=expected_version)
 
-        @self.tool("show_memory", app=True)
+        @self.tool("show_memory", app=True, read_only=True)
         def show_memory(
             subject_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
         ) -> Any:

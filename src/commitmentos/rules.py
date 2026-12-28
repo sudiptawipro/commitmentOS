@@ -77,6 +77,15 @@ def subject_label(node: Node) -> str:
     return node["label"]
 
 
+def subject_brief(node: Node) -> dict[str, Any]:
+    """The record memory_check is about, in a few fields, so the agent often needs no second read."""
+    out: dict[str, Any] = {"id": node["id"], "type": subject_label(node)}
+    for key in ("name", "number", "what", "status", "value", "due"):
+        if node.get(key) not in (None, ""):
+            out[key] = node[key]
+    return out
+
+
 class MemoryService:
     """The shared memory's operations, with the rules applied."""
 
@@ -113,7 +122,7 @@ class MemoryService:
         groups = group_by_kind(items)
         return {
             "ok": True,
-            "subject": {"id": subject_id, "type": subject_label(subject)},
+            "subject": subject_brief(subject),
             "count": len(items),
             **{GROUP_NAMES[k]: groups[k] for k in KINDS},
             "approvals": sorted(approvals, key=lambda a: a["created_at"]),
