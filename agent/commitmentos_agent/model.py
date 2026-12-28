@@ -66,7 +66,9 @@ class GeminiModel:
         if not key:
             raise RuntimeError("Set GEMINI_API_KEY in .env to run the agents with Gemini.")
         self.name = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
-        self.fallback_name = os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or None
+        # A second model for when the main one stays busy. Set GEMINI_FALLBACK_MODEL=none to turn it off.
+        fallback = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
+        self.fallback_name = None if fallback.lower() in ("", "none", "off") else fallback
         self._client = genai.Client(api_key=key)
         self._contents: list[Any] = []
         self._config: Any = None
