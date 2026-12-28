@@ -108,10 +108,30 @@ def _mtext(text: Any, limit: int = 48) -> str:
     return t
 
 
+def _touched(tx: GraphTx, subject_id: str, live: list[dict[str, Any]]) -> set[str]:
+    """The company records worth drawing: the subject, every record a live item is about,
+    and the records above those (an invoice's order, an order's customer). Records that
+    nothing in the shared memory touches stay out, so the picture shows what agents wrote."""
+    reach = _reach(tx, subject_id)
+    keep = {subject_id}
+    for item in live:
+        for about in (tx.get(item["id"]) or {}).get("about_ids", item.get("about") or []):
+            if about not in reach:
+                continue
+            frontier = [about]
+            while frontier:
+                node_id = frontier.pop()
+                if node_id in keep:
+                    continue
+                keep.add(node_id)
+                frontier += [n["id"] for n in tx.out(node_id, "FOR") if n["id"] in reach]
+    return keep
+
+
 def link_chart(tx: GraphTx, subject_id: str, live: list[dict[str, Any]], approvals: list[dict[str, Any]]) -> str:
     """A Mermaid picture of one customer's memory: its records, and every live
     commitment linked to them, with who made it and which team owns it."""
-    reach = _reach(tx, subject_id)
+    reach = _touched(tx, subject_id, live)
     lines = ["graph LR"]
     records = sorted((tx.get(i) for i in reach), key=lambda n: (n["label"] != "Customer", n["label"], n["id"]))
     for n in records:
@@ -119,7 +139,7 @@ def link_chart(tx: GraphTx, subject_id: str, live: list[dict[str, Any]], approva
             continue
         kind = n["label"].lower()
         value = f" · ₹{n['value']:,}" if n.get("value") else ""
-        lines.append(f'  {_mid(n["id"])}["{_mtext(_name(n))}<br/><small>{kind}{value}</small>"]:::record')
+        lines.append(f'  {_mid(n["id"])}["{_mtext(_name(n))}<br/><small>{kind}{value} · from Ovenly\'s systems</small>"]:::record')
     for n in records:
         if n is None:
             continue
@@ -128,8 +148,9 @@ def link_chart(tx: GraphTx, subject_id: str, live: list[dict[str, Any]], approva
                 lines.append(f"  {_mid(n['id'])} --- {_mid(target['id'])}")
     for c in live:
         status = STATUS_WORDS.get(c["status"], c["status"]).lower()
-        owner = c.get("owner") or "?"
-        agreed = f" · agreed by {c['agreed_by']}" if c.get("agreed_by") else ""
+        owner = TEAM_WORDS.get(c.get("owner") or "", c.get("owner") or "?")
+        head = (tx.get(c["agreed_by"]) or {}).get("name", c["agreed_by"]) if c.get("agreed_by") else ""
+        agreed = f" · agreed by {_mtext(head, 30)}" if head else ""
         label = f"{KIND_TITLES.get(c['kind'], c['kind'])}: {_mtext(c['what'], 44)}<br/><small>{owner} · {status}{agreed}</small>"
         lines.append(f'  {_mid(c["id"])}(["{label}"]):::{c["kind"]}')
         for about in (tx.get(c["id"]) or {}).get("about_ids", []):
@@ -147,7 +168,7 @@ def link_chart(tx: GraphTx, subject_id: str, live: list[dict[str, Any]], approva
         lines.append(f'  {_mid(a["id"])}[["Waiting on {_mtext(a["approver_name"], 24)}<br/><small>{_mtext(a["action"].replace("_", " "), 24)}</small>"]]:::approval')
         lines.append(f"  {_mid(a['id'])} ==> {_mid(a['target']['id'])}")
     lines += [
-        "  classDef record fill:#f5f4ee,stroke:#b8b5a8,color:#1f1e1d",
+        "  classDef record fill:#f5f4ee,stroke:#d6d3c8,color:#6b6a65,stroke-dasharray:4 3",
         "  classDef promise fill:#fbe9e1,stroke:#d97757,color:#1f1e1d",
         "  classDef handling fill:#e8eef6,stroke:#5b7fa8,color:#1f1e1d",
         "  classDef decision fill:#eee8f5,stroke:#8a6fb0,color:#1f1e1d",
@@ -276,7 +297,8 @@ body{font-family:Figtree,system-ui,sans-serif}
 .cos-approval{border:2px solid var(--cos-clay)}
 .cos-yes{background:var(--ok-bg);border-radius:12px;padding:10px 12px;font-size:14px}
 .cos-no{background:var(--no-bg);border-radius:12px;padding:10px 12px;font-size:14px}
-.cos-rec{border:1px solid var(--border);border-radius:14px;padding:10px 12px}
+.cos-rec{border:1px dashed var(--border);border-radius:14px;padding:10px 12px;background:var(--k-note)}
+.cos-quiet{color:var(--cos-muted);font-size:12px}
 .cos-chip{border-radius:10px;padding:5px 10px;font-size:13px}
 """
 
@@ -331,16 +353,18 @@ def build_memory_app(data: dict[str, Any], page_url: str, approver: Approver | N
                         Badge(f"Signed in as {approver.name}", variant="secondary")
                     else:
                         Link("Sign in to approve", href=f"/approvals/sign-in?next={page_url}")
+            teams_n = len(data.get("teams_involved") or [])
             with Grid(minColumnWidth="160px", gap=3):
                 for n, label, clay in (
-                    (str(len(live)), "live items", False),
+                    (str(len(live)), "live item" if len(live) == 1 else "live items", False),
                     (str(len(pending)), "waiting on a head", bool(pending)),
-                    (str(len(data.get("teams_involved") or [])), "teams wrote here", False),
+                    (str(teams_n), "team wrote here" if teams_n == 1 else "teams wrote here", False),
                     (_ago(_minutes_ago(data.get("last_change"))) or "none", "since the last change", False),
                 ):
                     with Div(css_class="cos-card"):
-                        Text(n, css_class="cos-stat-n clay" if clay else "cos-stat-n")
-                        Text(label, css_class="cos-small")
+                        with Column(gap=0):
+                            Text(n, css_class="cos-stat-n clay" if clay else "cos-stat-n")
+                            Text(label, css_class="cos-small")
             with Tabs(value="before"):
                 with Tab("Before you act", value="before"):
                     _before_you_act(data)
@@ -359,7 +383,8 @@ def build_memory_app(data: dict[str, Any], page_url: str, approver: Approver | N
                         Muted("The same links as a graph: records, and every live item with the team that owns it. "
                               "Dotted lines mean 'about'.")
                         Mermaid(data["chart"])
-            Muted(f"Read from the shared memory at {datetime.now().strftime('%H:%M:%S')}. Reload to refresh.")
+            Muted(f"Read from the shared memory at {datetime.now().strftime('%H:%M:%S')}. "
+                  "Reload the page to see newer writes; the console's shared memory panel shows them live.")
     return app
 
 
@@ -385,9 +410,10 @@ def _before_you_act(data: dict[str, Any]) -> None:
                             Text("Nothing from other teams to respect.", css_class="cos-small")
                         for it in team["items"]:
                             with Div(css_class=f"cos-item cos-k-{it['kind']}"):
-                                Text(it["rule"], bold=True)
-                                if it.get("why"):
-                                    Text(it["why"], css_class="cos-small")
+                                with Column(gap=1):
+                                    Text(it["rule"], bold=True)
+                                    if it.get("why"):
+                                        Text(it["why"], css_class="cos-small")
 
 
 def _timeline(data: dict[str, Any]) -> None:
@@ -406,20 +432,26 @@ def _timeline(data: dict[str, Any]) -> None:
 
 
 def _connects(data: dict[str, Any]) -> None:
-    records = {r["id"]: r for r in data["records"]}
-    top = [r for r in data["records"] if not r["for"]]
+    shown = set(data.get("touched") or [r["id"] for r in data["records"]])
+    recs = [r for r in data["records"] if r["id"] in shown]
+    left_out = len(data["records"]) - len(recs)
+    names = data.get("names") or {}
+    top = [r for r in recs if not (set(r["for"]) & shown)]
     with Column(gap=3):
-        Muted("Each record, with what is written on it. Coloured by kind.")
+        Muted("Grey boxes are Ovenly's own records, from its systems. Coloured items are what the agents "
+              "wrote in the shared memory, on the record they're about.")
         for root in top:
-            _record(root, 0)
-            for child in [r for r in data["records"] if root["id"] in r["for"]]:
-                _record(child, 1)
-                for grand in [r for r in data["records"] if child["id"] in r["for"]]:
-                    _record(grand, 2)
-        _ = records
+            _record(root, 0, names)
+            for child in [r for r in recs if root["id"] in r["for"]]:
+                _record(child, 1, names)
+                for grand in [r for r in recs if child["id"] in r["for"]]:
+                    _record(grand, 2, names)
+        if left_out:
+            Muted(f"{left_out} more of Ovenly's records for this customer have nothing written on them yet.")
 
 
-def _record(r: dict[str, Any], depth: int) -> None:
+def _record(r: dict[str, Any], depth: int, names: dict[str, str] | None = None) -> None:
+    names = names or {}
     label = r["type"]
     name = f"{label} {r['number']}" if r.get("number") else r["name"]
     bits = [b for b in (r["name"] if r.get("number") else None, r.get("status"),
@@ -429,10 +461,16 @@ def _record(r: dict[str, Any], depth: int) -> None:
             with Column(gap=0, css_class="min-w-48"):
                 Text(name, bold=True)
                 Text(" · ".join(str(b) for b in bits) or label.lower(), css_class="cos-small")
+                Text("From Ovenly's systems", css_class="cos-small cos-quiet")
             for it in r["items"]:
                 team = TEAM_WORDS.get(it.get("owner") or "", it.get("owner") or "")
-                pending = ", waiting on a head" if it.get("status") == "pending" else ""
-                Text(f"{KIND_TITLES.get(it['kind'], it['kind'])} · {team}: {it['what']}{pending}",
+                if it.get("status") == "pending":
+                    state = "waiting on a head"
+                elif it.get("agreed_by"):
+                    state = f"in force, approved by the {names.get(it['agreed_by'], it['agreed_by'])}"
+                else:
+                    state = STATUS_WORDS.get(it.get("status") or "", it.get("status") or "").lower()
+                Text(f"{KIND_TITLES.get(it['kind'], it['kind'])} · {team}: {it['what']} ({state})",
                      css_class=f"cos-chip cos-k-{it['kind']}")
 
 

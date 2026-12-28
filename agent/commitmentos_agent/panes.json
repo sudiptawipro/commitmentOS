@@ -56,10 +56,10 @@
     },
     {
       "id": "account",
-      "title": "Accounts agent",
+      "title": "Account agent",
       "token_env": "ACCOUNT_TOKEN",
       "person": "Kabir",
-      "placeholder": "Message the accounts agent as Kabir",
+      "placeholder": "Message the account agent as Kabir",
       "started_by": "An email comes in from a big customer",
       "tools": [
         "memory_check",
@@ -70,7 +70,7 @@
         "approval_request",
         "show_memory"
       ],
-      "team_name": "Accounts",
+      "team_name": "Account team",
       "role": "account manager for Nimbus",
       "extras": []
     },

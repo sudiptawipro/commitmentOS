@@ -138,7 +138,7 @@ function renderRuns() {
   const runs = data.runs || [];
   if (!runs.length) return;
   if (!chosen) chosen = runs[0].run;
-  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Billing agent",
+  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Finance agent",
                  collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
   $("#runs").innerHTML = runs.map(r => {
     const stopped = r.refused.filter(c => MEMORY_RULES.has(c));
@@ -164,7 +164,7 @@ function renderWhy(events) {
   const rows = steps(events);
   const final = events.find(e => e.kind === "final");
   const t = totals(events);
-  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Billing agent",
+  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Finance agent",
                  collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
   $("#why-title").textContent = `Why the ${panes[start.pane] || start.pane} acted this way`;
   $("#why-meta").textContent = [start.t ? new Date(start.t).toLocaleString([], {hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"}) : "", t ? secs(t.total_ms) : ""].filter(Boolean).join(" · ");
