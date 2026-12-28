@@ -19,7 +19,26 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("reset", help="wipe the shared memory and put the demo back to its start")
     chk = sub.add_parser("check", help="print what is linked to a customer, order, invoice or ticket")
     chk.add_argument("subject", help="for example inv-881")
+    srv = sub.add_parser("serve", help="run the MCP server on localhost:8765/mcp")
+    srv.add_argument("--host", default="127.0.0.1")
+    srv.add_argument("--port", type=int, default=8765)
+    pin = sub.add_parser("pincode", help="check the pincode lookup answers from this machine")
+    pin.add_argument("pincode", nargs="?", default="560034")
     args = parser.parse_args(argv)
+
+    if args.cmd == "pincode":
+        from commitmentos.errors import Refusal
+
+        from commitmentos_accounts.pincode import PincodeClient
+
+        client = PincodeClient()
+        try:
+            found = client.lookup(args.pincode)
+        except Refusal as refusal:
+            print(json.dumps(refusal.envelope(), indent=2))
+            return 1
+        print(json.dumps(found.as_dict(), indent=2, ensure_ascii=False))
+        return 0
 
     from commitmentos.commitments import check
     from commitmentos.store import open_store
@@ -34,6 +53,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "reset":
             reset(store)
             print("Reset: shared memory and install-area list are back to the demo start.")
+        elif args.cmd == "serve":
+            import uvicorn
+
+            from commitmentos_accounts.app import build_server
+
+            core = build_server(store)
+            print(f"CommitmentOS on http://{args.host}:{args.port}/mcp  (store: {store.name})")
+            uvicorn.run(core.http_app(), host=args.host, port=args.port, log_level="warning")
         elif args.cmd == "check":
             with store.transaction() as tx:
                 print(json.dumps(check(tx, args.subject), indent=2, ensure_ascii=False))

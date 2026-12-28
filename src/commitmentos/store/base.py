@@ -83,6 +83,8 @@ class GraphStore(ABC):
     """A place to keep the shared memory."""
 
     name: str = "graph"
+    # Errors after which the whole transaction can safely run again (deadlocks).
+    transient_errors: tuple[type[BaseException], ...] = ()
 
     @abstractmethod
     @contextmanager
