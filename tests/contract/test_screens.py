@@ -48,3 +48,28 @@ def test_memory_screen_tells_each_team_what_to_respect(mcp):
                   "Heard from Nimbus ops desk"):
         assert words in page
     assert "#D97757" in page  # Claude's clay accent, light and dark
+
+
+def test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval(mcp):
+    import re
+
+    mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": 'Free installation {{ on }} the "40-oven" order [kitchen #3]',
+        "about": ["ord-nimbus-40"], "terms": {"waives": "installation", "pincode": "560034"},
+        "ends_when": "installation is completed"})
+    handling = next(i for i in mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["being_handled"])
+    mcp.call("account", "commitment_record", {"kind": "note", "what": "Nimbus emailed too", "on": handling["id"]})
+    _, view = mcp.core.memory_app("cust-nimbus")
+    chart = view["chart"]
+    assert "{{" not in chart and "}}" not in chart  # Prefab would treat these as a template
+    node = re.compile(r'^  n_[A-Za-z0-9_]+(\["[^"\[\]{}]*"\]|\(\["[^"\[\]{}]*"\]\)|\[\["[^"\[\]{}]*"\]\]):::(\w+)$')
+    edge = re.compile(r"^  n_[A-Za-z0-9_]+ (---|-\.->|==>|-\. note on \.->) n_[A-Za-z0-9_]+$")
+    kinds = set()
+    for line in chart.splitlines()[1:]:
+        if line.startswith("  classDef "):
+            continue
+        m = node.match(line)
+        assert m or edge.match(line), line
+        if m:
+            kinds.add(m.group(2))
+    assert kinds >= {"record", "promise", "handling", "decision", "learned", "plan", "note", "approval"}
