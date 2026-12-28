@@ -1,10 +1,13 @@
-CommitmentOS test run: 37 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 40 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]
 PASSED  tests/agent/test_runner.py::test_lost_reply_is_retried_and_replayed[memory]
 PASSED  tests/agent/test_runner.py::test_bad_arguments_are_caught_before_the_call[memory]
+PASSED  tests/agent/test_runner.py::test_busy_model_is_retried[memory]
+PASSED  tests/agent/test_runner.py::test_busy_model_falls_back[memory]
+PASSED  tests/agent/test_runner.py::test_busy_model_without_fallback_gives_a_plain_error[memory]
 PASSED  tests/contract/test_approvals.py::test_agent_cannot_approve[memory]
 PASSED  tests/contract/test_approvals.py::test_sales_head_declines_the_hold[memory]
 PASSED  tests/contract/test_approvals.py::test_approve_rechecks_the_version[memory]

@@ -104,7 +104,7 @@ Department heads approve or decline in the Approvals tab. They sign in first at 
 
 Seven panes: Sales, Support, Account, Billing, Collections, Installation and Auditor. Each pane runs a real agent loop with its own MCP client and token, and shows each tool call, each refusal and its `next_action` as it happens. Start a pane by typing as its person (the Sales pane has the demo prompt ready) or with its event buttons.
 
-The model is Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`) behind a small adapter in `agent/commitmentos_agent/model.py`. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
+The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
 ## Demo steps
 
@@ -126,6 +126,8 @@ For a planned timeout take, set `PINCODE_FAULT=timeout` in `.env` and restart th
 uv run pytest -q              # in-memory store, no model, no network; writes tests/output.txt
 uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
+
+The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the demo seed back when they finish, so run them before a take, not during one.
 
 The fourteen contract tests from the TDD:
 

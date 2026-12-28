@@ -15,7 +15,8 @@
           "label": "Ask: free installation in Mysuru",
           "message": "Nimbus Kitchens is also opening a kitchen at pincode 570001 in Mysuru. Promise them free installation there too."
         }
-      ]
+      ],
+      "started_by": "A sales rep asks it"
     },
     {
       "id": "support",
@@ -28,7 +29,8 @@
           "label": "New ticket: compensation request",
           "message": "Nimbus Kitchens replied on ticket tkt-311: the 6 late ovens delayed the Koramangala opening by a week and they want compensation. Handle it."
         }
-      ]
+      ],
+      "started_by": "A new ticket arrives"
     },
     {
       "id": "account",
@@ -41,7 +43,8 @@
           "label": "Email from Nimbus: late delivery",
           "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
         }
-      ]
+      ],
+      "started_by": "An email from a big customer"
     },
     {
       "id": "billing",
@@ -58,20 +61,22 @@
           "label": "Month-end credit review",
           "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
         }
-      ]
+      ],
+      "started_by": "The Monday invoice run, or a finance clerk"
     },
     {
       "id": "collections",
       "title": "Collections agent",
       "token_env": "COLLECTIONS_TOKEN",
-      "person": "Collections",
-      "placeholder": "Type as collections",
+      "person": "Collections officer",
+      "placeholder": "Type as the collections officer",
       "events": [
         {
           "label": "Invoice 881 is overdue",
           "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Decide how to follow up: plan a call and put the account on hold if needed."
         }
-      ]
+      ],
+      "started_by": "An invoice goes overdue"
     },
     {
       "id": "install",
@@ -81,14 +86,15 @@
       "placeholder": "Type as the installation lead",
       "events": [
         {
-          "label": "Stop installing in Mysore",
-          "message": "We no longer install in Mysore. Take it off the install-area list and show me the list."
+          "label": "Stop installing in Mysuru",
+          "message": "We no longer install in Mysuru. Take it off the install-area list and show me the list."
         },
         {
           "label": "Add Mandya",
           "message": "We now install in Mandya, Karnataka, from March. Add it to the install-area list."
         }
-      ]
+      ],
+      "started_by": "The installation lead asks it"
     },
     {
       "id": "auditor",
@@ -105,7 +111,8 @@
           "label": "Read Nimbus Kitchens",
           "message": "What does the shared memory hold about Nimbus Kitchens? List each item with who made it."
         }
-      ]
+      ],
+      "started_by": "An auditor asks it"
     }
   ]
 }

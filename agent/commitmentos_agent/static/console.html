@@ -106,6 +106,8 @@ function stepHtml(e) {
     return `<div class="step ok"><span class="label">ok</span>${esc(e.tool)}${extra}</div>`;
   }
   if (e.kind === "retry") return `<div class="step retry"><span class="label">retry</span>${esc(e.tool)} in ${e.after_seconds}s, same request_id</div>`;
+  if (e.kind === "model_busy") return `<div class="step retry"><span class="label">model busy</span>retrying in ${e.after_seconds}s</div>`;
+  if (e.kind === "model_fallback") return `<div class="step retry"><span class="label">switched model</span>now using ${esc(e.model)}</div>`;
   if (e.kind === "next_action_reminder") return `<div class="step next"><span class="label">reminder</span>Follow next_action before replying</div>`;
   if (e.kind === "cap_reached") return `<div class="step retry"><span class="label">stopped</span>run limit reached</div>`;
   return "";
@@ -150,15 +152,19 @@ async function boot() {
   $("#screens").href = cfg.screens_url;
   $("#approvals").href = cfg.approvals_url;
   const m = $("#model");
-  m.textContent = cfg.model_ready ? `Model: ${cfg.model}` : "No model key: set GEMINI_API_KEY in .env";
+  m.textContent = cfg.model_ready
+    ? `Model: ${cfg.model} · Backup: ${cfg.backup_model || "none"}`
+    : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");
   if (!cfg.model_ready) m.classList.add("off");
   const root = $("#panes");
   for (const p of cfg.panes) {
     const who = p.whoami || {};
     const el = document.createElement("section");
     el.className = "pane";
-    const startedBy = who.ok ? `Started by: <b>${esc(who.started_by)}</b>` : `<span style="color:var(--bad)">${esc((who.error || {}).message || "not connected")}</span>`;
-    const rights = who.ok ? (who.may_write ? (who.rights && who.rights.length ? " · may change the install-area list" : "") : " · read-only") : "";
+    const by = who.started_by || p.started_by || "";
+    const startedBy = who.ok ? (by ? `Started by: <b>${esc(by)}</b>` : "") : `<span style="color:var(--bad)">${esc((who.error || {}).message || "not connected")}</span>`;
+    const right = who.ok ? (who.may_write ? (who.rights && who.rights.length ? "May change the install-area list" : "") : "Read-only") : "";
+    const rights = right ? (startedBy ? " · " : "") + right : "";
     el.innerHTML = `
       <div class="pane-head">
         <h2>${esc(p.title)}</h2>

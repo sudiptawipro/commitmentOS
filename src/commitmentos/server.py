@@ -290,7 +290,12 @@ class CommitmentServer:
         async def health(request: Request) -> Response:
             from starlette.responses import JSONResponse
 
-            return JSONResponse({"ok": True, "store": core.store.name})
+            def count() -> dict[str, int]:
+                with core.store.transaction() as tx:
+                    return {"agents": len(tx.find("Agent")), "commitments": len(tx.find("Commitment"))}
+
+            counts = await run_in_threadpool(count)
+            return JSONResponse({"ok": True, "store": core.store.name, **counts})
 
         _ = COOKIE  # the screens read the same approver cookie as the approvals route
 
