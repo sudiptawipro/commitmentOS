@@ -28,6 +28,7 @@ from prefab_ui.components import (
     Grid,
     Heading,
     Link,
+    Mermaid,
     Metric,
     Muted,
     Row,
@@ -91,6 +92,70 @@ def _name(node: Node | None) -> str:
     return str(node.get("name") or node.get("what") or node["id"])
 
 
+def _mid(node_id: str) -> str:
+    return "n_" + "".join(ch if ch.isalnum() else "_" for ch in node_id)
+
+
+def _mtext(text: Any, limit: int = 48) -> str:
+    """Text safe inside a quoted Mermaid label."""
+    t = " ".join(str(text or "").split())
+    if len(t) > limit:
+        t = t[: limit - 1].rstrip() + "…"
+    for a, b in (("&", "and"), ('"', "'"), ("<", "‹"), (">", "›"), ("[", "("), ("]", ")"), ("{", "("), ("}", ")"), ("|", "/"), ("#", "no. ")):
+        t = t.replace(a, b)
+    return t
+
+
+def link_chart(tx: GraphTx, subject_id: str, live: list[dict[str, Any]], approvals: list[dict[str, Any]]) -> str:
+    """A Mermaid picture of one customer's memory: its records, and every live
+    commitment linked to them, with who made it and which team owns it."""
+    reach = _reach(tx, subject_id)
+    lines = ["graph LR"]
+    records = sorted((tx.get(i) for i in reach), key=lambda n: (n["label"] != "Customer", n["label"], n["id"]))
+    for n in records:
+        if n is None:
+            continue
+        kind = n["label"].lower()
+        value = f" · ₹{n['value']:,}" if n.get("value") else ""
+        lines.append(f'  {_mid(n["id"])}["{_mtext(_name(n))}<br/><small>{kind}{value}</small>"]:::record')
+    for n in records:
+        if n is None:
+            continue
+        for target in tx.out(n["id"], "FOR"):
+            if target["id"] in reach:
+                lines.append(f"  {_mid(n['id'])} --- {_mid(target['id'])}")
+    for c in live:
+        status = STATUS_WORDS.get(c["status"], c["status"]).lower()
+        owner = c.get("owner") or "?"
+        agreed = f" · agreed by {c['agreed_by']}" if c.get("agreed_by") else ""
+        label = f"{KIND_TITLES.get(c['kind'], c['kind'])}: {_mtext(c['what'], 44)}<br/><small>{owner} · {status}{agreed}</small>"
+        lines.append(f'  {_mid(c["id"])}(["{label}"]):::{c["kind"]}')
+        for about in (tx.get(c["id"]) or {}).get("about_ids", []):
+            if about in reach:
+                lines.append(f"  {_mid(c['id'])} -.-> {_mid(about)}")
+            elif tx.get(about) and tx.get(about)["label"] == "Commitment":
+                lines.append(f"  {_mid(c['id'])} -.-> {_mid(about)}")
+        if c.get("on"):
+            lines.append(f"  {_mid(c['id'])} -. note on .-> {_mid(c['on'])}")
+    live_ids = {c["id"] for c in live}
+    for a in approvals:
+        if a["status"] != "pending" or a["target"]["id"] not in live_ids:
+            continue
+        lines.append(f'  {_mid(a["id"])}{{{{"Waiting on {_mtext(a["approver_name"], 24)}<br/><small>{_mtext(a["action"].replace("_", " "), 24)}</small>"}}}}:::approval')
+        lines.append(f"  {_mid(a['id'])} ==> {_mid(a['target']['id'])}")
+    lines += [
+        "  classDef record fill:#f5f4ee,stroke:#b8b5a8,color:#1f1e1d",
+        "  classDef promise fill:#fbe9e1,stroke:#d97757,color:#1f1e1d",
+        "  classDef handling fill:#e8eef6,stroke:#5b7fa8,color:#1f1e1d",
+        "  classDef decision fill:#eee8f5,stroke:#8a6fb0,color:#1f1e1d",
+        "  classDef learned fill:#e5f0e3,stroke:#5c8a55,color:#1f1e1d",
+        "  classDef plan fill:#fbf1d9,stroke:#c09a3a,color:#1f1e1d",
+        "  classDef note fill:#ffffff,stroke:#b8b5a8,color:#1f1e1d,stroke-dasharray:3 3",
+        "  classDef approval fill:#ffffff,stroke:#b5453a,color:#b5453a",
+    ]
+    return "\n".join(lines)
+
+
 def memory_view(tx: GraphTx, subject_id: str) -> dict[str, Any]:
     """Everything the screen shows, read from the graph in one transaction."""
     subject = tx.get(subject_id)
@@ -133,7 +198,8 @@ def memory_view(tx: GraphTx, subject_id: str) -> dict[str, Any]:
         if set(e.get("subject_ids") or []) & reach or e.get("target") in by_id or e.get("target") in reach:
             events.append(e)
     events.sort(key=lambda e: (e.get("at") or "", e["id"]), reverse=True)
-    return {"subject": subject, "live": live, "approvals": approvals, "events": events}
+    chart = link_chart(tx, subject_id, live, approvals)
+    return {"subject": subject, "live": live, "approvals": approvals, "events": events, "chart": chart}
 
 
 def _rows(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -217,6 +283,13 @@ def build_memory_app(view: dict[str, Any], page_url: str, approver: Approver | N
                 with Tab("Plans", value="plans"):
                     _table(_rows(groups["plan"]), ["What", "Happens when", "Made by", "Owner team", "Status"],
                            "No plans.")
+                with Tab("Links", value="links"):
+                    with Column(gap=2):
+                        Muted(
+                            "How the shared memory hangs together: the customer's records, and every live "
+                            "commitment linked to them, with the team that owns it. Dotted lines mean 'about'."
+                        )
+                        Mermaid(view["chart"])
                 with Tab("History", value="history"):
                     _table(
                         [
