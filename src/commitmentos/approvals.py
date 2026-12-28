@@ -190,7 +190,8 @@ button{{background:#222;color:#fff;border:0;border-radius:6px}}</style></head><b
             if nxt.startswith("/") and not nxt.startswith("//"):
                 resp = RedirectResponse(nxt, status_code=303)
             else:
-                resp = JSONResponse({"ok": True})
+                who = approvals._sessions[session]
+                resp = JSONResponse({"ok": True, "approver": {"id": who.person_id, "name": who.name, "team": who.team}})
             resp.set_cookie(COOKIE, session, httponly=True, samesite="strict")
             return resp
 

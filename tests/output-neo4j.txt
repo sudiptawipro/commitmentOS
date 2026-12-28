@@ -1,4 +1,4 @@
-CommitmentOS test run: 62 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 63 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_ten_demo_steps_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
@@ -26,6 +26,7 @@ PASSED  tests/contract/test_approvals.py::test_admin_reset_puts_the_demo_back_an
 PASSED  tests/contract/test_approvals.py::test_a_promise_sent_with_value_0_still_goes_to_approval[neo4j]
 PASSED  tests/contract/test_approvals.py::test_billing_may_not_record_a_promise[neo4j]
 PASSED  tests/contract/test_approvals.py::test_a_missing_field_says_which_and_gives_an_example[neo4j]
+PASSED  tests/contract/test_approvals.py::test_a_head_decides_inside_the_console[neo4j]
 PASSED  tests/contract/test_concurrency.py::test_one_handler_wins_a_race[neo4j]
 PASSED  tests/contract/test_contract.py::test_whoami[neo4j]
 PASSED  tests/contract/test_contract.py::test_unknown_token[neo4j]

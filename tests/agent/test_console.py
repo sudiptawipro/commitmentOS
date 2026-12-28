@@ -44,3 +44,90 @@ def test_run_logs_are_summed_up_for_insights(tmp_path):
     assert client.get("/api/runlog/20261228-120000-abc123").json()["events"][0]["message"] == "Send invoice 902"
     assert client.get("/api/runlog/..%2Fsecret").status_code == 404
     assert client.get("/api/runlog/nope").status_code == 404
+
+
+class _FakeRunner:
+    """Stands in for the agent: every run calls one tool that succeeds."""
+
+    log_dir = "logs"
+
+    def run(self, pane, message, emit=None, model=None):
+        from types import SimpleNamespace
+
+        for event in ({"kind": "run_start", "run": f"fake-{pane.id}", "pane": pane.id, "message": message},
+                      {"kind": "tool_call", "tool": "memory_check", "arguments": {}},
+                      {"kind": "tool_result", "tool": "memory_check", "ms": 3, "result": {"ok": True}},
+                      {"kind": "final", "reply": f"{pane.title} done."}):
+            if emit:
+                emit(event)
+        return SimpleNamespace(reply=f"{pane.title} done.", log_path="")
+
+
+def _wait_step(client, timeout=5.0):
+    import time
+
+    end = time.time() + timeout
+    while time.time() < end:
+        st = client.get("/api/state").json()
+        if st["demo"]["running"] is None:
+            return st
+        time.sleep(0.02)
+    raise AssertionError("the step did not finish")
+
+
+def test_a_reload_mid_demo_keeps_the_step_the_runs_and_the_memory():
+    console = Console(load_config(), runner=_FakeRunner())
+    resets: list[bool] = []
+    approvals: list[dict] = []
+    console._reset_now = lambda examples=False: (resets.append(examples), setattr(console, "history", []), {"ok": True})[-1]
+    console._get_now = lambda path: {"ok": True, "approvals": list(approvals), "stopped": 0}
+    demo = load_config()["demo"]
+
+    page = TestClient(console.app())
+    assert page.get("/").status_code == 200 and page.get("/api/config").status_code == 200
+    assert resets == []  # opening the page never resets
+
+    assert page.post("/api/demo/next").json()["ok"]
+    st = _wait_step(page)
+    assert resets == [False]  # Start, at step 1, resets once
+    assert st["demo"]["next"] == 1 and st["demo"]["waiting"] == 0
+    assert [r["pane"] for r in st["runs"]] == [r["pane"] for r in demo[0]["runs"]]
+
+    # The browser reloads: a new page, the same console.
+    reloaded = TestClient(console.app())
+    reloaded.get("/")
+    again = reloaded.get("/api/state").json()
+    assert resets == [False]
+    assert again["demo"] == st["demo"]
+    assert [(r["pane"], r["message"], r["reply"]) for r in again["runs"]] == \
+           [(r["pane"], r["message"], r["reply"]) for r in st["runs"]]
+    assert reloaded.post("/api/demo/next").status_code == 409  # still waiting on the head
+
+    approvals.append({"approver": demo[0]["approval"]["approver"], "status": "approved"})
+    st = reloaded.get("/api/state").json()
+    assert st["demo"]["waiting"] is None and st["demo"]["done"]["0"]["approved"] is True
+
+    assert reloaded.post("/api/demo/next").json()["ok"]
+    st = _wait_step(reloaded)
+    assert st["demo"]["next"] == 2 and resets == [False]  # later steps never reset
+    assert len(st["runs"]) == len(demo[0]["runs"]) + len(demo[1]["runs"])
+
+    assert reloaded.post("/api/demo/restart").json()["ok"]
+    st = reloaded.get("/api/state").json()
+    assert resets == [False, False] and st["demo"]["next"] == 0 and st["runs"] == []
+
+
+def test_a_step_whose_agent_fails_stays_put_so_next_runs_it_again():
+    class Failing(_FakeRunner):
+        def run(self, pane, message, emit=None, model=None):
+            raise RuntimeError("The model didn't answer.")
+
+    console = Console(load_config(), runner=Failing())
+    console._reset_now = lambda examples=False: {"ok": True}
+    console._get_now = lambda path: {"ok": True, "approvals": []}
+    page = TestClient(console.app())
+    page.post("/api/demo/next")
+    st = _wait_step(page)
+    assert st["demo"]["next"] == 0 and st["demo"]["waiting"] is None
+    assert "Press Next to run this step again" in st["demo"]["error"]
+    assert page.post("/api/demo/next").json()["ok"]

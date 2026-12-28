@@ -162,3 +162,12 @@ textarea { flex: 1; resize: vertical; min-height: 46px; font: 16px/1.4 var(--san
 .p-now { background: var(--clay); color: #fff; }
 .your-turn { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--k-promise); display: flex; flex-direction: column; gap: 6px; }
 .row-gap { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* Approvals on the console page */
+.appr input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; min-width: 0; flex: 1; }
+.appr .note { margin-top: 6px; }
+.appr .row-gap { margin-top: 6px; }
+.appr .head-in { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.appr-msg:empty { display: none; }
+#turn-approvals .appr { border-bottom: 0; padding-bottom: 0; }
+button.link { background: none; border: 0; padding: 0; color: var(--clay-ink); font: inherit; cursor: pointer; text-decoration: underline; }

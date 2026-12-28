@@ -1,8 +1,7 @@
 """The ten-step demo: what each step expects, and the check of it.
 
 The console runs the steps from panes.json in order, from one blank start, and marks
-each expectation met or not met. The same check is here so the tests use it too; the
-console's copy in static/console.html must stay the same.
+each expectation met or not met with this check. The tests use it too.
 """
 
 from __future__ import annotations

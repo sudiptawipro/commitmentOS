@@ -21,6 +21,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
+from commitmentos_agent.demo import approval_decided, met
 from commitmentos_agent.model import GeminiModel, Model, models_from_env
 from commitmentos_agent.runner import ModelBusy, Pane, Runner
 
@@ -38,8 +39,19 @@ class Console:
         self.model_factory = model_factory or (lambda: GeminiModel())
         self.runner = runner or Runner(self.server_url, self.model_factory, log_dir=os.environ.get("LOG_DIR", "logs"))
         self.runs: dict[str, dict[str, Any]] = {}
+        self.history: list[str] = []  # run keys since the last reset, oldest first
+        self.demo = self._blank_demo()
+        # Heads signed in from this console, per browser session: {session: {person_id: head}}.
+        # Each head keeps the server's own approver cookie, so deciding goes through the
+        # server's approval rules exactly as on the Approvals page.
+        self.heads: dict[str, dict[str, dict[str, Any]]] = {}
+        self.http_client: Any = None  # tests pass an httpx.AsyncClient factory that talks to the server in-process
         self._lock = threading.Lock()
         self._seq = 0
+
+    @staticmethod
+    def _blank_demo() -> dict[str, Any]:
+        return {"next": 0, "done": {}, "waiting": None, "running": None, "error": None}
 
     def pane(self, pane_id: str) -> Pane:
         spec = next((p for p in self.config["panes"] if p["id"] == pane_id), None)
@@ -52,27 +64,51 @@ class Console:
         url = self.server_url.rstrip("/")
         return url[: -len("/mcp")] if url.endswith("/mcp") else url
 
-    async def reset(self, examples: bool = False) -> dict[str, Any]:
-        """Ask the server to put the demo back to its start (needs ADMIN_TOKEN in .env)."""
+    def _reset_now(self, examples: bool = False) -> dict[str, Any]:
+        """Ask the server to put the demo back to its start (needs ADMIN_TOKEN in .env).
+
+        Only Start at step 1, Restart demo and a direct POST /api/reset come here; loading
+        or reloading the page never does."""
         import httpx
 
         token = os.environ.get("ADMIN_TOKEN", "")
         if not token:
             return {"ok": False, "message": "Set ADMIN_TOKEN in .env, then restart the server and the console."}
         try:
-            async with httpx.AsyncClient(timeout=30) as http:
-                resp = await http.post(f"{self.server_base()}/admin/reset" + ("?examples=1" if examples else ""),
-                                       headers={"Authorization": f"Bearer {token}"})
-            return resp.json()
+            with httpx.Client(timeout=30) as http:
+                resp = http.post(f"{self.server_base()}/admin/reset" + ("?examples=1" if examples else ""),
+                                 headers={"Authorization": f"Bearer {token}"})
+            out = resp.json()
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "message": f"The server didn't answer the reset: {type(exc).__name__}"}
+        if out.get("ok"):
+            with self._lock:
+                self.history = []
+        return out
 
-    def start_run(self, pane_id: str, message: str, model: Model | None = None) -> str:
+    async def reset(self, examples: bool = False) -> dict[str, Any]:
+        import anyio
+
+        return await anyio.to_thread.run_sync(lambda: self._reset_now(examples))
+
+    def _get_now(self, path: str) -> dict[str, Any]:
+        import httpx
+
+        try:
+            with httpx.Client(timeout=10) as http:
+                return http.get(f"{self.server_base()}{path}").json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
+
+    def start_run(self, pane_id: str, message: str, model: Model | None = None, wait: bool = False) -> str:
+        """Start one agent run. Every run is kept here, so a reloaded page shows it again."""
         pane = self.pane(pane_id)
         with self._lock:
             self._seq += 1
             key = f"r{self._seq}"
-            self.runs[key] = {"pane": pane_id, "events": [], "done": False, "reply": None, "error": None}
+            self.runs[key] = {"key": key, "pane": pane_id, "message": message, "events": [], "done": False,
+                              "reply": None, "error": None}
+            self.history.append(key)
         state = self.runs[key]
 
         def emit(event: dict[str, Any]) -> None:
@@ -91,8 +127,157 @@ class Console:
             finally:
                 state["done"] = True
 
-        threading.Thread(target=work, daemon=True).start()
+        if wait:
+            work()
+        else:
+            threading.Thread(target=work, daemon=True).start()
         return key
+
+    # The demo bar. Where it stands is kept here, not in the page, so a reload comes back
+    # to the same step with the same runs, and never resets the shared memory.
+
+    def demo_steps(self) -> list[dict[str, Any]]:
+        return self.config.get("demo", [])
+
+    def demo_next(self) -> dict[str, Any]:
+        steps = self.demo_steps()
+        with self._lock:
+            d = self.demo
+            i = d["next"]
+            if d["running"] is not None:
+                return {"ok": False, "message": "A step is already running."}
+            if d["waiting"] is not None:
+                return {"ok": False, "message": "This step is waiting on a head's answer."}
+            if i >= len(steps):
+                return {"ok": False, "message": "All the steps are done. Press Restart demo to run them again."}
+            d["running"], d["error"] = i, None
+        threading.Thread(target=self._run_step, args=(i,), daemon=True).start()
+        return {"ok": True, "step": i}
+
+    def _run_step(self, i: int) -> None:
+        st = self.demo_steps()[i]
+        try:
+            if i == 0:
+                out = self._reset_now()
+                if not out.get("ok"):
+                    with self._lock:
+                        self.demo.update(running=None, error=out.get("message") or "The reset didn't work.")
+                    return
+                with self._lock:
+                    self.demo = self._blank_demo() | {"running": 0}
+            runs: dict[str, list[dict[str, Any]]] = {}
+            failed = None
+            for run in st["runs"]:
+                key = self.start_run(run["pane"], run["message"], wait=True)
+                state = self.runs[key]
+                runs.setdefault(run["pane"], []).extend(state["events"])
+                if state["error"]:
+                    failed = (self.pane(run["pane"]).title, state["error"])
+                    break
+            memory = self._get_now("/data/customer/cust-nimbus")
+            insights = self._get_now("/data/insights") if any("insights_stopped" in x for x in st["expect"]) else None
+            results = [met(x, runs, memory, insights) for x in st["expect"]]
+            with self._lock:
+                self.demo["done"][str(i)] = {"results": results, "allMet": all(results)}
+                if failed:
+                    # Stay on this step, so Next runs it again once the model answers.
+                    self.demo["error"] = f"The {failed[0]} didn't finish: {failed[1]} Press Next to run this step again."
+                    return
+                self.demo["next"] = i + 1
+                if st.get("approval"):
+                    self.demo["waiting"] = i
+        except Exception as exc:  # noqa: BLE001 - shown on the step card
+            with self._lock:
+                self.demo["error"] = f"{type(exc).__name__}: {exc}"
+        finally:
+            with self._lock:
+                self.demo["running"] = None
+
+    def demo_restart(self) -> dict[str, Any]:
+        with self._lock:
+            if self.demo["running"] is not None:
+                return {"ok": False, "message": "Wait for the running step to finish."}
+        out = self._reset_now()
+        if out.get("ok"):
+            with self._lock:
+                self.demo = self._blank_demo()
+        return out
+
+    def demo_skip(self) -> dict[str, Any]:
+        with self._lock:
+            w = self.demo["waiting"]
+            if w is not None:
+                self.demo["done"][str(w)]["approved"] = False
+                self.demo["waiting"] = None
+        return {"ok": True}
+
+    def check_approval(self) -> None:
+        """Move on once the head of the waiting step has answered."""
+        w = self.demo["waiting"]
+        if w is None:
+            return
+        approval = self.demo_steps()[w]["approval"]
+        if approval_decided(approval, self._get_now("/data/customer/cust-nimbus")):
+            with self._lock:
+                if self.demo["waiting"] == w:
+                    self.demo["done"][str(w)]["approved"] = True
+                    self.demo["waiting"] = None
+
+    async def head_sign_in(self, session: str, token: str) -> dict[str, Any]:
+        import httpx
+
+        try:
+            async with (self.http_client or httpx.AsyncClient)(timeout=10) as http:
+                resp = await http.post(f"{self.server_base()}/approvals/sign-in", json={"token": token})
+            out = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
+        cookie = resp.cookies.get("cos_approver")
+        if not out.get("ok") or not cookie or not out.get("approver"):
+            err = out.get("error") or {}
+            return {"ok": False, "message": err.get("message") or out.get("message") or "That token didn't sign in."}
+        head = out["approver"] | {"cookie": cookie}
+        with self._lock:
+            self.heads.setdefault(session, {})[head["id"]] = head
+        return {"ok": True, "head": {k: v for k, v in head.items() if k != "cookie"}}
+
+    def signed_in_heads(self, session: str) -> list[dict[str, Any]]:
+        with self._lock:
+            return [{k: v for k, v in h.items() if k != "cookie"} for h in self.heads.get(session, {}).values()]
+
+    def head_sign_out(self, session: str) -> None:
+        with self._lock:
+            self.heads.pop(session, None)
+
+    async def decide(self, session: str, approval_id: str, approver: str, decision: str, note: str = "") -> dict[str, Any]:
+        import anyio
+        import httpx
+
+        head = self.heads.get(session, {}).get(approver)
+        if head is None:
+            return {"ok": False, "message": "Sign in as this head first."}
+        if not approval_id.replace("_", "").replace("-", "").isalnum():
+            return {"ok": False, "message": "Unknown approval."}
+        try:
+            async with (self.http_client or httpx.AsyncClient)(timeout=15, cookies={"cos_approver": head["cookie"]}) as http:
+                resp = await http.post(f"{self.server_base()}/approvals/{approval_id}/decide",
+                                       json={"decision": decision, "note": note})
+            out = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
+        if out.get("ok") is False:
+            err = out.get("error") or {}
+            if err.get("error_code") == "SIGN_IN_REQUIRED":  # the server restarted: sign in again
+                with self._lock:
+                    self.heads.get(session, {}).pop(approver, None)
+            return {"ok": False, "message": err.get("message") or "That didn't go through."}
+        await anyio.to_thread.run_sync(self.check_approval)
+        return {"ok": True, "result": out}
+
+    def state(self) -> dict[str, Any]:
+        with self._lock:
+            runs = [dict(self.runs[k], events=list(self.runs[k]["events"])) for k in self.history if k in self.runs]
+            return {"ok": True, "demo": json.loads(json.dumps(self.demo)), "runs": runs}
 
     async def server_json(self, path: str) -> dict[str, Any]:
         """Read one of the server's read-only views (/data/...)."""
@@ -205,7 +390,61 @@ class Console:
 
         async def reset(request: Request) -> JSONResponse:
             out = await console.reset(examples=request.query_params.get("examples") == "1")
+            if out.get("ok"):
+                console.demo = console._blank_demo()
             return JSONResponse(out, status_code=200 if out.get("ok") else 400)
+
+        async def state(request: Request) -> JSONResponse:
+            import anyio
+
+            await anyio.to_thread.run_sync(console.check_approval)
+            return JSONResponse(console.state())
+
+        def session_of(request: Request) -> str:
+            sid = request.cookies.get("cos_console", "")
+            return sid if sid.replace("-", "").replace("_", "").isalnum() else ""
+
+        def with_session(request: Request, resp: JSONResponse) -> JSONResponse:
+            if not session_of(request):
+                import secrets
+
+                resp.set_cookie("cos_console", secrets.token_urlsafe(18), httponly=True, samesite="strict")
+            return resp
+
+        async def heads(request: Request) -> JSONResponse:
+            return with_session(request, JSONResponse({"ok": True, "heads": console.signed_in_heads(session_of(request))}))
+
+        async def heads_sign_in(request: Request) -> JSONResponse:
+            import secrets
+
+            body = await request.json()
+            sid = session_of(request) or secrets.token_urlsafe(18)
+            out = await console.head_sign_in(sid, str(body.get("token", "")))
+            resp = JSONResponse(out, status_code=200 if out.get("ok") else 400)
+            if not session_of(request):
+                resp.set_cookie("cos_console", sid, httponly=True, samesite="strict")
+            return resp
+
+        async def heads_sign_out(request: Request) -> JSONResponse:
+            console.head_sign_out(session_of(request))
+            return JSONResponse({"ok": True})
+
+        async def decide(request: Request) -> JSONResponse:
+            body = await request.json()
+            out = await console.decide(session_of(request), request.path_params["approval_id"],
+                                       str(body.get("approver", "")), str(body.get("decision", "")),
+                                       str(body.get("note", "") or ""))
+            return JSONResponse(out, status_code=200 if out.get("ok") else 400)
+
+        async def demo_action(request: Request) -> JSONResponse:
+            import anyio
+
+            act = {"next": console.demo_next, "restart": console.demo_restart, "skip": console.demo_skip}.get(
+                request.path_params["action"])
+            if act is None:
+                return JSONResponse({"ok": False}, status_code=404)
+            out = await anyio.to_thread.run_sync(act)
+            return JSONResponse(out, status_code=200 if out.get("ok") else 409)
 
         async def run(request: Request) -> JSONResponse:
             body = await request.json()
@@ -233,6 +472,12 @@ class Console:
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
             Route("/api/reset", reset, methods=["POST"]),
+            Route("/api/state", state),
+            Route("/api/heads", heads),
+            Route("/api/heads/sign-in", heads_sign_in, methods=["POST"]),
+            Route("/api/heads/sign-out", heads_sign_out, methods=["POST"]),
+            Route("/api/approvals/{approval_id}/decide", decide, methods=["POST"]),
+            Route("/api/demo/{action}", demo_action, methods=["POST"]),
             Route("/insights", insights_page),
             Route("/static/{name}", static),
             Route("/api/memory", memory),
