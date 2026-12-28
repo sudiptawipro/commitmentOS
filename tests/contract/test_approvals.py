@@ -77,3 +77,51 @@ def test_head_agrees_to_a_promise_over_the_limit(mcp):
     assert resp.json()["target"]["status"] == "in_force"
     promise = mcp.call("billing", "memory_check", {"subject_id": "inv-902"})["promises"][0]
     assert promise["status"] == "in_force" and promise["agreed_by"] == "sales-head"
+
+
+def test_admin_reset_puts_the_demo_back_and_needs_the_admin_token(mcp):
+    mcp.call("support", "commitment_record", {"kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"],
+                                              "heard_from": "Nimbus ops desk", "applies_when": "Before messaging"})
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 5
+    for token in (None, "t-sales", "t-sales-head"):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        assert mcp.http("POST", "/admin/reset", headers=headers).status_code == 401
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 5
+    resp = mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"})
+    assert resp.status_code == 200 and resp.json()["ok"] is True
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 4
+    assert "admin" not in " ".join(mcp.tools())
+
+
+def test_a_promise_sent_with_value_0_still_goes_to_approval(mcp):
+    args = {"kind": "promise", "what": "Free installation on the 40-oven order", "about": ["ord-nimbus-40"],
+            "terms": {"waives": "installation", "pincode": "560034"}, "ends_when": "installation is completed"}
+    for value in (0, None):
+        sent = {**args, "value": value} if value is not None else args
+        out = mcp.call("sales", "commitment_record", sent)
+        assert out["ok"] is True
+        assert out["commitment"]["status"] == "pending" and out["commitment"]["value"] == 15000
+        assert out["approval"]["approver"] == "sales-head"
+        assert "₹15,000" in out["value_note"]
+
+
+def test_billing_may_not_record_a_promise(mcp):
+    out = mcp.call("billing", "commitment_record", {
+        "kind": "promise", "what": "Sent invoice 902 without installation fee", "about": ["inv-902"],
+        "ends_when": "invoice 902 is paid"})
+    assert out["ok"] is False and out["error"]["error_code"] == "KIND_NOT_ALLOWED"
+    assert "doesn't make promises" in out["error"]["next_action"]["instruction"]
+    ok = mcp.call("billing", "commitment_record", {
+        "kind": "plan", "what": "Chase invoice 881 on Thursday", "about": ["inv-881"], "happens_when": "Thursday 4 PM"})
+    assert ok["ok"] is True
+
+
+def test_a_missing_field_says_which_and_gives_an_example(mcp):
+    out = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": "Free installation on the 40-oven order", "about": ["ord-nimbus-40"],
+        "terms": {"waives": "installation", "pincode": "560034"}})
+    nxt = out["error"]["next_action"]
+    assert out["error"]["error_code"] == "VALIDATION_ERROR"
+    assert nxt["instruction"].startswith("Add ends_when, such as 'installation is completed'")
+    assert nxt["tool"] == "commitment_record" and nxt["arguments"]["ends_when"] == "installation is completed"
+    assert nxt["arguments"]["terms"] == {"waives": "installation", "pincode": "560034"}

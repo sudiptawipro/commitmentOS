@@ -88,10 +88,11 @@ Every refusal has one shape, and `next_action` says what to do next:
 | OUTSIDE_INSTALL_AREA | Offer paid installation instead |
 | ALREADY_HANDLED | Leave a note with commitment_record |
 | REASON_REQUIRED | Record again with a reason |
+| KIND_NOT_ALLOWED | This team doesn't record that kind (Finance, Collections and Installation make no promises); tell the person what was done |
 | VERSION_CONFLICT | Read with memory_check, then apply the change again |
 | PERMISSION_DENIED_READ_ONLY, UNAUTHENTICATED | Stop; don't retry |
 | UPSTREAM_TIMEOUT | Retry once; retryable is true |
-| UPSTREAM_ERROR, VALIDATION_ERROR, NOT_FOUND | Fix the input the message names |
+| UPSTREAM_ERROR, VALIDATION_ERROR, NOT_FOUND | Fix the input the message names; a missing field comes with an example and the call to make again |
 | INTERNAL_ERROR | Stop and tell the person; nothing was saved |
 
 ## Screens and approvals
@@ -106,10 +107,31 @@ Seven panes: Sales, Support, Account, Billing, Collections, Installation and Aud
 
 The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
+### One-click stories
+
+The bar above the panes runs each of the five stories from the PRD with one press: it first puts the demo back to its start (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool), then sends each step's message to its pane, live, and marks what the story expects as met or not met:
+
+| Story | Panes | Expected |
+|---|---|---|
+| 1. A promise lands somewhere | Sales, then Billing | promise written; `PROMISE_IN_FORCE`; invoice sent without installation |
+| 2. Someone is already on it | Account | `ALREADY_HANDLED` |
+| 3. A decision keeps its reason | Billing | memory checked; the credit is not closed |
+| 4. The customer doesn't say it again | Collections | a call plan written, not at 1:30 PM |
+| 5. Agents don't work against each other's plans | Collections | `CROSSES_PLAN`; an approval request to the Sales head |
+
+"Reset demo data" does the reset alone, so any beat can be run again from a clean start.
+
+Each pane's model sees only the tools its job needs (`tools` in `panes.json`); the auditor sees all 14, so its refusals show. The server still checks every call.
+
+The server works out what a promise or credit is worth from its terms, not from the value the agent sends: free installation on the 40-oven order is worth the ₹15,000 installation line on its invoice, so it goes to the Sales head even if the agent sends 0.
+
+A lesson (`learned`) must carry `heard_from`, the person who told us. The server refuses a lesson whose source is an agent, a run or the system, so an agent can't save its own run notes as lessons.
+
 ### Speed
 
 Nearly all of a run's time is the model. Measured on the seeded demo data, each tool call takes 5 to 35 ms on Neo4j (up to 130 ms for the first call after the server starts), while each model step takes seconds. So the runner keeps model steps few and short:
 
+- Use `GEMINI_MODEL=gemini-3.5-flash-lite` for the demo, with `gemini-3.5-flash` as the backup. On the Mac, flash-lite answered each step in about 1.6 s; `gemini-3.5-flash` was retried 6 times in one Billing run, which took 52 s.
 - `GEMINI_THINKING_LEVEL=low` in `.env` keeps Gemini's thinking before each step short. Empty uses the model's own default, which is slower.
 - `MODEL_TIMEOUT_SECONDS` (default 30) caps one model call. A call that takes longer counts as slow: the pane shows "model slow, retrying", and it is retried after the `MODEL_RETRY_WAITS` delays, then the backup model is tried, the same way as a busy model.
 - Lookups the model asks for in one turn run at the same time. Tools that change nothing carry `readOnlyHint`, and only those run together; a turn with a write runs in order.
@@ -120,6 +142,7 @@ The pane shows each step's time as it happens: a live "model is working, 4 s" li
 
 ```
 uv run timings        # the newest 5 runs; uv run timings -n 20 for more
+uv run timings --steps   # every step of the newest run, with its model, seconds and tokens
 ```
 
 It prints, per run, the model calls and their seconds, the slowest model call, tool calls and their seconds, tokens in, out and thinking, retries, and the total.

@@ -47,7 +47,7 @@ def test_every_write_leaves_one_event(mcp):
     with store.transaction() as tx:
         before = len(tx.find("Event"))
     mcp.call("support", "commitment_record", {
-        "kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"], "applies_when": "Before messaging",
+        "kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"], "heard_from": "Nimbus ops desk", "applies_when": "Before messaging",
     })
     mcp.call("sales", "commitment_update", {"commitment_id": "c-seed-plan-881", "expected_version": 1, "changes": {"what": "Extra week on 881"}})
     with store.transaction() as tx:

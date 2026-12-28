@@ -35,9 +35,18 @@ MUST_CARRY: dict[str, tuple[str, ...]] = {
     "promise": ("ends_when",),
     "handling": (),  # "since" is set by the server
     "decision": ("reason",),
-    "learned": ("applies_when",),
+    "learned": ("applies_when", "heard_from"),
     "plan": ("happens_when",),
     "note": ("on",),
+}
+
+# An example for each field a kind must carry, used in next_action when it is missing.
+FIELD_EXAMPLES: dict[str, str] = {
+    "ends_when": "installation is completed",
+    "applies_when": "before calling the customer",
+    "heard_from": "Nimbus ops desk, on a call",
+    "happens_when": "tomorrow at 4 PM",
+    "on": "<the id of the item this note is left on>",
 }
 
 # Kinds that only one agent at a time may hold on a subject.

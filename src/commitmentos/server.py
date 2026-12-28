@@ -187,20 +187,26 @@ class CommitmentServer:
             what: Annotated[str, Field(description="In plain words, what was promised, planned, decided or learned")],
             about: Annotated[list[str] | None, Field(description="Ids it is about, such as ['ord-nimbus-40']. A note may leave it empty.")] = None,
             request_id: Annotated[str | None, Field(description="A unique id for this write; sending it again returns the first result")] = None,
-            value: Annotated[int | None, Field(description="Worth in rupees, for a promise or a credit")] = None,
+            value: Annotated[int | None, Field(description="Worth in rupees. Leave it out for a promise or a credit: the server works it out from terms")] = None,
             terms: Annotated[dict[str, Any] | None, Field(description='Details. Free installation: {"waives": "installation", "pincode": "560034"}. A credit: {"credit": 10000}')] = None,
             reason: Annotated[str | None, Field(description="Why. A decision must have one")] = None,
             ends_when: Annotated[str | None, Field(description="For a promise: when it is kept, such as 'installation is done'")] = None,
             applies_when: Annotated[str | None, Field(description="For a lesson: when it applies, such as 'before calling the customer'")] = None,
+            heard_from: Annotated[str | None, Field(description="For a lesson: the person who told us, such as 'Nimbus ops desk, on a call'. Never an agent or a run")] = None,
             happens_when: Annotated[str | None, Field(description="For a plan: when it happens")] = None,
             on: Annotated[str | None, Field(description="For a note: the id of the commitment it is left on")] = None,
         ) -> dict[str, Any]:
             """Write a promise, handling item, decision, lesson, plan or note to the shared memory.
+            Write only what a person promised, planned, decided or told us, or work you start handling.
+            A lesson (learned) is something a customer or colleague told us about how to work with them;
+            never your own notes, a record's status, or that nothing needed doing.
+            A promise is what Ovenly commits to a customer; Billing, Collections and Installation don't make them.
+            The server works out a promise's or credit's value from its terms.
             Promises and credits at or above a team's limit are saved as pending and sent to its head."""
             return svc.record(
                 current_caller(), kind=kind, what=what, about=about, request_id=request_id, value=value,
                 terms=terms, reason=reason, ends_when=ends_when, applies_when=applies_when,
-                happens_when=happens_when, on=on,
+                heard_from=heard_from, happens_when=happens_when, on=on,
             )
 
         @self.tool("commitment_update")
@@ -303,9 +309,32 @@ class CommitmentServer:
             counts = await run_in_threadpool(count)
             return JSONResponse({"ok": True, "store": core.store.name, **counts})
 
+        @self.mcp.custom_route("/admin/reset", methods=["POST"])
+        async def admin_reset(request: Request) -> Response:
+            """Put the demo back to its start, for the console's one-click scenarios.
+            Not an MCP tool: agents can't reach it. Needs ADMIN_TOKEN."""
+            from starlette.responses import JSONResponse
+
+            auth = request.headers.get("authorization", "")
+            token = auth[7:] if auth.lower().startswith("bearer ") else None
+            if not core.identities.admin_token:
+                return JSONResponse({"ok": False, "message": "Set ADMIN_TOKEN in .env to allow resets."}, status_code=403)
+            if not core.identities.is_admin(token):
+                return JSONResponse({"ok": False, "message": "Wrong admin token."}, status_code=401)
+            if core.reset_fn is None:
+                return JSONResponse({"ok": False, "message": "No pack registered a reset."}, status_code=404)
+            await run_in_threadpool(core.reset_fn)
+            return JSONResponse({"ok": True, "message": "The demo is back to its start."})
+
         _ = COOKIE  # the screens read the same approver cookie as the approvals route
 
     # -- running -------------------------------------------------------------
+
+    reset_fn: Callable[[], None] | None = None
+
+    def on_reset(self, fn: Callable[[], None]) -> None:
+        """A pack says how to put its demo back to its start (used by /admin/reset)."""
+        self.reset_fn = fn
 
     def http_app(self, path: str = "/mcp") -> Any:
         return self.mcp.http_app(path=path)

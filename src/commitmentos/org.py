@@ -22,6 +22,8 @@ class TeamSpec:
     head_token_env: str | None = None
     # Values at or above these need the team head: {"promise": 15000}
     limits: dict[str, int] = field(default_factory=dict)
+    # The kinds this team's agents may record; None means every kind.
+    kinds: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,10 @@ def upsert(tx: GraphTx, label: str, props: dict[str, Any]) -> Node:
 def apply_org(tx: GraphTx, spec: OrgSpec) -> None:
     for team in spec.teams:
         upsert(tx, "Person", {"id": team.head_id, "name": team.head_name, "team": team.id})
-        upsert(tx, "Team", {"id": team.id, "name": team.name, "limits": dict(team.limits)})
+        props = {"id": team.id, "name": team.name, "limits": dict(team.limits)}
+        if team.kinds is not None:
+            props["kinds"] = list(team.kinds)
+        upsert(tx, "Team", props)
         tx.link(team.id, "HEADED_BY", team.head_id)
     for agent in spec.agents:
         upsert(
@@ -100,6 +105,8 @@ class Identities:
     def __init__(self, spec: OrgSpec, tokens: dict[str, str] | None = None) -> None:
         """tokens maps an env name (SALES_TOKEN) to its value; defaults to os.environ."""
         source = tokens if tokens is not None else dict(os.environ)
+        # ADMIN_TOKEN guards the demo reset route; agents and heads can't use it.
+        self.admin_token: str | None = source.get("ADMIN_TOKEN") or None
         self._agents: dict[str, Caller] = {}
         self._heads: dict[str, Approver] = {}
         for agent in spec.agents:
@@ -113,6 +120,9 @@ class Identities:
                 self._heads[source[team.head_token_env]] = Approver(
                     team.head_id, team.head_name, team.id
                 )
+
+    def is_admin(self, token: str | None) -> bool:
+        return bool(self.admin_token) and token == self.admin_token
 
     def agent(self, token: str | None) -> Caller | None:
         return self._agents.get(token or "")

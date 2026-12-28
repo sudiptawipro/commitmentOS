@@ -95,8 +95,12 @@ You share one company memory, CommitmentOS, with the other agents. You reach it,
 records, only through your tools.
 - Before acting on a customer, order, invoice or ticket, call memory_check on it and respect what it returns,
   including what other teams promised, planned, decided or learned.
-- After you promise, plan, decide, learn something or start handling something, write it with
-  commitment_record, in plain words.
+- After you promise, plan or decide something, or start handling something, write it with
+  commitment_record, in plain words. Write a lesson (learned) only for what a customer or colleague told you,
+  with heard_from naming that person. A promise is what Ovenly commits to a customer; only Sales, Support
+  and the Account team make them. What you did yourself (sent an invoice, looked something up) is not a
+  promise or a lesson. Never write notes about your own run, a record's status, or that nothing needed
+  doing; just say so in your reply. Don't send a value for a promise; the server works it out.
 - When a tool result has ok=false, read error.next_action. If it names a tool, call that tool with those
   arguments (fill in any <placeholder> sensibly) before you reply to the person.
 - Never say something was approved unless memory_check shows it approved. Only department heads approve.
@@ -118,6 +122,7 @@ class Pane:
     title: str
     token: str
     started_by: str = ""
+    tools: tuple[str, ...] | None = None  # the tools this pane's model sees; None means all
 
 
 @dataclass
@@ -207,9 +212,11 @@ class Runner:
                 tg.start_soon(_tools)
             who = got["who"]
             listed = got["tools"]
+            # The model sees only the tools its job needs: fewer tokens per step, fewer wrong turns.
+            # The server still checks every call, whatever the list says.
             tools = [
                 ToolSpec(t.name, t.description or "", t.input_schema or {"type": "object", "properties": {}})
-                for t in listed
+                for t in listed if pane.tools is None or t.name in pane.tools
             ]
             schemas = {t.name: t.input_schema for t in tools}
             read_only = {t.name for t in listed if _read_only_hint(t)} or set(READ_ONLY)

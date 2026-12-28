@@ -45,7 +45,26 @@ class Console:
         spec = next((p for p in self.config["panes"] if p["id"] == pane_id), None)
         if spec is None:
             raise KeyError(pane_id)
-        return Pane(spec["id"], spec["title"], os.environ.get(spec["token_env"], ""))
+        tools = tuple(spec["tools"]) if spec.get("tools") else None
+        return Pane(spec["id"], spec["title"], os.environ.get(spec["token_env"], ""), spec.get("started_by", ""), tools)
+
+    def server_base(self) -> str:
+        url = self.server_url.rstrip("/")
+        return url[: -len("/mcp")] if url.endswith("/mcp") else url
+
+    async def reset(self) -> dict[str, Any]:
+        """Ask the server to put the demo back to its start (needs ADMIN_TOKEN in .env)."""
+        import httpx
+
+        token = os.environ.get("ADMIN_TOKEN", "")
+        if not token:
+            return {"ok": False, "message": "Set ADMIN_TOKEN in .env, then restart the server and the console."}
+        try:
+            async with httpx.AsyncClient(timeout=30) as http:
+                resp = await http.post(f"{self.server_base()}/admin/reset", headers={"Authorization": f"Bearer {token}"})
+            return resp.json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer the reset: {type(exc).__name__}"}
 
     def start_run(self, pane_id: str, message: str, model: Model | None = None) -> str:
         pane = self.pane(pane_id)
@@ -104,7 +123,12 @@ class Console:
                 "model": main_model,
                 "backup_model": backup_model,
                 "model_ready": model_ready,
+                "scenarios": console.config.get("scenarios", []),
             })
+
+        async def reset(request: Request) -> JSONResponse:
+            out = await console.reset()
+            return JSONResponse(out, status_code=200 if out.get("ok") else 400)
 
         async def run(request: Request) -> JSONResponse:
             body = await request.json()
@@ -131,5 +155,6 @@ class Console:
             Route("/", index),
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
+            Route("/api/reset", reset, methods=["POST"]),
             Route("/api/runs/{key}", poll),
         ])

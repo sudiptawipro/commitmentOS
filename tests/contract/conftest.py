@@ -30,6 +30,7 @@ TOKENS = {
     "AUDITOR_TOKEN": "t-auditor",
     "SALES_HEAD_TOKEN": "t-sales-head",
     "SUPPORT_HEAD_TOKEN": "t-support-head",
+    "ADMIN_TOKEN": "t-admin",
 }
 
 

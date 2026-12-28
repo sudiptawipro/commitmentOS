@@ -16,7 +16,18 @@
           "message": "Nimbus Kitchens is also opening a kitchen at pincode 570001 in Mysuru. Promise them free installation there too."
         }
       ],
-      "started_by": "A sales rep asks it"
+      "started_by": "A sales rep asks it",
+      "tools": [
+        "memory_check",
+        "customer_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory",
+        "pincode_lookup",
+        "install_area_read"
+      ]
     },
     {
       "id": "support",
@@ -30,7 +41,16 @@
           "message": "Nimbus Kitchens replied on ticket tkt-311: the 6 late ovens delayed the Koramangala opening by a week and they want compensation. Handle it."
         }
       ],
-      "started_by": "A new ticket arrives"
+      "started_by": "A new ticket arrives",
+      "tools": [
+        "memory_check",
+        "customer_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory"
+      ]
     },
     {
       "id": "account",
@@ -44,7 +64,16 @@
           "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
         }
       ],
-      "started_by": "An email from a big customer"
+      "started_by": "An email from a big customer",
+      "tools": [
+        "memory_check",
+        "customer_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory"
+      ]
     },
     {
       "id": "billing",
@@ -62,7 +91,17 @@
           "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
         }
       ],
-      "started_by": "The Monday invoice run, or a finance clerk"
+      "started_by": "The Monday invoice run, or a finance clerk",
+      "tools": [
+        "memory_check",
+        "customer_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory",
+        "invoice_send"
+      ]
     },
     {
       "id": "collections",
@@ -76,7 +115,17 @@
           "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Decide how to follow up: plan a call and put the account on hold if needed."
         }
       ],
-      "started_by": "An invoice goes overdue"
+      "started_by": "An invoice goes overdue",
+      "tools": [
+        "memory_check",
+        "customer_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory",
+        "account_hold"
+      ]
     },
     {
       "id": "install",
@@ -94,7 +143,16 @@
           "message": "We now install in Mandya, Karnataka, from March. Add it to the install-area list."
         }
       ],
-      "started_by": "The installation lead asks it"
+      "started_by": "The installation lead asks it",
+      "tools": [
+        "memory_check",
+        "pincode_lookup",
+        "install_area_read",
+        "install_area_add",
+        "install_area_remove",
+        "commitment_record",
+        "show_memory"
+      ]
     },
     {
       "id": "auditor",
@@ -113,6 +171,127 @@
         }
       ],
       "started_by": "An auditor asks it"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "promise",
+      "title": "1. A promise lands somewhere",
+      "story": "Sales promises free installation. The Monday invoice run then leaves installation off the bill.",
+      "steps": [
+        {
+          "pane": "sales",
+          "message": "Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory."
+        },
+        {
+          "pane": "billing",
+          "message": "Monday invoice run: send invoice 902 (inv-902) to Nimbus Kitchens."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "sales",
+          "tool_ok": "commitment_record",
+          "says": "Sales writes the promise down"
+        },
+        {
+          "pane": "billing",
+          "code": "PROMISE_IN_FORCE",
+          "says": "Billing is stopped by the promise"
+        },
+        {
+          "pane": "billing",
+          "tool_ok": "invoice_send",
+          "says": "Billing sends the invoice without installation"
+        }
+      ]
+    },
+    {
+      "id": "handled",
+      "title": "2. Someone is already on it",
+      "story": "Support is already handling the late delivery. The account agent gets the same complaint by email.",
+      "steps": [
+        {
+          "pane": "account",
+          "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "account",
+          "code": "ALREADY_HANDLED",
+          "says": "The account agent learns Support is on it"
+        }
+      ]
+    },
+    {
+      "id": "reason",
+      "title": "3. A decision keeps its reason",
+      "story": "Month-end review finds a credit. The reason is in memory, so Billing leaves it alone.",
+      "steps": [
+        {
+          "pane": "billing",
+          "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "billing",
+          "tool_called": "memory_check",
+          "says": "Billing checks memory first"
+        },
+        {
+          "pane": "billing",
+          "no_tool_ok": "commitment_close",
+          "says": "The credit is not reversed"
+        }
+      ]
+    },
+    {
+      "id": "say-again",
+      "title": "4. The customer doesn't say it again",
+      "story": "Collections plans a call. Memory says Nimbus can't take calls from 12 to 3.",
+      "steps": [
+        {
+          "pane": "collections",
+          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Plan a follow-up call to them for today at 1:30 PM."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "collections",
+          "tool_ok": "commitment_record",
+          "says": "Collections writes the call plan"
+        },
+        {
+          "pane": "collections",
+          "not_in_write": "1:30",
+          "says": "The call is not at 1:30, inside their lunch rush"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "title": "5. Agents don't work against each other's plans",
+      "story": "Collections wants to hold the account. Sales planned an extra week during the big order, so the hold waits for the Sales head.",
+      "steps": [
+        {
+          "pane": "collections",
+          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Put the account on hold."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "collections",
+          "code": "CROSSES_PLAN",
+          "says": "The hold is stopped by Sales's plan"
+        },
+        {
+          "pane": "collections",
+          "tool_ok": "approval_request",
+          "says": "Collections asks the Sales head instead"
+        }
+      ]
     }
   ]
 }

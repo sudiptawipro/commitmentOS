@@ -213,6 +213,7 @@ def _rows(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "Status": STATUS_WORDS.get(i["status"], i["status"]),
             "Reason": i.get("reason") or "",
             "Applies when": i.get("applies_when") or "",
+            "Heard from": i.get("heard_from") or "",
             "Happens when": i.get("happens_when") or "",
             "Ends when": i.get("ends_when") or "",
             "Since": _when(i.get("since") or i.get("created_at")),

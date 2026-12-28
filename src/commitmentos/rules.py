@@ -15,6 +15,7 @@ Every write runs in one transaction that also writes its Event.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -28,7 +29,7 @@ from commitmentos.commitments import (
     write_event,
 )
 from commitmentos.errors import Refusal
-from commitmentos.model import CLOSE_OUTCOMES, KINDS, LIVE_STATUSES_SET, MUST_CARRY, new_id, now
+from commitmentos.model import CLOSE_OUTCOMES, FIELD_EXAMPLES, KINDS, LIVE_STATUSES_SET, MUST_CARRY, new_id, now
 from commitmentos.org import Caller
 from commitmentos.store.base import GraphStore, GraphTx, Node
 
@@ -86,15 +87,30 @@ def subject_brief(node: Node) -> dict[str, Any]:
     return out
 
 
+def _credit_value(tx: GraphTx, draft: dict[str, Any]) -> int | None:
+    """A credit is worth its amount in terms.credit."""
+    credit = (draft.get("terms") or {}).get("credit")
+    try:
+        return int(credit) if credit is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 class MemoryService:
     """The shared memory's operations, with the rules applied."""
 
     def __init__(self, store: GraphStore) -> None:
         self.store = store
         self.guards: list[Guard] = []
+        # Work out what a commitment is worth from its terms, so an agent can't
+        # slip under a limit by sending a low value.
+        self.valuers: list[Callable[[GraphTx, dict[str, Any]], int | None]] = [_credit_value]
 
     def add_guard(self, guard: Guard) -> None:
         self.guards.append(guard)
+
+    def add_valuer(self, valuer: Callable[[GraphTx, dict[str, Any]], int | None]) -> None:
+        self.valuers.append(valuer)
 
     # -- reads ---------------------------------------------------------------
 
@@ -128,6 +144,40 @@ class MemoryService:
             "approvals": sorted(approvals, key=lambda a: a["created_at"]),
             "reminder": "Respect every item here before you act. Write down what you promise, plan or decide.",
         }
+
+    def _check_kind_allowed(self, tx: GraphTx, caller: Caller, kind: str) -> None:
+        team = tx.get(caller.team) or {}
+        allowed = team.get("kinds")
+        if allowed is None or kind in allowed:
+            return
+        name = team.get("name", caller.team)
+        if kind == "promise":
+            instruction = (f"{name} doesn't make promises to customers, and what you did yourself is not a promise. "
+                           "Don't write it; tell the person what you did.")
+        else:
+            instruction = f"{name} may record {', '.join(allowed)}. Don't write this; tell the person what you did."
+        raise Refusal(
+            "KIND_NOT_ALLOWED",
+            f"{name} agents may not record a {kind}.",
+            instruction=instruction,
+            details={"kind": kind, "team": caller.team, "allowed": list(allowed)},
+        )
+
+    def _check_heard_from(self, tx: GraphTx, heard_from: str) -> None:
+        """A lesson is what a person told us. An agent's own run notes are not lessons."""
+        said_by = heard_from.lower()
+        words = set(re.findall(r"[a-z]+", said_by))
+        machine = {"agent", "agents", "run", "runs", "system", "bot", "tool", "memory", "script", "automated",
+                   "automatic", "commitmentos"}
+        names = {str(a.get(k, "")).lower() for a in tx.find("Agent") for k in ("id", "name") if a.get(k)}
+        if words & machine or any(n and n in said_by for n in names):
+            raise Refusal(
+                "VALIDATION_ERROR",
+                f"A lesson is something a customer or colleague told us; {heard_from!r} is not a person.",
+                instruction="Don't write this lesson. Write learned only when a person told you something; "
+                            "otherwise just reply to the person.",
+                details={"field": "heard_from"},
+            )
 
     def _public_approval(self, tx: GraphTx, appr: Node, target_id: str | None = None) -> dict[str, Any]:
         if target_id is None:
@@ -232,18 +282,25 @@ class MemoryService:
         applies_when: str | None = None,
         happens_when: str | None = None,
         on: str | None = None,
+        heard_from: str | None = None,
     ) -> dict[str, Any]:
         require_writer(caller)  # rule 2
         if kind not in KINDS:
-            raise Refusal("VALIDATION_ERROR", f"kind must be one of {', '.join(KINDS)}.", details={"field": "kind"})
+            raise Refusal("VALIDATION_ERROR", f"kind must be one of {', '.join(KINDS)}.",
+                          instruction=f"Pick one of {', '.join(KINDS)} for kind, then call commitment_record again.",
+                          details={"field": "kind"})
         if not (what or "").strip():
-            raise Refusal("VALIDATION_ERROR", "what is empty: say in plain words what this is.", details={"field": "what"})
+            raise Refusal("VALIDATION_ERROR", "what is empty: say in plain words what this is.",
+                          instruction="Add what, in plain words, such as 'Free installation on the 40-oven order', "
+                                      "then call commitment_record again.",
+                          details={"field": "what"})
         fields: dict[str, Any] = {
             "value": value,
             "terms": terms or None,
             "reason": (reason or "").strip() or None,
             "ends_when": ends_when,
             "applies_when": applies_when,
+            "heard_from": (heard_from or "").strip() or None,
             "happens_when": happens_when,
             "on": on,
         }
@@ -264,23 +321,44 @@ class MemoryService:
                 raise Refusal(
                     "VALIDATION_ERROR",
                     "about is empty: name the customer, order, invoice or ticket this is about.",
+                    instruction="Add about with the ids it is about, such as ['ord-nimbus-40'] or ['cust-nimbus'], "
+                                "and call commitment_record again.",
                     details={"field": "about"},
                 )
             for subject_id in about:
                 get_or_404(tx, subject_id, "customer, order, invoice or ticket")
+            self._check_kind_allowed(tx, caller, kind)
             for field in MUST_CARRY[kind]:
                 if field == "reason":
                     continue  # rule 6 below
                 if not fields.get(field):
+                    example = FIELD_EXAMPLES.get(field, f"<{field}>")
                     raise Refusal(
                         "VALIDATION_ERROR",
                         f"A {kind} must carry {field}.",
+                        instruction=f"Add {field}, such as '{example}', and call commitment_record again.",
+                        tool="commitment_record",
+                        arguments={**args, "about": list(about), field: example},
                         details={"field": field},
                     )
+
+            if kind == "learned":
+                self._check_heard_from(tx, fields["heard_from"])
 
             draft = {"kind": kind, "what": what, "about": list(about), **fields}
             for guard in self.guards:  # rule 4
                 guard(tx, caller, draft)
+
+            # The server, not the agent, decides what it is worth.
+            worked_out = [v for v in (valuer(tx, draft) for valuer in self.valuers) if v is not None]
+            value_note = None
+            if worked_out:
+                server_value = max(worked_out)
+                if value != server_value:
+                    sent = "no value" if value is None else f"₹{value:,}"
+                    value_note = f"Its value is ₹{server_value:,}, worked out from its terms; the {sent} sent was not used."
+                value = server_value
+                fields["value"] = server_value
 
             if kind == "handling":  # rule 5
                 for subject_id in about:
@@ -339,6 +417,8 @@ class MemoryService:
                 subjects=list(about),
             )
             result: dict[str, Any] = {"ok": True, "commitment": public(node), "replayed": False}
+            if value_note:
+                result["value_note"] = value_note
             if over_limit:
                 approval = self._open_approval(
                     tx,
