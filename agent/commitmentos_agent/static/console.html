@@ -34,7 +34,7 @@
     <span class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting...</span></span>
     <span id="model" class="chip"></span>
     <a class="btn" href="/insights" target="_blank" rel="noopener">Insights</a>
-    <a class="btn" id="screens" target="_blank" rel="noopener">Prefab screen</a>
+    <button type="button" class="btn" id="open-screen">Prefab screen</button>
     <button type="button" id="start-over">Start over</button>
   </nav>
 </div>
@@ -101,6 +101,11 @@
     <div class="seqw" id="seq"></div></section>
   <section class="box hpanel" id="h-tools" hidden><div id="checks"></div></section>
   <section class="box hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
+</div>
+<div class="screen-panel" id="screen-panel" hidden role="dialog" aria-label="The Prefab screen from show_memory">
+  <div class="screen-bar"><div><b>The screen the agent drew</b><span class="muted small"> · Prefab UI, from the MCP server's show_memory tool</span></div>
+    <button type="button" id="screen-close">Close</button></div>
+  <iframe id="screen-frame" title="Prefab screen of the shared memory"></iframe>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -244,8 +249,11 @@ function runHtml(p, run) {
   if (!run.done) body = `<div class="bubble agent typing"><span class="who">${esc(agent)}</span><span class="muted">${esc(liveLine(run))}</span></div>`;
   else if (run.error) body = `<div class="bubble agent bad"><span class="who">${esc(agent)}</span>Sorry, I couldn't finish that. ${esc(run.error)}</div>`;
   else body = `<div class="bubble agent"><span class="who">${esc(agent)}</span>${linkify(run.reply || "Done.")}</div>`;
+  // The agent drew the Prefab screen with show_memory: offer it here, in a panel on this page.
+  const drew = (run.events || []).some(e => e.kind === "tool_result" && e.tool === "show_memory" && (e.result || {}).ok !== false);
+  const screenBtn = drew ? `<button type="button" class="screen-btn" data-screen>Open the screen the agent drew</button>` : "";
   return `<div class="msg me">${face}<div class="bubble me"><span class="who">${esc(p.spec.person)}</span>${esc(run.message)}</div></div>
-    <div class="msg ag">${mark}<div class="ag-col">${body}${mcpHtml(run)}</div></div>`;
+    <div class="msg ag">${mark}<div class="ag-col">${body}${screenBtn}${mcpHtml(run)}</div></div>`;
 }
 
 function noteHtml(n) {
@@ -327,7 +335,7 @@ function renderPane(id) {
     if (x.day) lastDay = x.day;
     return `${div}<div class="turn">${x.html}</div>`;
   }).join("")
-    : `<p class="empty">No messages yet. Pick the numbered suggestion below, or type your own.</p>`;
+    : `<p class="empty">No messages yet. Pick a beat below, or type your own.</p>`;
   if (p.notice) html += `<p class="bad small">${esc(p.notice)}</p>`;
   const open = [...log.querySelectorAll("details")].map(d => d.open);
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
@@ -387,7 +395,7 @@ async function sync() {
 function recordLabel(r) {
   if (!r) return "";
   if (r.type === "Invoice") return `Invoice ${r.number}`;
-  if (r.type === "Ticket") return `Ticket ${r.number || ""}`.trim();
+  if (r.type === "Ticket") return `Ticket ${r.number || String(r.id || "").split("-").pop()}`;
   if (r.type === "Customer") return r.name;
   return r.name || r.id;
 }
@@ -401,7 +409,7 @@ function card(c, d, fresh) {
   const agreed = appr.find(a => a.status === "approved");
   let badge;
   if (c.status === "pending") badge = `<span class="badge wait"><span class="dot"></span>Waiting on the ${esc(pending ? pending.approver_name : "head")}</span>`;
-  else if (c.agreed_by) badge = `<span class="badge ok">In force · approved by the ${esc(names[c.agreed_by] || c.agreed_by)}${agreed && agreed.decided_at ? " " + esc(when(agreed.decided_at)) : ""}</span>`;
+  else if (c.agreed_by) badge = `<span class="badge ok">In force · approved by the ${esc(names[c.agreed_by] || c.agreed_by)}</span>`;
   else badge = `<span class="badge ok">In force</span>`;
   const lines = [];
   if (c.kind === "promise" && c.value) lines.push(`Worth ${rupees(c.value)}${c.ends_when ? `, until ${esc(c.ends_when)}` : ""}`);
@@ -663,13 +671,16 @@ document.addEventListener("click", ev => {
   if (t) { teamFilter = t.dataset.team; renderMemory(); return; }
   const rp = ev.target.closest("[data-runpick]");
   if (rp) { hoodRun = rp.dataset.runpick; renderHood(); return; }
+  if (ev.target.closest("[data-screen]") || ev.target.id === "open-screen") {
+    $("#screen-frame").src = cfg.screens_url; $("#screen-panel").hidden = false; return;
+  }
+  if (ev.target.id === "screen-close") { $("#screen-panel").hidden = true; $("#screen-frame").src = "about:blank"; return; }
   const hl = ev.target.closest(".hood-link");
   if (hl) { hoodRun = hl.dataset.run; showView("hood"); showHood("msg"); }
 });
 
 async function boot() {
   cfg = await (await fetch("/api/config")).json();
-  $("#screens").href = cfg.screens_url;
   const m = $("#model");
   m.textContent = cfg.model_ready ? `${cfg.model} · backup ${cfg.backup_model || "none"}`
     : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");

@@ -241,7 +241,7 @@ class CommitmentServer:
             """Show one customer's shared memory as screens: overview, promises, being handled, decisions,
             learned, plans, history and approvals. Returns the Prefab app and a browser link to it."""
             current_caller()
-            app, view = self.memory_app(subject_id)
+            app, view = self.memory_app(subject_id, in_host=True)
             counts: dict[str, int] = {}
             for item in view["live"]:
                 counts[item["kind"]] = counts.get(item["kind"], 0) + 1
@@ -278,11 +278,11 @@ class CommitmentServer:
     def screen_path(self, subject_id: str) -> str:
         return f"/screens/customer/{subject_id}"
 
-    def memory_app(self, subject_id: str, approver: Any = None) -> tuple[Any, dict[str, Any]]:
+    def memory_app(self, subject_id: str, approver: Any = None, in_host: bool = False) -> tuple[Any, dict[str, Any]]:
         with self.store.transaction() as tx:
             get_or_404(tx, subject_id, "customer, order, invoice or ticket")
             view = customer_data(tx, subject_id, self.affects)
-        return build_memory_app(view, self.screen_path(subject_id), approver), view
+        return build_memory_app(view, self.screen_path(subject_id), approver, in_host=in_host), view
 
     def _register_screen_routes(self) -> None:
         from starlette.concurrency import run_in_threadpool

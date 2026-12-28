@@ -49,6 +49,16 @@ GROUP_NAMES = {
 }
 
 
+def _when_words(iso: str | None) -> str:
+    """A time as a person reads it, such as 28 Dec, 18:50, from an ISO timestamp."""
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).strftime("%-d %b, %H:%M")
+    except (TypeError, ValueError):
+        return str(iso or "earlier")
+
+
 def team_words(tx: GraphTx, team_id: str) -> str:
     """A team's own name, such as Customer care for support."""
     node = tx.get(team_id)
@@ -410,12 +420,12 @@ class MemoryService:
                         raise Refusal(
                             "ALREADY_HANDLED",
                             f"The {(tx.get(holder) or {}).get('name', holder)} has been handling this since "
-                            f"{c.get('since', c['created_at'])}: {c['what']}.",
+                            f"{_when_words(c.get('since', c['created_at']))}: {c['what']}.",
                             tool="commitment_record",
                             arguments={
                                 "kind": "note",
                                 "on": c["id"],
-                                "what": f"Note for {holder}: <what you wanted to tell the customer>",
+                                "what": f"Note for the {(tx.get(holder) or {}).get('name', holder)}: <what you wanted to tell them>",
                             },
                             details={"handled_by": holder, "since": c.get("since", c["created_at"]), "item_id": c["id"]},
                         )

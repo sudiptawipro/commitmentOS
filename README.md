@@ -123,6 +123,8 @@ Department heads approve or decline in the Approvals tab. They sign in first at 
 - **Shared memory:** the items by kind (promises, who's handling what, decisions and why, what we've learned, plans, notes), each once, with chips for the teams it affects and a filter that fades what one team needn't respect. Tabs for Approvals (waiting and answered) and Map (who wrote each item, the records it's about, and who approved it, the same shape as the graph). A "What changed" strip and "What the memory stopped" sit beside it.
 - **Under the hood:** the parts (four agents, one MCP server with its 14 tools and rules, Neo4j, the install-area file and the India Post API, each explained on hover), any recent message drawn as a sequence of calls from its own run, the four checks every tool call passes, a table of the 14 tools, and the tests.
 
+On a laptop window (1100 by 680 or larger) every view fits the screen: the page itself never scrolls, only a chat, a column or a panel scrolls inside itself. Shared memory has the sub-tabs Columns, Approvals and Map; Under the hood has The parts, One message step by step, The 14 tools and Tests. Expand opens one chat full size and Back to four chats returns. Each beat carries its day and time in the story week (Monday 10:00 to Friday 18:00); the header says "Today in the story", each chat has a line where the day changes, and the memory cards and What changed use the story's days. When an agent calls `show_memory`, its answer has "Open the screen the agent drew", which opens the Prefab screen in a panel on the same page. That Prefab screen has the same look (seller, customer, Columns, Approvals, Map); inside an MCP app its Refresh button calls `memory_check` through MCP, and in a browser it reloads. Screenshots at 1440x800 are in `docs/screens/`.
+
 A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused. The head's answer comes back into the asking team's chat as a note.
 
 The console, not the page, keeps every chat since the last Start over, so reloading the page shows the same chats and the same memory. Only Start over (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool) empties the shared memory and the chats. The company's records stay.
@@ -189,6 +191,8 @@ For a planned timeout take, set `PINCODE_FAULT=timeout` in `.env` and restart th
 uv run pytest -q              # in-memory store, no model, no network; writes tests/output.txt
 uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
+
+`scripts/check_frame.mjs` opens the running console in headless Chrome at 1440x800 and 1500x850, goes through every view and sub-tab, saves a screenshot of each to `logs/`, and fails if the page scrolls (`npm install --no-save puppeteer-core`, then `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/check_frame.mjs`).
 
 The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the blank demo start back when they finish, so run them before a take, not during one.
 

@@ -1,4 +1,4 @@
-CommitmentOS test run: 86 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 87 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -78,6 +78,7 @@ PASSED  tests/contract/test_screens.py::test_memory_screen_tells_each_team_what_
 PASSED  tests/contract/test_screens.py::test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval[memory]
 PASSED  tests/contract/test_screens.py::test_after_beat_one_the_picture_is_the_promise_on_the_order_approved[memory]
 PASSED  tests/contract/test_screens.py::test_the_memory_page_opens_on_lanes_by_kind_that_fill_up[memory]
+PASSED  tests/contract/test_screens.py::test_refresh_calls_a_server_tool_inside_an_mcp_app[memory]
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

@@ -67,6 +67,7 @@ def _subjects(today: date) -> list[tuple[str, dict[str, Any], list[str]]]:
             "Order",
             {
                 "id": "ord-nimbus-40",
+                "name": "40-oven order",
                 "what": "40 commercial ovens for new kitchens",
                 "value": 2400000,
                 "status": "confirmed",
@@ -77,6 +78,7 @@ def _subjects(today: date) -> list[tuple[str, dict[str, Any], list[str]]]:
             "Order",
             {
                 "id": "ord-nimbus-next",
+                "name": "60-oven order",
                 "what": "Follow-on order: 60 ovens for 12 more kitchens",
                 "value": 4000000,
                 "status": "negotiating",
@@ -117,6 +119,7 @@ def _subjects(today: date) -> list[tuple[str, dict[str, Any], list[str]]]:
             "Ticket",
             {
                 "id": "tkt-311",
+                "number": "311",
                 "what": "6 ovens arrived 9 days late for the Koramangala kitchen",
                 "status": "open",
                 "opened": _at(today - timedelta(days=4), 9),
