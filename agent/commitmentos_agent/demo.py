@@ -1,7 +1,7 @@
-"""The ten-step demo: what each step expects, and the check of it.
+"""The demo's five beats: what each beat expects, and the check of it.
 
-The console runs the steps from panes.json in order, from one blank start, and marks
-each expectation met or not met with this check. The tests use it too.
+The beats live in panes.json; tests/agent/test_demo.py runs them in order from one
+blank start and checks each expectation with met().
 """
 
 from __future__ import annotations
@@ -24,9 +24,9 @@ def _ok(result: dict[str, Any] | None) -> bool:
 
 def met(expect: dict[str, Any], runs: dict[str, list[dict[str, Any]]],
         memory: dict[str, Any] | None = None, insights: dict[str, Any] | None = None) -> bool:
-    """True when one expectation of a step holds.
+    """True when one expectation of a beat holds.
 
-    runs maps a pane id to the events of that step's runs on it; memory is the customer
+    runs maps a pane id to the events of that beat's runs on it; memory is the customer
     view from /data/customer/<id>; insights is /data/insights."""
     events = runs.get(expect.get("pane", ""), [])
     results, calls = _results(events), _calls(events)
@@ -52,7 +52,7 @@ def met(expect: dict[str, Any], runs: dict[str, list[dict[str, Any]]],
 
 
 def approval_decided(approval: dict[str, Any], memory: dict[str, Any] | None) -> bool:
-    """True when the step's head has answered the way the demo needs."""
+    """True when the beat's head has answered the way the demo needs."""
     want = "approved" if approval.get("decide") == "approve" else "declined"
     for a in (memory or {}).get("approvals") or []:
         if a.get("approver") == approval.get("approver") and a.get("status") == want:

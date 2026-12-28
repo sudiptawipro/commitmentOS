@@ -1,6 +1,6 @@
 CommitmentOS test run: 63 passed, 0 failed (against Neo4j)
 
-PASSED  tests/agent/test_demo.py::test_the_ten_demo_steps_run_in_order_from_a_blank_start[neo4j]
+PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[neo4j]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[neo4j]

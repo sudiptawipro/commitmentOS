@@ -171,3 +171,47 @@ textarea { flex: 1; resize: vertical; min-height: 46px; font: 16px/1.4 var(--san
 .appr-msg:empty { display: none; }
 #turn-approvals .appr { border-bottom: 0; padding-bottom: 0; }
 button.link { background: none; border: 0; padding: 0; color: var(--clay-ink); font: inherit; cursor: pointer; text-decoration: underline; }
+
+/* Team chats: one pane per team, each its own chat with its agent */
+body.chats .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 16px max(2.5vw, 16px) 32px; align-items: start; }
+@media (max-width: 1100px) { body.chats .workspace { grid-template-columns: 1fr; } }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.team { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; min-height: 440px; overflow: hidden; }
+.team-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--hair); }
+.team-head h2 { font-size: 19px; }
+.team .log { flex: 1; overflow-y: auto; max-height: 520px; padding: 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+.team .empty { margin: auto 0; text-align: center; font-size: 14px; }
+.turn { display: flex; flex-direction: column; gap: 6px; }
+.bubble { padding: 9px 12px; border-radius: 14px; max-width: 88%; white-space: pre-wrap; font-size: 14.5px; }
+.bubble .who { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.bubble.me { align-self: flex-end; background: var(--soft); border-bottom-right-radius: 4px; }
+.bubble.agent { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.bubble.typing .muted::after { content: ""; display: inline-block; width: 1.2em; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.mcp { align-self: flex-start; max-width: 100%; font-size: 13px; }
+.mcp > summary { cursor: pointer; color: var(--clay-ink); font-weight: 500; }
+.mcp ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mcp li { border-left: 2px solid var(--line); padding: 2px 0 2px 10px; }
+.mcp .tool { font: 500 13px var(--mono); color: var(--ink); }
+.mcp pre { font: 12px/1.45 var(--mono); background: var(--soft); border-radius: 8px; padding: 8px; margin: 2px 0 6px; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+.mcp .label { display: block; margin: 4px 0 2px; font-size: 12px; }
+.mcp-refused { margin: 2px 0; color: var(--bad); }
+.mcp-refused code { font: 600 12px var(--mono); background: var(--k-refusal); padding: 1px 6px; border-radius: 6px; }
+.mcp-next { color: var(--ink2); }
+.mcp-next code { font: 12px var(--mono); }
+.mcp .raw summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
+.chip-btn { font-size: 13px; min-height: 32px; padding: 5px 11px; border-radius: 999px; background: var(--soft); border-color: var(--soft); }
+.chip-btn.beat { background: var(--k-promise); border-color: var(--k-promise); color: var(--clay-ink); }
+.team form { display: flex; gap: 8px; padding: 10px 16px 14px; align-items: flex-end; }
+.team textarea { flex: 1; resize: vertical; min-height: 44px; max-height: 160px; font: 15px/1.4 var(--sans); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); color: var(--ink); }
+.side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 12px; }
+.mem { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.mem li { border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.mem .kind { font-weight: 600; color: var(--ink2); }
+.mem li.fresh { animation: fresh 2.4s ease-out; outline: 2px solid var(--clay); }
+@keyframes fresh { from { outline-color: var(--clay); } to { outline-color: transparent; } }
+#inbox .appr { padding: 10px 0; }
+.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 10; max-width: 380px; }
+.toast { text-align: left; background: var(--ink); color: var(--bg); border: 0; border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.toast:hover { background: var(--ink2); }

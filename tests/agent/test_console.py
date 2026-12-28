@@ -17,7 +17,7 @@ def _console(tmp_path):
 
 def test_pages_and_static_files(tmp_path):
     client = TestClient(_console(tmp_path).app())
-    for path, words in (("/", "The demo"), ("/insights", "Patterns across agents"),
+    for path, words in (("/", "Inbox"), ("/insights", "Patterns across agents"),
                         ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
         resp = client.get(path)
         assert resp.status_code == 200 and words in resp.text, path
@@ -63,71 +63,54 @@ class _FakeRunner:
         return SimpleNamespace(reply=f"{pane.title} done.", log_path="")
 
 
-def _wait_step(client, timeout=5.0):
+def _wait_runs(client, timeout=5.0):
     import time
 
     end = time.time() + timeout
     while time.time() < end:
         st = client.get("/api/state").json()
-        if st["demo"]["running"] is None:
+        if all(r["done"] for r in st["runs"]):
             return st
         time.sleep(0.02)
-    raise AssertionError("the step did not finish")
+    raise AssertionError("the run did not finish")
 
 
-def test_a_reload_mid_demo_keeps_the_step_the_runs_and_the_memory():
+def test_a_reload_keeps_every_chat_and_never_resets_the_memory():
     console = Console(load_config(), runner=_FakeRunner())
     resets: list[bool] = []
-    approvals: list[dict] = []
     console._reset_now = lambda examples=False: (resets.append(examples), setattr(console, "history", []), {"ok": True})[-1]
-    console._get_now = lambda path: {"ok": True, "approvals": list(approvals), "stopped": 0}
-    demo = load_config()["demo"]
+    beats = load_config()["beats"]
 
     page = TestClient(console.app())
-    assert page.get("/").status_code == 200 and page.get("/api/config").status_code == 200
-    assert resets == []  # opening the page never resets
+    assert page.get("/").status_code == 200 and page.get("/api/config").json()["beats"] == beats
+    for run in beats[0]["runs"] + beats[1]["runs"]:
+        assert page.post("/api/run", json=run).json()["ok"]
+        _wait_runs(page)
+    before = page.get("/api/state").json()["runs"]
+    assert [(r["pane"], r["reply"]) for r in before] == [("sales", "Sales agent done."), ("billing", "Finance agent done.")]
 
-    assert page.post("/api/demo/next").json()["ok"]
-    st = _wait_step(page)
-    assert resets == [False]  # Start, at step 1, resets once
-    assert st["demo"]["next"] == 1 and st["demo"]["waiting"] == 0
-    assert [r["pane"] for r in st["runs"]] == [r["pane"] for r in demo[0]["runs"]]
-
-    # The browser reloads: a new page, the same console.
+    # The browser reloads: a new page, the same console. Loading never resets.
     reloaded = TestClient(console.app())
     reloaded.get("/")
-    again = reloaded.get("/api/state").json()
-    assert resets == [False]
-    assert again["demo"] == st["demo"]
-    assert [(r["pane"], r["message"], r["reply"]) for r in again["runs"]] == \
-           [(r["pane"], r["message"], r["reply"]) for r in st["runs"]]
-    assert reloaded.post("/api/demo/next").status_code == 409  # still waiting on the head
+    reloaded.get("/api/config")
+    after = reloaded.get("/api/state").json()["runs"]
+    assert resets == []
+    assert [(r["pane"], r["message"], r["reply"]) for r in after] == [(r["pane"], r["message"], r["reply"]) for r in before]
 
-    approvals.append({"approver": demo[0]["approval"]["approver"], "status": "approved"})
-    st = reloaded.get("/api/state").json()
-    assert st["demo"]["waiting"] is None and st["demo"]["done"]["0"]["approved"] is True
-
-    assert reloaded.post("/api/demo/next").json()["ok"]
-    st = _wait_step(reloaded)
-    assert st["demo"]["next"] == 2 and resets == [False]  # later steps never reset
-    assert len(st["runs"]) == len(demo[0]["runs"]) + len(demo[1]["runs"])
-
-    assert reloaded.post("/api/demo/restart").json()["ok"]
-    st = reloaded.get("/api/state").json()
-    assert resets == [False, False] and st["demo"]["next"] == 0 and st["runs"] == []
+    # Only Start over resets, and it clears the chats too.
+    assert reloaded.post("/api/reset").json()["ok"]
+    assert resets == [False] and reloaded.get("/api/state").json()["runs"] == []
 
 
-def test_a_step_whose_agent_fails_stays_put_so_next_runs_it_again():
-    class Failing(_FakeRunner):
-        def run(self, pane, message, emit=None, model=None):
-            raise RuntimeError("The model didn't answer.")
-
-    console = Console(load_config(), runner=Failing())
-    console._reset_now = lambda examples=False: {"ok": True}
-    console._get_now = lambda path: {"ok": True, "approvals": []}
-    page = TestClient(console.app())
-    page.post("/api/demo/next")
-    st = _wait_step(page)
-    assert st["demo"]["next"] == 0 and st["demo"]["waiting"] is None
-    assert "Press Next to run this step again" in st["demo"]["error"]
-    assert page.post("/api/demo/next").json()["ok"]
+def test_every_pane_reads_like_a_person_and_offers_its_beats():
+    config = load_config()
+    panes = {p["id"]: p for p in config["panes"]}
+    assert [b["title"] for b in config["beats"]] == [
+        "Write with approval", "Read before acting", "Who's on it", "Why it was decided", "Roles"]
+    for beat in config["beats"]:
+        for run in beat["runs"]:
+            assert run["pane"] in panes
+            # People talk like colleagues: no record ids or error codes in what they type.
+            assert not any(code in run["message"] for code in ("inv-", "tkt-", "cust-", "_"))
+    for p in panes.values():
+        assert p["person"] and p["role"] and p["team_name"]

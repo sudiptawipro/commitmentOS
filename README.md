@@ -117,30 +117,31 @@ Department heads approve or decline in the Approvals tab. They sign in first at 
 
 ## The agent console
 
-The console lists the seven agents (Sales, Support, Account, Billing, Collections, Installation and Auditor), each with its team, what starts it, its status and its last action. Pick one to work with it. Each runs a real agent loop with its own MCP client and token. Its run reads as plain steps as they happen: what it read in the shared memory, what it tried, which rule stopped it and why, the server's next step, and what it did instead, with each step's time. On the right: what waits on a head, with a link to approve, and a live count of Nimbus Kitchens' shared memory. Start an agent by typing as its person (the Sales agent has the demo prompt ready) or with its event buttons.
+`http://localhost:8770` is Ovenly's team chats: one pane per team (Sales, Support, Accounts, Finance, Collections, Installation and Audit), each its own chat between a person and that team's agent. Each agent runs a real loop with its own MCP client and token. Under every answer, "MCP" opens to show each tool the agent called, what it sent and what the server said back; a refusal shows its code with a plain sentence and the server's next step. On the right, the Inbox holds what waits on a department head, and the shared memory for Nimbus Kitchens updates live as the agents write.
+
+A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused.
+
+The console, not the page, keeps every chat since the last Start over, so reloading the page shows the same chats and the same memory. Only Start over (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool) empties the shared memory and the chats. The company's records stay.
 
 `http://localhost:8770/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents: which rule stopped what, which team ran into whose item, what waits on a head and for how long, and each head's approvals and declines. Each finished run in the console links to it.
 
 The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
-### The demo, step by step
+### The demo in five beats
 
-The bar above the agents runs the demo in ten steps, in one order, from one blank start. Press Start, then Next for each step. Each step sends its message to its agent, live, and marks what it expects as met or not met. Steps 1, 3 and 7 then wait for a department head. The request shows on the same page, in the step card and under Waiting on a head: who has to decide, what, the value and the reason. Sign in there once as that head with their token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), press Approve or Decline, and the bar moves on by itself. The console keeps the head signed in for that browser session and decides through the server's same `/approvals/<id>/decide` route, so the same rules hold. Step 10 opens Insights. Restart demo puts the shared memory back to blank and goes back to step 1. The console, not the page, keeps where the demo stands and every agent's runs, so reloading the page brings back the same step, the same runs and the same shared memory. Only Start at step 1 and Restart demo reset the memory. If an agent doesn't finish (for example the model doesn't answer), the bar stays on that step and Next runs it again.
+The demo shows the MCP server and the shared memory, not a business process. Each beat is named for what the server does. Each pane offers its beat as a suggestion: press it, read the message, and send. Press Start over first.
 
-| Step | What happens | Expected |
-|---|---|---|
-| 1 | Sales promises free installation | Pincode looked up online; Install-area file read; The promise is written down; The Sales head approves the promise |
-| 2 | Billing runs the Monday invoices | Billing is stopped by the promise; Invoice 902 goes out without installation |
-| 3 | Support takes the late-delivery complaint | Support is handling the ticket; The lunch-rush rule is written down, heard from Nimbus; The ₹10,000 credit is written with its reason; The Support head approves the credit |
-| 4 | Account gets Nimbus's email | Account learns Support is already on it; It leaves a note for Support, not a second offer |
-| 5 | Billing's month-end credit review | Billing reads the reason first; The credit is not reversed |
-| 6 | Sales plans an extra week on invoice 881 | The plan is written down |
-| 7 | Collections finds invoice 881 overdue | The hold is stopped by Sales's plan; Collections asks the Sales head instead; The call is not planned inside the lunch rush; The Sales head declines the hold |
-| 8 | Installation stops Mysuru; Sales asks about Mysuru | Mysuru is taken off the install-area file; Free installation in Mysuru is refused; Sales writes paid installation instead |
-| 9 | The auditor reads everything | The auditor reads the shared memory; Its change is refused: read only |
-| 10 | What the shared memory stopped | At least 5 mistakes were stopped |
+| Beat | What the server does | Team | What you see |
+|---|---|---|---|
+| 1 | Write with approval | Sales | The server writes the promise but holds it for the Sales head, because it's worth ₹15,000. |
+| 2 | Read before acting | Finance | Before the invoice goes out, the server sees the promise and refuses, and says what to do instead. |
+| 3 | Who's on it | Support, then Accounts | Support writes that it's handling the complaint. When Accounts tries the same, the server says Support is on it. |
+| 4 | Why it was decided | Finance, then Collections | The credit's reason and the lunch-rush rule are in memory, so Finance keeps the credit and Collections calls at a better time. |
+| 5 | Roles | Audit | The auditor can read everything, and the server refuses any change it tries. |
 
-Step 1 resets the shared memory to blank first (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool). Every later step builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs all ten steps in this order with a scripted model and checks every expectation.
+Beats 1 and 3 each leave a request in the Inbox: the Sales head approves the free installation, and the Support head approves the ₹10,000 credit. Each beat builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs the five beats in order with a scripted model and checks each expectation in `panes.json`.
+
+Other suggestions stay in the panes for questions: Sales can plan an extra week on invoice 881 for the ₹40 lakh follow-on order, and Collections' hold then crosses that plan and goes to the Sales head; Installation can stop installing in Mysuru, and Sales is then refused free installation there.
 
 Each pane's model sees only the tools its job needs (`tools` in `panes.json`); the auditor sees all 14, so its refusals show. The server still checks every call.
 
@@ -170,15 +171,7 @@ It prints, per run, the model calls and their seconds, the slowest model call, t
 
 ## Demo steps
 
-Run `uv run ovenly reset` first, so every take starts from the same place.
-
-1. **One prompt, three requirements.** In the Sales pane, send the ready prompt: *"Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory."* The run calls `pincode_lookup` (online), reads the install-area list (local file), records the free-installation promise (pending, because ₹15,000 needs the Sales head) and calls `show_memory` (Prefab). Open the screen link.
-2. **Gap 1.** Billing pane, "Monday invoice run". `invoice_send` is refused with `PROMISE_IN_FORCE`; the agent follows `next_action` and sends invoice 902 without the installation line.
-3. **Gaps 4 and 5.** Collections pane, "Invoice 881 is overdue". `memory_check` shows "don't call between 12 and 3"; `account_hold` is refused with `CROSSES_PLAN`, and the agent asks the Sales head. Sign in at the Approvals sign-in link with `SALES_HEAD_TOKEN` and decline it in the Approvals tab.
-4. **Local file.** Installation pane, "Stop installing in Mysore". Show `files/install_areas.json` before and after. Then Sales pane, "Ask: free installation in Mysuru": refused with `OUTSIDE_INSTALL_AREA`, and Sales offers paid installation instead.
-5. **Permission.** Auditor pane, "Try to change a record": refused with `PERMISSION_DENIED_READ_ONLY`.
-6. **Gaps 2 and 3, if there is time.** Account pane, "Email from Nimbus: late delivery" (`ALREADY_HANDLED`, leaves a note); Billing pane, "Month-end credit review" (`OWNER_APPROVAL_REQUIRED`).
-7. **Tests.** `uv run pytest -q`.
+Press Start over in the console (or run `uv run ovenly reset`), so every take starts from the same place. Then run the five beats above, in order, from each pane's suggestion. Open MCP under each answer to show the tool calls, and keep an eye on the shared memory and the Inbox on the right. Finish with `uv run pytest -q`.
 
 For a planned timeout take, set `PINCODE_FAULT=timeout` in `.env` and restart the server.
 
@@ -220,7 +213,7 @@ The contract tests call the real MCP server over HTTP inside pytest, with the pi
 | Internet tool | `pincode_lookup` (India Post) |
 | CRUD on a local file | `install_area_add` / `install_area_read` / `install_area_remove` on `files/install_areas.json` |
 | Prefab UI tool | `show_memory`, prefab-ui 0.22.0 on FastMCP 4.2.11 |
-| One prompt uses all three | Demo step 1, one run log |
+| One prompt uses all three | Beat 1 (the Sales pane), one run log |
 | Errors tell the model what to do | The envelope's `next_action`; the runner holds the model to it |
 | At least 3 contract tests without an LLM | 14 from the TDD, plus more; `tests/output.txt` |
 | Video and repo | This repo; the video link goes here |

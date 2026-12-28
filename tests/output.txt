@@ -2,10 +2,10 @@ CommitmentOS test run: 71 passed, 0 failed (in-memory store, no model, no networ
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
-PASSED  tests/agent/test_console.py::test_a_reload_mid_demo_keeps_the_step_the_runs_and_the_memory
-PASSED  tests/agent/test_console.py::test_a_step_whose_agent_fails_stays_put_so_next_runs_it_again
-PASSED  tests/agent/test_demo.py::test_the_ten_demo_steps_run_in_order_from_a_blank_start[memory]
-PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_demo_pane
+PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
+PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats
+PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[memory]
+PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]

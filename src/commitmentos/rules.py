@@ -426,7 +426,7 @@ class MemoryService:
                     target=node,
                     owner_team=caller.team,
                     action="agree",
-                    reason=f"{kind} worth ₹{value:,} is at or above the ₹{limit:,} limit",
+                    reason=f"It's a {kind} worth ₹{value:,}, and anything from ₹{limit:,} up needs the head's OK",
                     requested_by=caller.agent_id,
                 )
                 result["approval"] = approval
@@ -528,7 +528,7 @@ class MemoryService:
             if raised:
                 result["approval"] = self._open_approval(
                     tx, target=updated, owner_team=caller.team, action="agree",
-                    reason=f"value raised to ₹{value:,}, at or above the ₹{limit:,} limit",
+                    reason=f"Its value went up to ₹{value:,}, and anything from ₹{limit:,} up needs the head's OK",
                     requested_by=caller.agent_id,
                 )
             return result
