@@ -1,0 +1,54 @@
+"""The shared memory's vocabulary: kinds of commitment, their statuses and links.
+
+Core nodes: Agent, Team, Person (a department head), Commitment, Approval, Event.
+A pack adds its own subject nodes (Customer, Order, Invoice, Ticket...) and links
+them to each other with FOR, so the check can walk from one to the next.
+
+Links:
+    (Agent)-[:MADE]->(Commitment)
+    (Commitment)-[:ABOUT]->(subject)
+    (Commitment)-[:OWNED_BY]->(Team)
+    (Commitment)-[:AGREED_BY]->(Person)
+    (Commitment note)-[:ON]->(Commitment)
+    (Agent)-[:MEMBER_OF]->(Team)
+    (Team)-[:HEADED_BY]->(Person)
+    (Approval)-[:TARGETS]->(Commitment)
+    (Approval)-[:ASSIGNED_TO]->(Person)
+    (Approval)-[:DECIDED_BY]->(Person)
+    (Event)-[:ON]->(any node)
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+KINDS = ("promise", "handling", "decision", "learned", "plan", "note")
+
+# Statuses a commitment can have. "pending" and "in_force" are live: the check
+# returns them and the rules respect them.
+STATUSES = ("pending", "in_force", "kept", "closed", "declined")
+
+# What each kind must carry besides "what" (the plain-words summary).
+MUST_CARRY: dict[str, tuple[str, ...]] = {
+    "promise": ("ends_when",),
+    "handling": (),  # "since" is set by the server
+    "decision": ("reason",),
+    "learned": ("applies_when",),
+    "plan": ("happens_when",),
+    "note": ("on",),
+}
+
+# Kinds that only one agent at a time may hold on a subject.
+EXCLUSIVE_KINDS = ("handling",)
+
+CLOSE_OUTCOMES = {"kept": "kept", "withdrawn": "closed"}
+
+
+def now() -> str:
+    """The current time as an ISO 8601 string in UTC, to the second."""
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:10]}"
