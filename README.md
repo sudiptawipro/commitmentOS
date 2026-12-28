@@ -97,13 +97,28 @@ Every refusal has one shape, and `next_action` says what to do next:
 
 ## Screens and approvals
 
-`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. The console is not an MCP Apps host, so the screens open in a browser tab: Overview, Promises, Being handled, Decisions, Learned, Plans, History and Approvals. Reload the page to see new writes.
+`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. The console is not an MCP Apps host, so the screen opens in a browser tab. It tells one customer's memory several ways, in Claude's look (light and dark):
+
+| Tab | What it shows |
+|---|---|
+| Before you act | For each team, what it must respect here, from other teams' items, in plain words, such as "Finance: keep Sales's promise: free installation on the 40-oven order" |
+| Timeline | Who promised, decided, learned or was stopped, and when |
+| How it connects | Each record, under what it is for, with what is written on it |
+| Approvals | What's at stake, how long it has waited, and what approving or declining sets off |
+| All items | Every live item in one table |
+| Graph | The same links as a Mermaid graph |
+
+Above the tabs: live items, what waits on a head, how many teams wrote here and the time since the last change. Reload the page to see new writes.
+
+The server saves a refusal each time a rule stops a tool call: who was stopped, by which rule, whose item was in the way and the next step. Two read-only routes serve the views above and the insights: `GET /data/customer/<id>` and `GET /data/insights`. Neither is an MCP tool, and agents can't write to either.
 
 Department heads approve or decline in the Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
 
 ## The agent console
 
-Seven panes: Sales, Support, Account, Billing, Collections, Installation and Auditor. Each pane runs a real agent loop with its own MCP client and token, and shows each tool call, each refusal and its `next_action` as it happens. Start a pane by typing as its person (the Sales pane has the demo prompt ready) or with its event buttons.
+The console lists the seven agents (Sales, Support, Account, Billing, Collections, Installation and Auditor), each with its team, what starts it, its status and its last action. Pick one to work with it. Each runs a real agent loop with its own MCP client and token. Its run reads as plain steps as they happen: what it read in the shared memory, what it tried, which rule stopped it and why, the server's next step, and what it did instead, with each step's time. On the right: what waits on a head, with a link to approve, and a live count of Nimbus Kitchens' shared memory. Start an agent by typing as its person (the Sales agent has the demo prompt ready) or with its event buttons.
+
+`http://localhost:8770/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents: which rule stopped what, which team ran into whose item, what waits on a head and for how long, and each head's approvals and declines. Each finished run in the console links to it.
 
 The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 

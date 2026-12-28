@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommitmentOS insights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+  .page { padding: 24px max(2.5vw, 16px) 48px; display: flex; flex-direction: column; gap: 22px; max-width: 1320px; margin: 0 auto; }
+  .kicker { font-size: 13px; color: var(--muted); }
+  .headline { font-size: clamp(30px, 4vw, 40px); line-height: 1.05; margin: 2px 0 6px; }
+  .split { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .main { flex: 999 1 600px; }
+  .side { flex: 1 1 300px; max-width: 400px; }
+  .why { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+  .why > div { border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+  .why .step { font-size: 12px; color: var(--muted); }
+  .why b { font-weight: 600; line-height: 1.3; }
+  .why .k-refusal b { color: var(--bad); }
+  .runs { list-style: none; margin: 0; padding: 0; }
+  .runs button { width: 100%; text-align: left; justify-content: space-between; gap: 10px; border: 0; border-bottom: 1px solid var(--hair);
+    border-radius: 0; background: transparent; padding: 10px 4px; min-height: 52px; }
+  .runs button.on { background: var(--soft); border-radius: 10px; }
+  .runs .r-left { display: flex; flex-direction: column; text-align: left; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+  .bar-row { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 32px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+  .bar { height: 14px; border-radius: 7px; background: var(--soft); overflow: hidden; display: flex; }
+  .bar > span { display: block; height: 100%; }
+  .num { text-align: right; }
+  .matrix { border-collapse: separate; border-spacing: 6px; font-size: 14px; }
+  .matrix th { font-weight: 500; color: var(--muted); text-align: center; }
+  .matrix th:first-child, .matrix td:first-child { text-align: left; color: var(--ink); }
+  .matrix td.c { text-align: center; border-radius: 8px; padding: 8px 10px; min-width: 64px; }
+  .scroll { overflow-x: auto; }
+  .age { font-family: var(--serif); font-size: 22px; color: var(--clay-ink); white-space: nowrap; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-top: 10px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="kicker">Insights · read only · <a href="/">back to the console</a></span>
+    <h1 class="headline" id="headline">Reading what the shared memory did</h1>
+    <p class="muted" id="subline"></p>
+  </header>
+
+  <div class="split">
+    <section class="card main">
+      <div class="row-between">
+        <h2 id="why-title">Why this agent acted</h2>
+        <span class="muted small" id="why-meta"></span>
+      </div>
+      <div class="why" id="why"></div>
+      <div id="why-reply"></div>
+      <details><summary>Every step of this run</summary><ol class="steps" id="why-steps"></ol></details>
+    </section>
+    <section class="card side">
+      <h2 class="h3">Recent runs</h2>
+      <ul class="runs" id="runs"><li class="muted">No runs yet. Start one in the console.</li></ul>
+    </section>
+  </div>
+
+  <section>
+    <h2 style="margin-bottom: 12px">Patterns across agents</h2>
+    <div class="grid2">
+      <div class="card"><h3 class="h3">Which rule stopped something</h3><div id="rules"></div></div>
+      <div class="card"><h3 class="h3">Who ran into whose item</h3><p class="muted small" style="margin: -4px 0 8px">Rows were stopped; columns wrote the item in the way.</p><div class="scroll" id="cross"></div></div>
+      <div class="card"><h3 class="h3">Waiting on a head</h3><div id="waiting"></div></div>
+      <div class="card"><h3 class="h3">Each head's answers</h3><div id="heads"></div><p class="muted small" id="heads-note"></p></div>
+    </div>
+  </section>
+</div>
+
+<script src="/static/steps.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const {steps, stepsHtml, totals, esc, secs, RULES, MEMORY_RULES, TEAM} = window.CosSteps;
+let data = null;
+let chosen = (location.hash.match(/^#run-(.+)$/) || [])[1] || null;
+const logs = {};
+
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+
+function renderHead() {
+  const n = data.stopped || 0;
+  $("#headline").textContent = n ? `Shared memory stopped ${plural(n, "mistake", "mistakes")}` : "Nothing has been stopped yet";
+  const top = (data.crossings || [])[0];
+  $("#subline").textContent = top
+    ? `Most often, ${top.stopped_name} ran into what ${top.blocked_by_name} had written down. ${plural((data.waiting || []).length, "request waits", "requests wait")} on a head.`
+    : "Run a story in the console to see where teams cross each other.";
+}
+
+function renderRules() {
+  const rows = data.by_rule || [];
+  const max = Math.max(1, ...rows.map(r => r.count));
+  $("#rules").innerHTML = rows.length ? rows.map(r =>
+    `<div class="bar-row"><span>${esc(r.words)}</span><span class="bar"><span style="width:${(r.count / max * 100).toFixed(0)}%;background:var(--clay)"></span></span><span class="num">${r.count}</span></div>`).join("")
+    : `<p class="muted">No rule has stopped anything yet.</p>`;
+}
+
+function renderCross() {
+  const c = data.crossings || [];
+  if (!c.length) { $("#cross").innerHTML = `<p class="muted">No team has run into another's item yet.</p>`; return; }
+  const rows = [...new Set(c.map(x => x.stopped))], cols = [...new Set(c.map(x => x.blocked_by))];
+  const nm = Object.fromEntries(c.flatMap(x => [[x.stopped, x.stopped_name], [x.blocked_by, x.blocked_by_name]]));
+  const max = Math.max(...c.map(x => x.count));
+  const cell = (r, k) => { const hit = c.find(x => x.stopped === r && x.blocked_by === k); const n = hit ? hit.count : 0;
+    const bg = n === 0 ? "var(--hair)" : `color-mix(in srgb, var(--clay) ${Math.round(20 + 60 * n / max)}%, var(--panel))`;
+    return `<td class="c" style="background:${bg}">${n || ""}</td>`; };
+  $("#cross").innerHTML = `<table class="matrix"><thead><tr><th>Stopped</th>${cols.map(k => `<th>${esc(nm[k])}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${esc(nm[r])}</td>${cols.map(k => cell(r, k)).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+function renderWaiting() {
+  const w = data.waiting || [];
+  const ago = m => m == null ? "" : m < 1 ? "now" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`;
+  $("#waiting").innerHTML = w.length ? w.map(x => {
+    const value = x.value ? ` · ₹${x.value.toLocaleString("en-IN")}` : "";
+    return `<div class="row-between" style="padding:10px 0;border-bottom:1px solid var(--hair)"><span><b>${esc(x.what)}</b><br><span class="muted small">${esc(x.requested_by_name)} asked the ${esc(x.approver_name)}${esc(value)}</span></span><span class="age">${esc(ago(x.waiting_minutes))}</span></div>`;
+  }).join("") : `<p class="muted">Nothing is waiting.</p>`;
+}
+
+function renderHeads() {
+  const h = (data.heads || []).filter(x => x.approved + x.declined > 0);
+  const max = Math.max(1, ...h.map(x => x.approved + x.declined));
+  $("#heads").innerHTML = h.length ? h.map(x =>
+    `<div class="bar-row"><span>${esc(x.name)}</span><span class="bar"><span style="width:${(x.approved / max * 100).toFixed(0)}%;background:#4D7C5A"></span><span style="width:${(x.declined / max * 100).toFixed(0)}%;background:#B5453A"></span></span><span class="num">${x.approved + x.declined}</span></div>`).join("")
+    : `<p class="muted">No head has answered yet.</p>`;
+  const times = h.filter(x => x.average_minutes != null);
+  $("#heads-note").textContent = h.length ? `Green approved, red declined.${times.length ? " Average answer: " + times.map(x => `${x.name} ${x.average_minutes} min`).join(", ") + "." : ""}` : "";
+}
+
+function renderRuns() {
+  const runs = data.runs || [];
+  if (!runs.length) return;
+  if (!chosen) chosen = runs[0].run;
+  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Billing agent",
+                 collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
+  $("#runs").innerHTML = runs.map(r => {
+    const stopped = r.refused.filter(c => MEMORY_RULES.has(c));
+    const result = !r.finished ? "Didn't finish" : stopped.length ? `Stopped ${plural(stopped.length, "time", "times")}` : "Done";
+    const msg = (r.message || "").length > 70 ? r.message.slice(0, 67) + "..." : (r.message || "");
+    return `<li><button type="button" class="${r.run === chosen ? "on" : ""}" data-run="${esc(r.run)}"><span class="r-left"><b>${esc(panes[r.pane] || r.pane)}</b><span class="muted small">${esc(msg)}</span></span><span class="small ${stopped.length ? "bad" : "muted"}">${esc(result)}</span></button></li>`;
+  }).join("");
+  for (const b of document.querySelectorAll(".runs button")) b.onclick = () => { chosen = b.dataset.run; history.replaceState(null, "", `#run-${chosen}`); renderRuns(); loadRun(); };
+}
+
+async function loadRun() {
+  if (!chosen) return;
+  if (!logs[chosen]) {
+    const r = await (await fetch(`/api/runlog/${encodeURIComponent(chosen)}`)).json();
+    if (!r.ok) { $("#why").innerHTML = `<p class="muted">${esc(r.message || "That run is gone.")}</p>`; return; }
+    logs[chosen] = r.events;
+  }
+  renderWhy(logs[chosen]);
+}
+
+function renderWhy(events) {
+  const start = events[0] || {};
+  const rows = steps(events);
+  const final = events.find(e => e.kind === "final");
+  const t = totals(events);
+  const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Billing agent",
+                 collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
+  $("#why-title").textContent = `Why the ${panes[start.pane] || start.pane} acted this way`;
+  $("#why-meta").textContent = [start.t ? new Date(start.t).toLocaleString([], {hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"}) : "", t ? secs(t.total_ms) : ""].filter(Boolean).join(" · ");
+
+  const reads = rows.filter(r => r.tone === "read" && r.items);
+  const others = reads.flatMap(r => r.items).filter(i => i.owner && i.owner !== (TEAMS[start.pane] || ""));
+  const seen = reads.length
+    ? (others.length ? others.slice(0, 3).map(i => `${i.kind === "promise" ? "A promise" : i.kind === "plan" ? "A plan" : i.kind === "decision" ? "A decision" : i.kind === "handling" ? "Work in hand" : "A lesson"} from ${TEAM[i.owner] || i.owner}: ${i.what}`).join("; ")
+      : "Nothing from other teams on this record.")
+    : "It didn't read the shared memory.";
+  const refusedIdx = rows.findIndex(r => r.tone === "refused");
+  const cards = [{step: "1. What memory showed", head: reads.length ? reads[0].title.replace("Read the shared memory for ", "On ") : "No read", body: seen, cls: "k-note"}];
+  if (refusedIdx >= 0) {
+    const tried = rows.slice(0, refusedIdx + 1).filter(r => r.tool).pop() || rows[refusedIdx];
+    const call = events.filter(e => e.kind === "tool_call").find(e => e.tool === tried.tool);
+    cards.push({step: "2. What it tried", head: tried.tool || "A tool call", body: call ? JSON.stringify(call.arguments).slice(0, 140) : "", cls: "k-promise"});
+    cards.push({step: "3. Which rule refused", head: rows[refusedIdx].code || "Refused", body: (rows[refusedIdx].lines || [])[0] || "", cls: "k-refusal"});
+    const after = rows.slice(refusedIdx + 1).filter(r => ["ok", "wait"].includes(r.tone));
+    const nxt = rows.slice(refusedIdx + 1).find(r => r.tone === "next");
+    cards.push({step: "4. What it did instead", head: after.length ? after.map(r => r.title).join("; ") : "Stopped and told the person",
+                body: nxt ? `The server's next step: ${(nxt.lines || [])[0]}` : "", cls: "k-learned"});
+  } else {
+    const acts = rows.filter(r => ["ok", "wait"].includes(r.tone));
+    cards.push({step: "2. What it did", head: acts.length ? acts.map(r => r.title).join("; ") : "Only read", body: "No rule stopped this run.", cls: "k-learned"});
+  }
+  $("#why").innerHTML = cards.map(c => `<div class="${c.cls}"><span class="step">${esc(c.step)}</span><b>${esc(c.head)}</b><span class="small">${esc(c.body)}</span></div>`).join("");
+  $("#why-reply").innerHTML = final && final.reply ? `<div class="reply">${esc(final.reply)}</div>` : "";
+  $("#why-steps").innerHTML = stepsHtml(rows);
+}
+
+const TEAMS = {sales: "sales", support: "support", account: "account", billing: "finance", collections: "collections", install: "installation", auditor: "audit"};
+
+async function refresh() {
+  try {
+    data = await (await fetch("/api/insights")).json();
+  } catch (e) { return; }
+  if (!data.ok) { $("#subline").textContent = data.message || "The server didn't answer."; return; }
+  renderHead(); renderRules(); renderCross(); renderWaiting(); renderHeads(); renderRuns();
+  loadRun();
+}
+window.addEventListener("hashchange", () => { chosen = (location.hash.match(/^#run-(.+)$/) || [])[1] || chosen; renderRuns(); loadRun(); });
+refresh();
+setInterval(refresh, 6000);
+}
+</script>
+</body>
+</html>

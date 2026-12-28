@@ -33,6 +33,11 @@ from commitmentos_accounts.pincode import PincodeClient
 INSTALL_RIGHT = "install_areas"
 
 
+def _agent_name(tx: GraphTx, agent_id: str | None) -> str:
+    node = tx.get(agent_id) if agent_id else None
+    return node.get("name", agent_id) if node else (agent_id or "another agent")
+
+
 # What a waived charge is worth when no invoice line names it yet.
 STANDARD_CHARGES = {"installation": 15000}
 
@@ -205,7 +210,7 @@ class AccountsPack:
             agreed = f", agreed by {item['agreed_by']}" if item.get("agreed_by") else f" ({item['status']})"
             raise Refusal(
                 "PROMISE_IN_FORCE",
-                f"{item['made_by']} promised: {item['what']}{agreed}. "
+                f"The {_agent_name(tx, item['made_by'])} promised: {item['what']}{agreed}. "
                 f"Billing ₹{sum(int(b['amount']) for b in broken):,} for {waived} would break it.",
                 instruction=f"Don't bill {waived}. Send the invoice again without that line.",
                 tool="invoice_send",
