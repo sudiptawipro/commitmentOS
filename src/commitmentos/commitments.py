@@ -105,6 +105,8 @@ def write_event(
 def public(node: Node, row: dict[str, Any] | None = None) -> dict[str, Any]:
     """A commitment as tools return it."""
     out = {k: node[k] for k in _PUBLIC_FIELDS if node.get(k) is not None}
+    if node.get("about_ids"):
+        out["about"] = list(node["about_ids"])
     if row:
         out["made_by"] = row.get("made_by")
         out["owner"] = row.get("owner")

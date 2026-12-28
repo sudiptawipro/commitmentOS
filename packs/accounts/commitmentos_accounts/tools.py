@@ -52,6 +52,22 @@ class AccountsPack:
 
     # -- guard on commitment_record ------------------------------------------
 
+    def affects(self, item: dict[str, Any]) -> set[str] | None:
+        """Which teams an item matters to, for "Before you act" on the screens."""
+        kind, terms = item.get("kind"), item.get("terms") or {}
+        about = " ".join(item.get("about") or [])
+        if kind == "promise" and terms.get("waives"):
+            return {"finance", "installation", "collections"}
+        if kind == "plan" and "inv-" in about:
+            return {"collections", "finance"}
+        if kind == "handling":
+            return {"account", "sales", "support", "collections"}
+        if kind == "learned":
+            return {"sales", "support", "account", "collections", "installation"}
+        if kind == "decision" and terms.get("credit"):
+            return {"finance", "collections", "account"}
+        return None
+
     def waived_value(self, tx: GraphTx, draft: dict[str, Any]) -> int | None:
         """A promise that waives a charge is worth that charge, read from the invoices it touches.
 
@@ -296,6 +312,7 @@ class AccountsPack:
             reset(store, today=pack.today(), areas=pack.areas)
 
         core.on_reset(reset_demo)
+        core.affects = self.affects
 
         @core.tool("customer_read", read_only=True)
         def customer_read(
