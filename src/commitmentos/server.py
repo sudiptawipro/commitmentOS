@@ -352,18 +352,21 @@ class CommitmentServer:
                 return JSONResponse({"ok": False, "message": "Wrong admin token."}, status_code=401)
             if core.reset_fn is None:
                 return JSONResponse({"ok": False, "message": "No pack registered a reset."}, status_code=404)
-            await run_in_threadpool(core.reset_fn)
-            return JSONResponse({"ok": True, "message": "The demo is back to its start."})
+            examples = request.query_params.get("examples") in ("1", "true", "yes")
+            await run_in_threadpool(core.reset_fn, examples)
+            message = ("The demo is back to its start, with the four example items." if examples
+                       else "The shared memory is blank. The company's records are back to their start.")
+            return JSONResponse({"ok": True, "examples": examples, "message": message})
 
         _ = COOKIE  # the screens read the same approver cookie as the approvals route
 
     # -- running -------------------------------------------------------------
 
-    reset_fn: Callable[[], None] | None = None
+    reset_fn: Callable[[bool], None] | None = None
     # A pack may say which teams an item matters to, for the screens' "Before you act".
     affects: Callable[[dict[str, Any]], set[str] | None] | None = None
 
-    def on_reset(self, fn: Callable[[], None]) -> None:
+    def on_reset(self, fn: Callable[[bool], None]) -> None:
         """A pack says how to put its demo back to its start (used by /admin/reset)."""
         self.reset_fn = fn
 

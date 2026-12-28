@@ -16,7 +16,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="defaults to COMMITMENTOS_STORE in .env")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("seed", help="add the demo data (safe to run twice)")
-    sub.add_parser("reset", help="wipe the shared memory and put the demo back to its start")
+    rst = sub.add_parser("reset", help="wipe the shared memory: a blank slate over the company's records")
+    rst.add_argument("--examples", action="store_true", help="also add the four example commitments")
     chk = sub.add_parser("check", help="print what is linked to a customer, order, invoice or ticket")
     chk.add_argument("subject", help="for example inv-881")
     srv = sub.add_parser("serve", help="run the MCP server on localhost:8765/mcp")
@@ -51,8 +52,9 @@ def main(argv: list[str] | None = None) -> int:
             seed(store)
             print("Seeded Ovenly and Nimbus Kitchens.")
         elif args.cmd == "reset":
-            reset(store)
-            print("Reset: shared memory and install-area list are back to the demo start.")
+            reset(store, examples=args.examples)
+            print("Reset: the shared memory is blank" + (", with the four example items" if args.examples else "")
+                  + "; the company's records and the install-area list are back to their start.")
         elif args.cmd == "serve":
             import uvicorn
 

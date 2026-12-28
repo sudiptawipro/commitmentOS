@@ -311,10 +311,10 @@ class AccountsPack:
         store = core.store
         pack = self
 
-        def reset_demo() -> None:
+        def reset_demo(examples: bool = False) -> None:
             from commitmentos_accounts.seed import reset
 
-            reset(store, today=pack.today(), areas=pack.areas)
+            reset(store, today=pack.today(), areas=pack.areas, examples=examples)
 
         core.on_reset(reset_demo)
         core.affects = self.affects

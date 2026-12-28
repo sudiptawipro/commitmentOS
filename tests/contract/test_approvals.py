@@ -88,7 +88,11 @@ def test_admin_reset_puts_the_demo_back_and_needs_the_admin_token(mcp):
         assert mcp.http("POST", "/admin/reset", headers=headers).status_code == 401
     assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 5
     resp = mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"})
-    assert resp.status_code == 200 and resp.json()["ok"] is True
+    assert resp.status_code == 200 and resp.json()["ok"] is True and resp.json()["examples"] is False
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 0
+    assert mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})["ok"] is True
+    resp = mcp.http("POST", "/admin/reset?examples=1", headers={"Authorization": "Bearer t-admin"})
+    assert resp.json()["examples"] is True
     assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 4
     assert "admin" not in " ".join(mcp.tools())
 

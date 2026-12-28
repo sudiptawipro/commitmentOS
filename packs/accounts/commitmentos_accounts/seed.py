@@ -179,13 +179,20 @@ def _commitments(today: date) -> list[dict[str, Any]]:
     ]
 
 
-def seed_tx(tx: GraphTx, today: date | None = None) -> None:
+def seed_tx(tx: GraphTx, today: date | None = None, examples: bool = False) -> None:
+    """The company's systems: teams, heads, agents, the customer, its orders, invoices and ticket.
+
+    examples=True also writes four example commitments (Support handling ticket 311, its
+    goodwill credit, the lunch-rush lesson and Sales's plan on invoice 881). The demo starts
+    without them, from a blank shared memory; the tests use them."""
     today = today or date.today()
     apply_org(tx, ORG)
     for label, props, fors in _subjects(today):
         upsert(tx, label, props)
         for target in fors:
             tx.link(props["id"], "FOR", target)
+    if not examples:
+        return
     for c in _commitments(today):
         if tx.get(c["id"]) is not None:
             continue
@@ -211,17 +218,20 @@ def seed_tx(tx: GraphTx, today: date | None = None) -> None:
         )
 
 
-def seed(store: GraphStore, today: date | None = None, areas: InstallAreas | None = None) -> None:
+def seed(store: GraphStore, today: date | None = None, areas: InstallAreas | None = None,
+         examples: bool = False) -> None:
     with store.transaction() as tx:
-        seed_tx(tx, today)
+        seed_tx(tx, today, examples)
     areas = areas or InstallAreas()
     if not areas.path.exists():
         areas.reset()
 
 
-def reset(store: GraphStore, today: date | None = None, areas: InstallAreas | None = None) -> None:
-    """Put the demo back to its start: empty graph, seed, default install-area list."""
+def reset(store: GraphStore, today: date | None = None, areas: InstallAreas | None = None,
+          examples: bool = False) -> None:
+    """Put the demo back to its start: a blank shared memory over the company's records,
+    and the default install-area list. examples=True adds the four example commitments."""
     store.wipe()
     areas = areas or InstallAreas()
     areas.reset()
-    seed(store, today, areas)
+    seed(store, today, areas, examples)

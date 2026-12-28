@@ -70,7 +70,7 @@ def areas(tmp_path):
 def seeded(store, areas):
     from commitmentos_accounts.seed import seed
 
-    seed(store, today=TODAY, areas=areas)
+    seed(store, today=TODAY, areas=areas, examples=True)
     return store
 
 

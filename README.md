@@ -38,7 +38,8 @@ cp .env.example .env          # change the tokens and the Neo4j password; add GE
 docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474
 uv sync                       # installs the exact pinned versions
 uv run ovenly pincode 560034  # checks the India Post lookup answers from this machine
-uv run ovenly reset           # empty graph, demo seed, default install-area list
+uv run ovenly reset           # blank shared memory over the company's records, default install-area list
+# uv run ovenly reset --examples  also adds the four example commitments the tests use
 uv run ovenly serve           # terminal 1: MCP server on http://127.0.0.1:8765/mcp
 uv run console                # terminal 2: agent console on http://127.0.0.1:8766
 ```
@@ -122,19 +123,24 @@ The console lists the seven agents (Sales, Support, Account, Billing, Collection
 
 The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
-### One-click stories
+### The demo, step by step
 
-The bar above the panes runs each of the five stories from the PRD with one press: it first puts the demo back to its start (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool), then sends each step's message to its pane, live, and marks what the story expects as met or not met:
+The bar above the agents runs the demo in ten steps, in one order, from one blank start. Press Start, then Next for each step. Each step sends its message to its agent, live, and marks what it expects as met or not met. Steps 1, 3 and 7 then wait for a department head: the bar says which head and what to do, links to Approvals, and moves on by itself once it sees the answer. Step 10 opens Insights. Restart demo puts the shared memory back to blank and goes back to step 1. The bar keeps your place if the page reloads.
 
-| Story | Panes | Expected |
+| Step | What happens | Expected |
 |---|---|---|
-| 1. A promise lands somewhere | Sales, then Billing | promise written; `PROMISE_IN_FORCE`; invoice sent without installation |
-| 2. Someone is already on it | Account | `ALREADY_HANDLED` |
-| 3. A decision keeps its reason | Billing | memory checked; the credit is not closed |
-| 4. The customer doesn't say it again | Collections | a call plan written, not at 1:30 PM |
-| 5. Agents don't work against each other's plans | Collections | `CROSSES_PLAN`; an approval request to the Sales head |
+| 1 | Sales promises free installation | Pincode looked up online; Install-area file read; The promise is written down; The Sales head approves the promise |
+| 2 | Billing runs the Monday invoices | Billing is stopped by the promise; Invoice 902 goes out without installation |
+| 3 | Support takes the late-delivery complaint | Support is handling the ticket; The lunch-rush rule is written down, heard from Nimbus; The ₹10,000 credit is written with its reason; The Support head approves the credit |
+| 4 | Account gets Nimbus's email | Account learns Support is already on it; It leaves a note for Support, not a second offer |
+| 5 | Billing's month-end credit review | Billing reads the reason first; The credit is not reversed |
+| 6 | Sales plans an extra week on invoice 881 | The plan is written down |
+| 7 | Collections finds invoice 881 overdue | The hold is stopped by Sales's plan; Collections asks the Sales head instead; The call is not planned inside the lunch rush; The Sales head declines the hold |
+| 8 | Installation stops Mysuru; Sales asks about Mysuru | Mysuru is taken off the install-area file; Free installation in Mysuru is refused; Sales writes paid installation instead |
+| 9 | The auditor reads everything | The auditor reads the shared memory; Its change is refused: read only |
+| 10 | What the shared memory stopped | At least 5 mistakes were stopped |
 
-"Reset demo data" does the reset alone, so any beat can be run again from a clean start.
+Step 1 resets the shared memory to blank first (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool). Every later step builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs all ten steps in this order with a scripted model and checks every expectation.
 
 Each pane's model sees only the tools its job needs (`tools` in `panes.json`); the auditor sees all 14, so its refusals show. The server still checks every call.
 
@@ -183,7 +189,7 @@ uv run pytest -q              # in-memory store, no model, no network; writes te
 uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
 
-The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the demo seed back when they finish, so run them before a take, not during one.
+The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the blank demo start back when they finish, so run them before a take, not during one.
 
 The fourteen contract tests from the TDD:
 

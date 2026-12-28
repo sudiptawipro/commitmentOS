@@ -52,7 +52,7 @@ class Console:
         url = self.server_url.rstrip("/")
         return url[: -len("/mcp")] if url.endswith("/mcp") else url
 
-    async def reset(self) -> dict[str, Any]:
+    async def reset(self, examples: bool = False) -> dict[str, Any]:
         """Ask the server to put the demo back to its start (needs ADMIN_TOKEN in .env)."""
         import httpx
 
@@ -61,7 +61,8 @@ class Console:
             return {"ok": False, "message": "Set ADMIN_TOKEN in .env, then restart the server and the console."}
         try:
             async with httpx.AsyncClient(timeout=30) as http:
-                resp = await http.post(f"{self.server_base()}/admin/reset", headers={"Authorization": f"Bearer {token}"})
+                resp = await http.post(f"{self.server_base()}/admin/reset" + ("?examples=1" if examples else ""),
+                                       headers={"Authorization": f"Bearer {token}"})
             return resp.json()
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "message": f"The server didn't answer the reset: {type(exc).__name__}"}
@@ -167,7 +168,7 @@ class Console:
                 "model": main_model,
                 "backup_model": backup_model,
                 "model_ready": model_ready,
-                "scenarios": console.config.get("scenarios", []),
+                "demo": console.config.get("demo", []),
             })
 
         async def static(request: Request) -> Response:
@@ -203,7 +204,7 @@ class Console:
             return JSONResponse({"ok": True, "events": events})
 
         async def reset(request: Request) -> JSONResponse:
-            out = await console.reset()
+            out = await console.reset(examples=request.query_params.get("examples") == "1")
             return JSONResponse(out, status_code=200 if out.get("ok") else 400)
 
         async def run(request: Request) -> JSONResponse:
