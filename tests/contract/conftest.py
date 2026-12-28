@@ -63,6 +63,7 @@ class Harness:
         self.core = core
         self.portal = portal
         self.app = core.http_app()
+        self.cookies: dict[str, str] = {}
 
     def call(self, who: str, tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
         token = TOKENS.get(f"{who.upper()}_TOKEN", who)
@@ -85,6 +86,23 @@ class Harness:
             return json.loads(result.content[0].text)
 
         return self.portal.call(run)
+
+    def http(self, method: str, path: str, **kwargs: Any) -> Any:
+        """A plain HTTP request to the server, keeping cookies between calls."""
+
+        async def run() -> Any:
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=self.app), base_url="http://localhost", cookies=self.cookies,
+            ) as client:
+                resp = await client.request(method, path, **kwargs)
+                self.cookies.update(resp.cookies)
+                return resp
+
+        return self.portal.call(run)
+
+    def sign_in(self, who: str) -> Any:
+        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+        return self.http("POST", "/approvals/sign-in", json={"token": token})
 
     def tools(self) -> list[str]:
         async def run() -> list[str]:

@@ -45,6 +45,7 @@ Each agent sends its own bearer token from `.env`; the server maps the token to 
 | commitment_update | core | Changes one, with expected_version |
 | commitment_close | core | Closes one as kept or withdrawn |
 | approval_request | core | Asks the owning team's head; returns the approval id, status pending |
+| show_memory | core, Prefab | Returns one customer's screens as a Prefab app, and their browser link |
 | customer_read | pack | Orders, invoices, tickets and contact details from the seeded systems |
 | invoice_send | pack | Sends an invoice; refuses a line that breaks a live promise |
 | account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan |
@@ -65,6 +66,12 @@ Every refusal has one shape, and `next_action` says what to do next:
                            "arguments": {"invoice_id": "inv-902", "lines": [{"item": "ovens", "what": "40 commercial ovens, balance 50%", "amount": 1200000}]}},
            "details": {"promise_id": "c-...", "owner": "sales", "made_by": "sales-agent", "status": "pending"}}}
 ```
+
+## Screens and approvals
+
+`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. The agent console is not an MCP Apps host, so the screens open in a browser tab: Overview, Promises, Being handled, Decisions, Learned, Plans, History and Approvals. Reload the page to see new writes.
+
+Department heads approve or decline in the Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
 
 If the India Post API can't be reached, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes. `PINCODE_FAULT=timeout` makes the lookup time out on purpose, for a planned take.
 
