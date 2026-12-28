@@ -241,6 +241,8 @@ def customer_data(tx: GraphTx, subject_id: str, affects: Affects | None = None) 
         "refusals": refusals,
         "last_change": max((t["at"] for t in timeline if t.get("at")), default=None),
         "names": names,
+        "chart": view["chart"],
+        "events": view["events"],
     }
 
 

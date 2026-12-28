@@ -14,6 +14,7 @@ from typing import Any
 from prefab_ui.actions import OpenLink, ShowToast
 from prefab_ui.actions.fetch import Fetch
 from prefab_ui.app import PrefabApp
+from prefab_ui.themes.base import Theme
 from prefab_ui.components import (
     Badge,
     Card,
@@ -33,6 +34,7 @@ from prefab_ui.components import (
     Muted,
     Row,
     Button,
+    Div,
     Tab,
     Tabs,
     Text,
@@ -231,106 +233,241 @@ def _table(rows: list[dict[str, Any]], cols: list[str], empty: str) -> None:
     DataTable(columns=[DataTableColumn(key=c, header=c) for c in cols], rows=rows)
 
 
-def build_memory_app(view: dict[str, Any], page_url: str, approver: Approver | None = None) -> PrefabApp:
-    subject = view["subject"]
-    live = view["live"]
-    groups: dict[str, list[dict[str, Any]]] = {k: [] for k in KIND_TITLES}
-    for item in live:
-        groups[item["kind"]].append(item)
-    pending = [a for a in view["approvals"] if a["status"] == "pending"]
-    title = _name(subject)
+FONTS = "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Figtree:wght@400;500;600&display=swap"
 
-    with PrefabApp(title=f"{title}: shared memory", css_class="p-6 max-w-6xl mx-auto") as app:
-        with Column(gap=4):
-            with Row(gap=2, justify="between", align="center"):
-                Heading(f"{title}: shared memory", level=2)
-                if approver:
-                    Badge(f"Signed in as {approver.name}", variant="secondary")
-                else:
-                    Link("Sign in to approve", href=f"/approvals/sign-in?next={page_url}")
-            Muted(
-                "What every agent at the company can see before it acts. "
-                f"Read from the graph at {datetime.now().strftime('%H:%M:%S')}; reload the page to refresh."
-            )
-            with Tabs(value="overview"):
-                with Tab("Overview", value="overview"):
-                    with Column(gap=4):
-                        with Grid(columns=6, gap=3):
-                            for label, n in [
-                                ("Promises", len(groups["promise"])),
-                                ("Being handled", len(groups["handling"])),
-                                ("Decisions", len(groups["decision"])),
-                                ("Learned", len(groups["learned"])),
-                                ("Plans", len(groups["plan"])),
-                                ("Waiting approvals", len(pending)),
-                            ]:
-                                with Card(css_class="p-4"):
-                                    Metric(label=label, value=str(n))
-                        Text(f"{len(live)} live items", css_class="font-medium")
-                        _table(_rows(live), ["Kind", "What", "Made by", "Owner team", "Agreed by", "Status"],
-                               "Nothing is written down for this customer yet.")
-                with Tab("Promises", value="promises"):
-                    _table(_rows(groups["promise"]), ["What", "Value", "Ends when", "Made by", "Agreed by", "Status"],
-                           "No promises.")
-                with Tab("Being handled", value="handling"):
-                    _table(_rows(groups["handling"]) + _rows(groups["note"]),
-                           ["Kind", "What", "Made by", "Owner team", "Since"], "Nobody is on anything right now.")
-                with Tab("Decisions", value="decisions"):
-                    _table(_rows(groups["decision"]), ["What", "Reason", "Value", "Made by", "Agreed by", "Status"],
-                           "No decisions.")
-                with Tab("Learned", value="learned"):
-                    _table(_rows(groups["learned"]), ["What", "Applies when", "Made by", "Since"],
-                           "Nothing learned yet.")
-                with Tab("Plans", value="plans"):
-                    _table(_rows(groups["plan"]), ["What", "Happens when", "Made by", "Owner team", "Status"],
-                           "No plans.")
-                with Tab("Links", value="links"):
-                    with Column(gap=2):
-                        Muted(
-                            "How the shared memory hangs together: the customer's records, and every live "
-                            "commitment linked to them, with the team that owns it. Dotted lines mean 'about'."
-                        )
-                        Mermaid(view["chart"])
-                with Tab("History", value="history"):
-                    _table(
-                        [
-                            {"When": _when(e.get("at")), "Who": e.get("actor", ""), "What happened": e.get("summary", ""),
-                             "Action": e.get("action", "")}
-                            for e in view["events"]
-                        ],
-                        ["When", "Who", "What happened", "Action"],
-                        "No history yet.",
-                    )
+# Claude's look: ivory ground, slate ink, clay accent, a serif for headings.
+_LIGHT = (
+    "--background:#FAF9F5;--foreground:#141413;--card:#FFFFFF;--card-foreground:#141413;"
+    "--popover:#FFFFFF;--popover-foreground:#141413;--primary:#D97757;--primary-foreground:#FFFFFF;"
+    "--secondary:#F0EEE6;--secondary-foreground:#141413;--muted:#F0EEE6;--muted-foreground:#6B6A65;"
+    "--accent:#F0EEE6;--accent-foreground:#141413;--border:#E8E6DC;--input:#E8E6DC;--ring:#D97757;--radius:0.85rem;"
+    "--cos-soft:#F0EEE6;--cos-line:#F2F0E8;--cos-ink2:#3D3D3A;--cos-muted:#6B6A65;--cos-clay:#D97757;--cos-clay-ink:#B85C3F;"
+    "--k-promise:#FBE9E1;--k-handling:#E8EEF6;--k-decision:#EEE8F5;--k-learned:#E5F0E3;--k-plan:#FBF1D9;--k-note:#F5F4EE;"
+    "--k-refusal:#FBEFED;--ok-bg:#E5F0E3;--no-bg:#FBEFED;"
+)
+_DARK = (
+    "--background:#1F1E1D;--foreground:#F0EEE6;--card:#262624;--card-foreground:#F0EEE6;"
+    "--popover:#262624;--popover-foreground:#F0EEE6;--primary:#D97757;--primary-foreground:#FFFFFF;"
+    "--secondary:#30302E;--secondary-foreground:#F0EEE6;--muted:#30302E;--muted-foreground:#B0AEA5;"
+    "--accent:#30302E;--accent-foreground:#F0EEE6;--border:#3A3936;--input:#3A3936;--ring:#D97757;"
+    "--cos-soft:#30302E;--cos-line:#33322F;--cos-ink2:#D6D4CB;--cos-muted:#B0AEA5;--cos-clay:#E08A6D;--cos-clay-ink:#F0A586;"
+    "--k-promise:#4A2F25;--k-handling:#283545;--k-decision:#382F47;--k-learned:#2B3D2C;--k-plan:#453A1F;--k-note:#30302E;"
+    "--k-refusal:#4A2A27;--ok-bg:#2B3D2C;--no-bg:#4A2A27;"
+)
+_CSS = """
+body{font-family:Figtree,system-ui,sans-serif}
+.cos-kicker{font-size:13px;color:var(--cos-muted)}
+.cos-title{font-family:'Source Serif 4',Georgia,serif;font-weight:500;font-size:40px;line-height:1.05;letter-spacing:-.015em;margin:2px 0 4px}
+.cos-lead{color:var(--cos-ink2);font-size:15px}
+.cos-h2{font-family:'Source Serif 4',Georgia,serif;font-weight:500;font-size:22px;margin:0}
+.cos-sub{color:var(--cos-muted);font-size:14px}
+.cos-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+.cos-stat-n{font-family:'Source Serif 4',Georgia,serif;font-size:30px;line-height:1.05}
+.cos-stat-n.clay{color:var(--cos-clay-ink)}
+.cos-team{font-weight:600;font-size:16px}
+.cos-item{border-radius:12px;padding:10px 12px}
+.cos-item b{font-weight:600}
+.cos-k-promise{background:var(--k-promise)}.cos-k-handling{background:var(--k-handling)}.cos-k-decision{background:var(--k-decision)}
+.cos-k-learned{background:var(--k-learned)}.cos-k-plan{background:var(--k-plan)}.cos-k-note{background:var(--k-note)}.cos-k-refusal{background:var(--k-refusal)}
+.cos-small{font-size:13px;color:var(--cos-ink2)}
+.cos-row{border-bottom:1px solid var(--cos-line);padding:9px 0}
+.cos-when{font-size:13px;color:var(--cos-muted);min-width:96px}
+.cos-approval{border:2px solid var(--cos-clay)}
+.cos-yes{background:var(--ok-bg);border-radius:12px;padding:10px 12px;font-size:14px}
+.cos-no{background:var(--no-bg);border-radius:12px;padding:10px 12px;font-size:14px}
+.cos-rec{border:1px solid var(--border);border-radius:14px;padding:10px 12px}
+.cos-chip{border-radius:10px;padding:5px 10px;font-size:13px}
+"""
+
+TEAM_WORDS = {"finance": "Finance", "collections": "Collections", "sales": "Sales", "support": "Support",
+              "account": "Account team", "installation": "Installation", "audit": "Audit"}
+
+# What each approval sets off, in plain words.
+_OUTCOMES = {
+    "agree": ("It is in force as written.", "It is withdrawn; its team tells the customer."),
+    "commitment_update": ("The change is made.", "It stays as it is."),
+    "commitment_close": ("It is closed.", "It stays in force."),
+    "account_hold": ("The account goes on hold.", "No hold; the plan it crosses stands."),
+}
+
+
+def memory_theme() -> Theme:
+    return Theme(light_css=_LIGHT, dark_css=_DARK, css=_CSS, font="Figtree")
+
+
+def _ago(minutes: int | None) -> str:
+    if minutes is None:
+        return ""
+    if minutes < 1:
+        return "just now"
+    if minutes < 60:
+        return f"{minutes} min"
+    hours = minutes // 60
+    return f"{hours} h" if hours < 24 else f"{hours // 24} d"
+
+
+def build_memory_app(data: dict[str, Any], page_url: str, approver: Approver | None = None) -> PrefabApp:
+    """The shared memory of one customer, told several ways. Read only, but for a head's approve buttons."""
+    subject = data["subject"]
+    live = data["live"]
+    names = data.get("names", {})
+    pending = [a for a in data["approvals"] if a["status"] == "pending"]
+    title = _name(subject)
+    kind_label = subject.get("label", "record").lower()
+    about = subject.get("about") or ""
+
+    with PrefabApp(title=f"{title}: shared memory", css_class="p-6 max-w-6xl mx-auto", theme=memory_theme(),
+                   stylesheets=[FONTS]) as app:
+        with Column(gap=5):
+            with Row(gap=4, justify="between", align="end", css_class="flex-wrap"):
+                with Column(gap=0):
+                    Text(f"Shared memory · {kind_label}", css_class="cos-kicker")
+                    Text(title, css_class="cos-title")
+                    if about:
+                        Text(about, css_class="cos-lead")
+                with Row(gap=2, align="center"):
+                    if approver:
+                        Badge(f"Signed in as {approver.name}", variant="secondary")
+                    else:
+                        Link("Sign in to approve", href=f"/approvals/sign-in?next={page_url}")
+            with Grid(minColumnWidth="160px", gap=3):
+                for n, label, clay in (
+                    (str(len(live)), "live items", False),
+                    (str(len(pending)), "waiting on a head", bool(pending)),
+                    (str(len(data.get("teams_involved") or [])), "teams wrote here", False),
+                    (_ago(_minutes_ago(data.get("last_change"))) or "none", "since the last change", False),
+                ):
+                    with Div(css_class="cos-card"):
+                        Text(n, css_class="cos-stat-n clay" if clay else "cos-stat-n")
+                        Text(label, css_class="cos-small")
+            with Tabs(value="before"):
+                with Tab("Before you act", value="before"):
+                    _before_you_act(data)
+                with Tab("Timeline", value="timeline"):
+                    _timeline(data)
+                with Tab("How it connects", value="connects"):
+                    _connects(data)
                 with Tab(f"Approvals ({len(pending)})", value="approvals"):
-                    _approvals(view["approvals"], page_url, approver)
+                    _approvals(data["approvals"], page_url, approver, names)
+                with Tab("All items", value="all"):
+                    _table(_rows(live), ["Kind", "What", "Made by", "Owner team", "Agreed by", "Status",
+                                         "Reason", "Heard from", "Happens when"],
+                           "Nothing is written down for this customer yet.")
+                with Tab("Graph", value="links"):
+                    with Column(gap=2):
+                        Muted("The same links as a graph: records, and every live item with the team that owns it. "
+                              "Dotted lines mean 'about'.")
+                        Mermaid(data["chart"])
+            Muted(f"Read from the shared memory at {datetime.now().strftime('%H:%M:%S')}. Reload to refresh.")
     return app
 
 
-def _approvals(approvals: list[dict[str, Any]], page_url: str, approver: Approver | None) -> None:
+def _minutes_ago(iso: str | None) -> int | None:
+    if not iso:
+        return None
+    try:
+        then = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        return max(0, int((datetime.now(then.tzinfo) - then).total_seconds() // 60))
+    except ValueError:
+        return None
+
+
+def _before_you_act(data: dict[str, Any]) -> None:
+    with Column(gap=3):
+        Muted("What each team's agent has to respect here, from what other teams wrote down.")
+        with Grid(minColumnWidth="280px", gap=3):
+            for team in data["before_you_act"]:
+                with Div(css_class="cos-card"):
+                    with Column(gap=2):
+                        Text(team["name"], css_class="cos-team")
+                        if not team["items"]:
+                            Text("Nothing from other teams to respect.", css_class="cos-small")
+                        for it in team["items"]:
+                            with Div(css_class=f"cos-item cos-k-{it['kind']}"):
+                                Text(it["rule"], bold=True)
+                                if it.get("why"):
+                                    Text(it["why"], css_class="cos-small")
+
+
+def _timeline(data: dict[str, Any]) -> None:
+    rows = data["timeline"]
+    if not rows:
+        Muted("No history yet.")
+        return
+    with Column(gap=0):
+        for t in rows:
+            with Row(gap=3, align="start", css_class="cos-row"):
+                Text(_when(t.get("at")), css_class="cos-when")
+                with Div(css_class="cos-item cos-k-refusal" if t["kind"] == "refusal" else ""):
+                    Text(f"{t['who']} {t['what']}" if t["kind"] == "event" else f"{t['who']} {t['what']}")
+                    if t.get("team"):
+                        Text(TEAM_WORDS.get(t["team"], t["team"]), css_class="cos-small")
+
+
+def _connects(data: dict[str, Any]) -> None:
+    records = {r["id"]: r for r in data["records"]}
+    top = [r for r in data["records"] if not r["for"]]
+    with Column(gap=3):
+        Muted("Each record, with what is written on it. Coloured by kind.")
+        for root in top:
+            _record(root, 0)
+            for child in [r for r in data["records"] if root["id"] in r["for"]]:
+                _record(child, 1)
+                for grand in [r for r in data["records"] if child["id"] in r["for"]]:
+                    _record(grand, 2)
+        _ = records
+
+
+def _record(r: dict[str, Any], depth: int) -> None:
+    label = r["type"]
+    name = f"{label} {r['number']}" if r.get("number") else r["name"]
+    bits = [b for b in (r["name"] if r.get("number") else None, r.get("status"),
+                        f"₹{r['value']:,}" if r.get("value") else None) if b]
+    with Div(css_class="cos-rec", style={"marginLeft": f"{depth * 28}px"}):
+        with Row(gap=2, align="center", css_class="flex-wrap"):
+            with Column(gap=0, css_class="min-w-48"):
+                Text(name, bold=True)
+                Text(" · ".join(str(b) for b in bits) or label.lower(), css_class="cos-small")
+            for it in r["items"]:
+                team = TEAM_WORDS.get(it.get("owner") or "", it.get("owner") or "")
+                pending = ", waiting on a head" if it.get("status") == "pending" else ""
+                Text(f"{KIND_TITLES.get(it['kind'], it['kind'])} · {team}: {it['what']}{pending}",
+                     css_class=f"cos-chip cos-k-{it['kind']}")
+
+
+def _approvals(approvals: list[dict[str, Any]], page_url: str, approver: Approver | None,
+               names: dict[str, str] | None = None) -> None:
+    names = names or {}
     if not approvals:
         Muted("No approval requests.")
         return
-    with Column(gap=3):
+    with Grid(minColumnWidth="340px", gap=3):
         for a in approvals:
             target = a["target"]
-            with Card():
-                with CardHeader():
-                    with Row(gap=2, justify="between", align="center"):
-                        CardTitle(f"{a['requested_by']} asks: {a['action'].replace('_', ' ')}")
-                        Badge(STATUS_WORDS.get(a["status"], a["status"]),
-                              variant="default" if a["status"] == "pending" else "secondary")
-                    CardDescription(f"For the {a['approver_name']}. Asked {_when(a['created_at'])}.")
-                with CardContent():
-                    with Column(gap=1):
-                        Text(f"Why: {a['reason']}")
-                        Text(f"It crosses this {target['kind']} of {target.get('owner')}: {target['what']}")
-                        for s in a["at_stake"]:
-                            value = f" (₹{s['value']:,})" if s.get("value") else ""
-                            Text(f"At stake: {s['type'].lower()} {s['what']}{value}")
-                        if a.get("outcome_note") and a["status"] != "pending":
-                            Muted(f"Outcome: {a['outcome_note']}")
-                if a["status"] == "pending":
-                    with CardFooter():
+            pending = a["status"] == "pending"
+            asked_by = names.get(a.get("requested_by") or "", a.get("requested_by") or "an agent")
+            with Div(css_class="cos-card cos-approval" if pending else "cos-card"):
+                with Column(gap=2):
+                    wait = f" · {_ago(a.get('waiting_minutes'))}" if pending and a.get("waiting_minutes") is not None else ""
+                    Text(f"{STATUS_WORDS.get(a['status'], a['status'])} · {a['approver_name']}{wait}", css_class="cos-kicker")
+                    Text(target["what"], css_class="cos-h2")
+                    value = f" Worth ₹{target['value']:,}." if target.get("value") else ""
+                    Text(f"Asked by {asked_by}. {a.get('reason') or ''}.{value}".replace("..", "."), css_class="cos-small")
+                    for s_ in a.get("at_stake") or []:
+                        v = f" (₹{s_['value']:,})" if s_.get("value") else ""
+                        Text(f"Touches {s_['type'].lower()}: {s_['what']}{v}", css_class="cos-small")
+                    yes, no = _OUTCOMES.get(a["action"], ("The change goes ahead.", "Nothing changes."))
+                    if pending:
+                        with Grid(columns=2, gap=2):
+                            with Div(css_class="cos-yes"):
+                                Text("If approved", bold=True)
+                                Text(yes)
+                            with Div(css_class="cos-no"):
+                                Text("If declined", bold=True)
+                                Text(no)
+                    elif a.get("outcome_note"):
+                        Muted(f"Outcome: {a['outcome_note']}")
+                    if pending:
                         if approver and approver.person_id == a["approver"]:
                             with Row(gap=2):
                                 for decision, label, variant in (("approve", "Approve", "default"), ("decline", "Decline", "outline")):
@@ -347,4 +484,4 @@ def _approvals(approvals: list[dict[str, Any]], page_url: str, approver: Approve
                                         ),
                                     )
                         else:
-                            Muted(f"Only the {a['approver_name']} can decide this. Sign in to approve.")
+                            Muted(f"Only the {a['approver_name']} can decide this. Agents can't approve.")

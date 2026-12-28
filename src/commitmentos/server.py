@@ -32,7 +32,7 @@ from commitmentos.insights import customer_data, insights_data, record_refusal
 from commitmentos.model import KINDS
 from commitmentos.org import Caller, Identities
 from commitmentos.rules import MemoryService, get_or_404
-from commitmentos.screens import build_memory_app, memory_view
+from commitmentos.screens import build_memory_app
 from commitmentos.store.base import GraphStore
 
 log = logging.getLogger("commitmentos")
@@ -281,7 +281,7 @@ class CommitmentServer:
     def memory_app(self, subject_id: str, approver: Any = None) -> tuple[Any, dict[str, Any]]:
         with self.store.transaction() as tx:
             get_or_404(tx, subject_id, "customer, order, invoice or ticket")
-            view = memory_view(tx, subject_id)
+            view = customer_data(tx, subject_id, self.affects)
         return build_memory_app(view, self.screen_path(subject_id), approver), view
 
     def _register_screen_routes(self) -> None:
