@@ -1,4 +1,4 @@
-CommitmentOS test run: 61 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 62 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_ten_demo_steps_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
@@ -54,6 +54,7 @@ PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[ne
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[neo4j]
 PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[neo4j]
 PASSED  tests/contract/test_screens.py::test_memory_screen_tells_each_team_what_to_respect[neo4j]
+PASSED  tests/contract/test_screens.py::test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval[neo4j]
 PASSED  tests/store/test_store.py::test_create_get_link_find[neo4j]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[neo4j]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[neo4j]
