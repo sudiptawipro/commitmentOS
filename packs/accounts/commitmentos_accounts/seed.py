@@ -10,6 +10,7 @@ from datetime import date, datetime, time, timedelta, UTC
 from typing import Any
 
 from commitmentos.commitments import write_event
+from commitmentos.insights import mark_start
 from commitmentos.org import AgentSpec, OrgSpec, TeamSpec, apply_org, upsert
 from commitmentos.store.base import GraphStore, GraphTx
 
@@ -187,6 +188,7 @@ def seed_tx(tx: GraphTx, today: date | None = None, examples: bool = False) -> N
     without them, from a blank shared memory; the tests use them."""
     today = today or date.today()
     apply_org(tx, ORG)
+    mark_start(tx)
     for label, props, fors in _subjects(today):
         upsert(tx, label, props)
         for target in fors:

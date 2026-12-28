@@ -136,8 +136,15 @@ function renderHeads() {
 
 function renderRuns() {
   const runs = data.runs || [];
-  if (!runs.length) return;
-  if (!chosen) chosen = runs[0].run;
+  if (!runs.some(r => r.run === chosen)) chosen = runs.length ? runs[0].run : null;
+  if (!runs.length) {
+    // A blank shared memory: nothing from before the last Start over.
+    $("#runs").innerHTML = `<li class="muted">No runs yet. Start one in the console.</li>`;
+    $("#why").innerHTML = `<p class="muted">Send a message in the console. This page explains each agent's run as it finishes.</p>`;
+    $("#why-reply").innerHTML = ""; $("#why-steps").innerHTML = "";
+    $("#why-title").textContent = "Why this agent acted"; $("#why-meta").textContent = "";
+    return;
+  }
   const panes = {sales: "Sales agent", support: "Support agent", account: "Account agent", billing: "Billing agent",
                  collections: "Collections agent", install: "Installation agent", auditor: "Auditor"};
   $("#runs").innerHTML = runs.map(r => {

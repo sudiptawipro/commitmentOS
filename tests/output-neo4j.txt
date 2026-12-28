@@ -1,4 +1,4 @@
-CommitmentOS test run: 63 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 64 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
@@ -51,6 +51,7 @@ PASSED  tests/contract/test_insights.py::test_insights_show_what_waits_on_a_head
 PASSED  tests/contract/test_insights.py::test_customer_story_tells_each_team_what_to_respect[neo4j]
 PASSED  tests/contract/test_insights.py::test_typos_are_saved_but_not_counted_as_stops[neo4j]
 PASSED  tests/contract/test_insights.py::test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory[neo4j]
+PASSED  tests/contract/test_insights.py::test_a_reset_starts_insights_from_nothing[neo4j]
 PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[neo4j]
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[neo4j]
 PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[neo4j]

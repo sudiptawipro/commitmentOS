@@ -1,9 +1,10 @@
-CommitmentOS test run: 71 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 73 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
 PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats
+PASSED  tests/agent/test_console.py::test_insights_leave_out_runs_from_before_the_last_start_over
 PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[memory]
 PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
@@ -58,6 +59,7 @@ PASSED  tests/contract/test_insights.py::test_insights_show_what_waits_on_a_head
 PASSED  tests/contract/test_insights.py::test_customer_story_tells_each_team_what_to_respect[memory]
 PASSED  tests/contract/test_insights.py::test_typos_are_saved_but_not_counted_as_stops[memory]
 PASSED  tests/contract/test_insights.py::test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory[memory]
+PASSED  tests/contract/test_insights.py::test_a_reset_starts_insights_from_nothing[memory]
 PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[memory]
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[memory]
 PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[memory]
