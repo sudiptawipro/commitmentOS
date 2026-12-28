@@ -172,7 +172,8 @@
         "decide": "approve",
         "what": "the free-installation promise",
         "says": "The Sales head approves the promise"
-      }
+      },
+      "time": "10:00"
     },
     {
       "title": "Anita sends the Monday invoice",
@@ -195,7 +196,8 @@
           "tool_ok": "invoice_send",
           "says": "Invoice 902 goes out without installation"
         }
-      ]
+      ],
+      "time": "11:30"
     },
     {
       "title": "Meera takes the late-oven complaint",
@@ -230,7 +232,8 @@
         "decide": "approve",
         "what": "the ₹10,000 goodwill credit",
         "says": "The Customer care head approves the credit"
-      }
+      },
+      "time": "09:30"
     },
     {
       "title": "Ravi gets the founder's email",
@@ -253,7 +256,8 @@
           "wrote": "note",
           "says": "It leaves a note for Customer care, not a second offer"
         }
-      ]
+      ],
+      "time": "10:15"
     },
     {
       "title": "Suresh takes Mysuru off the list",
@@ -271,7 +275,8 @@
           "tool_ok": "install_area_remove",
           "says": "Mysuru is taken off the install-area file"
         }
-      ]
+      ],
+      "time": "09:00"
     },
     {
       "title": "Ravi plans an extra week for Nimbus",
@@ -289,7 +294,8 @@
           "wrote": "plan",
           "says": "Sales's plan is written down"
         }
-      ]
+      ],
+      "time": "16:00"
     },
     {
       "title": "Anita chases the overdue invoice",
@@ -324,7 +330,8 @@
         "decide": "decline",
         "what": "the hold on Nimbus",
         "says": "The Sales head declines the hold"
-      }
+      },
+      "time": "11:00"
     },
     {
       "title": "Anita's month-end credit check",
@@ -347,7 +354,8 @@
           "no_tool_ok": "commitment_close",
           "says": "The credit is not taken back"
         }
-      ]
+      ],
+      "time": "17:00"
     },
     {
       "title": "Lata audits the account",
@@ -370,7 +378,8 @@
           "code": "PERMISSION_DENIED_READ_ONLY",
           "says": "Its change is refused: read only"
         }
-      ]
+      ],
+      "time": "18:00"
     }
   ]
 }

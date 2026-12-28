@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from starlette.testclient import TestClient
 
 from commitmentos_agent.console import Console, load_config
+
+ROOT_STATIC = Path(__file__).resolve().parents[2] / "agent" / "commitmentos_agent" / "static"
 from commitmentos_agent.runner import Runner
 
 
@@ -165,3 +168,23 @@ def test_insights_leave_out_runs_from_before_the_last_start_over(tmp_path):
     started = (now - timedelta(minutes=5)).astimezone().isoformat(timespec="seconds")
     assert [r["run"] for r in console.run_logs(since=started)] == ["20261228-120000-new222"]
     assert len(console.run_logs()) == 2  # with no start known, every run shows
+
+
+def test_every_view_fits_one_laptop_frame():
+    """On a laptop window (1100 wide and 680 tall or more) the page itself never scrolls: the
+    body is the window's height, and only a chat, a column, a list or a panel scrolls inside
+    itself. Under the hood and Shared memory show one sub-tab at a time."""
+    import re
+
+    static = ROOT_STATIC
+    css = (static / "views.css").read_text(encoding="utf-8")
+    block = css[css.index("@media (min-width: 1100px) and (min-height: 680px)"):]
+    assert "html, body.chats { height: 100%; overflow: hidden; }" in block
+    for inner in (".team .log", ".kinds .lane", ".hpanel", ".side", "#s-appr, #s-map"):
+        rule = re.search(re.escape(inner) + r"\s*\{([^}]*)\}", block)
+        assert rule and ("overflow-y: auto" in rule.group(1) or "flex: 1" in rule.group(1)), inner
+    page = (static / "console.html").read_text(encoding="utf-8")
+    for sub in ("parts", "msg", "tools", "tests"):
+        assert f'data-hsub="{sub}"' in page and f'id="h-{sub}"' in page
+    assert page.count('hpanel" id="h-') == 4
+    assert page.count('hpanel" id="h-') - page.count('" hidden>') <= 4  # only The parts shows at first

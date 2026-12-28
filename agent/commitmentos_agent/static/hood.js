@@ -138,8 +138,11 @@ function backend(tool) {
   return ["G"];
 }
 
-function sequence(run, personName, agentName, rules) {
-  const steps = [["P", "A", "call", cut(run.message, 46)]];
+function sequence(run, personName, agentName, rules, width) {
+  // Rows: the person's message, then for each call: the agent's call, what the server touches
+  // (one row, both ways for a read), and the server's answer. Drawn at its real size, to fit the
+  // panel's width, so nothing is scaled up or cut off.
+  const steps = [["P", "A", "say", cut(run.message, 34), run.message]];
   const calls = [];
   for (const e of run.events || []) {
     if (e.kind === "tool_call") calls.push({tool: e.tool, args: e.arguments, result: null});
@@ -150,52 +153,59 @@ function sequence(run, personName, agentName, rules) {
     }
   }
   for (const c of calls) {
-    steps.push(["A", "M", "call", `${c.tool}(${cut(argWords(c.tool, c.args), 22)})`]);
+    const arg = argWords(c.tool, c.args);
+    steps.push(["A", "M", "call", c.tool, arg ? `(${cut(arg, 18)})` : ""]);
     const r = c.result || {};
     if (r.ok === false) {
       const err = r.error || {};
+      const nxt = err.next_action || {};
       steps.push(["M", "M", "rule", `${rules.has(err.error_code) ? "Rule" : "Check"}: ${err.error_code || "refused"}`]);
-      const nxt = (err.next_action || {});
-      steps.push(["M", "A", "refuse", cut(`No. ${nxt.instruction || err.message || ""}`, 56)]);
+      steps.push(["M", "A", "refuse", cut(`No: ${nxt.instruction || err.message || ""}`, 46), nxt.instruction || err.message || ""]);
       continue;
     }
-    const back = backend(c.tool);
-    for (const b of back) {
+    for (const b of backend(c.tool)) {
       const write = WRITES.has(c.tool) && b === "G";
-      steps.push(["M", b, write ? "write" : "call", write ? `write ${c.tool === "invoice_send" ? "the invoice" : c.tool === "account_hold" ? "the hold" : "the item"}` : (b === "I" ? "which district?" : b === "F" ? (c.tool === "install_area_read" || c.tool === "pincode_lookup" ? "read the file" : "change the file") : c.tool === "memory_check" ? "read what's in force" : c.tool === "customer_read" ? "read Nimbus's records" : "read")]);
-      if (!write) steps.push([b, "M", "ret", ""]);
+      const what = write ? `write ${c.tool === "invoice_send" ? "the invoice" : c.tool === "account_hold" ? "the hold" : "the item"}`
+        : b === "I" ? "which district?" : b === "F" ? (c.tool.startsWith("install_area_") && c.tool !== "install_area_read" ? "change the list" : "check the list")
+        : c.tool === "memory_check" ? "read what's in force" : c.tool === "customer_read" ? "read Nimbus's records" : c.tool === "show_memory" ? "read for the screen" : "read";
+      steps.push(["M", b, write ? "write" : "read", what]);
     }
-    if (c.tool === "approval_request") steps.push(["M", "H", "call", "into the head's inbox"]);
+    if (c.tool === "approval_request") steps.push(["M", "H", "call", "into the head's inbox", ""]);
     steps.push(["M", "A", "ret", cut(c.result ? okWords(c.tool, r) : "waiting...", 40)]);
   }
-  if (run.done) steps.push(["A", "P", "ret", cut(run.reply || run.error || "Done.", 48)]);
-  // Drop the blank answers from a data store; the server's answer to the agent says it.
-  const shown = steps.filter(s => !(s[2] === "ret" && s[3] === ""));
-  const order = "PAMGFIH";
-  const used = [...order].filter(l => shown.some(s => s[0] === l || s[1] === l));
-  const W = 1000, pad = 70, gap = (W - 2 * pad) / Math.max(1, used.length - 1);
+  if (run.done) steps.push(["A", "P", "ret", cut(run.reply || run.error || "Done.", 40), run.reply || run.error || ""]);
+  const order = "PAMGIFH";
+  const used = [...order].filter(l => steps.some(s => s[0] === l || s[1] === l));
+  const W = Math.max(720, Math.min(width || 1000, 1240));
+  const pad = 62, gap = (W - 2 * pad) / Math.max(1, used.length - 1);
+  const bw = Math.min(124, gap - 14);
   const X = Object.fromEntries(used.map((l, i) => [l, pad + i * gap]));
   const names = {P: personName, A: agentName};
-  const top = 70, row = 34, H = top + shown.length * row + 24;
-  const out = [`<svg viewBox="0 0 ${W} ${H}" class="seq" role="img" aria-label="Each call this message made, in order"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`];
+  const top = 56, row = 26, H = top + steps.length * row + 14;
+  const out = [`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="seq" role="img" aria-label="Each call this message made, in order"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`];
   for (const l of used) {
     const [nm, bg, c] = LANES[l]; const x = X[l]; const label = names[l] || nm; const sub = names[l] ? nm : "";
-    out.push(`<line class="life" x1="${x}" y1="${top - 8}" x2="${x}" y2="${H - 8}" stroke="${c}"/>`,
-      `<rect x="${x - 66}" y="6" width="132" height="50" rx="12" fill="${bg}" stroke="${c}" stroke-width="2"/>`,
-      `<text class="lh" x="${x}" y="${sub ? 28 : 36}" text-anchor="middle">${esc(cut(label, 20))}</text>`,
-      sub ? `<text class="ls" x="${x}" y="46" text-anchor="middle">${esc(sub)}</text>` : "");
+    out.push(`<line class="life" x1="${x}" y1="${top - 6}" x2="${x}" y2="${H - 6}" stroke="${c}"/>`,
+      `<rect x="${x - bw / 2}" y="4" width="${bw}" height="40" rx="10" fill="${bg}" stroke="${c}" stroke-width="1.5"/>`,
+      `<text class="lh" x="${x}" y="${sub ? 21 : 28}" text-anchor="middle">${esc(cut(label, 18))}</text>`,
+      sub ? `<text class="ls" x="${x}" y="36" text-anchor="middle">${esc(sub)}</text>` : "");
   }
-  shown.forEach(([a, b, k, t], i) => {
-    const y = top + i * row + row / 2;
+  steps.forEach(([a, b, k, t, more], i) => {
+    const y = top + i * row + row / 2 + 4;
     if (a === b) {
-      const x = X[a], w = Math.min(300, t.length * 7.4 + 24);
-      out.push(`<rect x="${x + 10}" y="${y - 13}" width="${w}" height="26" rx="8" class="rulebox"/><text class="rt" x="${x + 22}" y="${y + 5}">${esc(t)}</text>`);
+      const x = X[a], w = Math.min(260, t.length * 6.6 + 20);
+      out.push(`<rect x="${x + 8}" y="${y - 11}" width="${w}" height="20" rx="6" class="rulebox"/><text class="rt" x="${x + 18}" y="${y + 3}">${esc(t)}</text>`);
       return;
     }
     const x1 = X[a], x2 = X[b], d = x2 > x1 ? 1 : -1;
-    const cls = {call: "c", ret: "r", refuse: "x", write: "w"}[k];
-    out.push(`<line class="ar ${cls}" x1="${x1 + d * 4}" y1="${y}" x2="${x2 - d * 6}" y2="${y}" marker-end="url(#ah)"/>`,
-      `<text class="al ${cls}" x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle">${esc(t)}</text>`);
+    const cls = {say: "c", call: "c", ret: "r", refuse: "x", write: "w", read: "c"}[k];
+    const both = k === "read" ? ` marker-start="url(#ah)"` : "";
+    out.push(`<line class="ar ${cls}" x1="${x1 + d * 4}" y1="${y}" x2="${x2 - d * 5}" y2="${y}" marker-end="url(#ah)"${both}/>`);
+    // The label sits just above its arrow, starting next to where the arrow starts, so it stays clear of the other lifelines.
+    const lx = d > 0 ? x1 + 8 : x2 + 8;
+    const label = k === "call" && more !== undefined ? `<tspan class="tn">${esc(t)}</tspan>${esc(more || "")}` : esc(t);
+    const tip = more && k !== "call" ? `<title>${esc(more)}</title>` : "";
+    out.push(`<text class="al ${cls}" x="${lx}" y="${y - 5}">${tip}${label}</text>`);
   });
   out.push("</svg>");
   return out.join("");

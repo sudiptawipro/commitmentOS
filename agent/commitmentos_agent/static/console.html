@@ -29,6 +29,7 @@
     <button type="button" role="tab" aria-selected="false" data-view="mem">Shared memory <span class="badge-n" id="n-live">0</span></button>
     <button type="button" role="tab" aria-selected="false" data-view="hood">Under the hood</button>
   </div>
+  <span class="storyday" id="storyday" title="The demo follows one week with Nimbus Kitchens">The story starts on Monday</span>
   <nav>
     <span class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting...</span></span>
     <span id="model" class="chip"></span>
@@ -55,16 +56,15 @@
 </div>
 
 <div id="v-mem" hidden>
-  <div class="subtabs" role="tablist" id="subtabs">
-    <button type="button" role="tab" aria-selected="true" data-sub="lanes">Memory</button>
+  <div class="subtabs inview" role="tablist" id="subtabs">
+    <button type="button" role="tab" aria-selected="true" data-sub="lanes">Columns</button>
     <button type="button" role="tab" aria-selected="false" data-sub="appr">Approvals <span class="badge-n" id="n-wait">0</span></button>
     <button type="button" role="tab" aria-selected="false" data-sub="map">Map</button>
   </div>
   <div class="memwrap">
     <main>
       <section id="s-lanes">
-        <div class="memhead"><h2 id="mem-title">What Ovenly remembers about Nimbus</h2><p>Five kinds of thing the teams write down, each in its own column. Notes between teams sit at the end.</p></div>
-        <div class="filter" id="filter"></div>
+        <div class="memtop"><h2 id="mem-title">What Ovenly remembers about Nimbus</h2><div class="filter" id="filter"></div></div>
         <p class="respect" id="respect"></p>
         <div id="kinds" class="kinds"></div>
       </section>
@@ -88,13 +88,19 @@
 </div>
 
 <div id="v-hood" class="hood" hidden>
-  <section class="box arch"><h3 class="h3">The parts</h3><p class="tl">Point at any box for what it does.</p><div id="parts"></div></section>
-  <section class="box"><h3 class="h3">How one message travels</h3>
+  <div class="subtabs inview" role="tablist" id="hsubtabs">
+    <button type="button" role="tab" aria-selected="true" data-hsub="parts">The parts</button>
+    <button type="button" role="tab" aria-selected="false" data-hsub="msg">One message, step by step</button>
+    <button type="button" role="tab" aria-selected="false" data-hsub="tools">The 14 tools</button>
+    <button type="button" role="tab" aria-selected="false" data-hsub="tests">Tests</button>
+  </div>
+  <section class="box arch hpanel" id="h-parts"><p class="tl">Point at any box for what it does.</p><div id="parts"></div></section>
+  <section class="box hpanel" id="h-msg" hidden>
     <div class="filter" id="runpick"></div>
     <p class="tl">Read top to bottom. Solid arrows are calls, dashed arrows are answers, clay is a no, purple is a write.</p>
     <div class="seqw" id="seq"></div></section>
-  <section class="box"><h3 class="h3">The 14 tools, and how the server checks them</h3><div id="checks"></div></section>
-  <section class="box"><h3 class="h3">Tested without an AI model</h3><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
+  <section class="box hpanel" id="h-tools" hidden><div id="checks"></div></section>
+  <section class="box hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -135,6 +141,30 @@ function ago(iso) {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   return `${Math.round(s / 3600)} h ago`;
 }
+// The story's own clock: each beat happens on a day of the week with Nimbus. A run takes the day
+// and time of the beat it sends; anything typed freely, and anything that happens after a run
+// (a head's answer, a write), takes the day of the latest run before it.
+const DAYS = {Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri"};
+function beatOf(run) {
+  const i = ((cfg || {}).beats || []).findIndex(b => b.runs.some(r => r.pane === run.pane && r.message === run.message));
+  return i < 0 ? null : {n: i + 1, day: cfg.beats[i].day, time: cfg.beats[i].time};
+}
+function storyOfRuns() {
+  let last = null;
+  return allRuns.map(r => {
+    const b = beatOf(r);
+    if (b) last = {day: b.day, time: b.time, n: b.n};
+    return {at: Date.parse((r.events[0] || {}).t || "") || 0, story: last ? {...last} : null};
+  }).sort((a, b) => a.at - b.at);
+}
+function storyAt(iso) {
+  const t = Date.parse(iso || "");
+  if (!t) return "";
+  let s = null;
+  for (const r of storyOfRuns()) if (r.at && r.at <= t + 1000 && r.story) s = r.story;
+  return s ? `${DAYS[s.day] || s.day} ${s.time}` : "";
+}
+const when = iso => storyAt(iso) || ago(iso);
 const rupees = n => `₹${Number(n).toLocaleString("en-IN")}`;
 
 // ---------- team chats ----------
@@ -219,13 +249,13 @@ function runHtml(p, run) {
 }
 
 function noteHtml(n) {
-  return `<div class="sysnote ${n.status === "approved" ? "ok" : "no"}"><span class="dot"></span>${esc(n.text)}<span class="muted small"> ${esc(ago(n.at))}</span></div>`;
+  return `<div class="sysnote ${n.status === "approved" ? "ok" : "no"}"><span class="dot"></span>${esc(n.text)}<span class="muted small"> ${esc(when(n.at))}</span></div>`;
 }
 
 function chips(p) {
   const beats = [];
   (cfg.beats || []).forEach((b, i) => b.runs.forEach(r => {
-    if (r.pane === p.spec.id) beats.push({label: `Beat ${i + 1}: ${b.title}`, message: r.message, title: b.server});
+    if (r.pane === p.spec.id) beats.push({label: `${DAYS[b.day] || b.day || ""} ${b.time || ""} · Beat ${i + 1}: ${b.title}`.trim(), message: r.message, title: b.server});
   }));
   return {beats, extras: (p.spec.extras || []).map(x => ({label: x.label, message: x.message, title: "Try this after the beats"}))};
 }
@@ -247,22 +277,32 @@ function paneShell(id) {
       <div class="team-name"><h2>${esc(p.spec.team_name)}</h2>
         <span class="muted small">${esc(p.spec.person)}, ${esc(p.spec.role)}${right ? " · " + esc(right) : ""}</span></div>
       <span class="pill s-idle" data-status hidden></span>
+      <button type="button" class="expand" data-expand title="Show this chat full size">Expand</button>
     </div>
     <div class="log" data-log></div>
     <div class="chips">${beats.map((c, i) => `<button type="button" class="chip-btn beat" data-i="${i}" title="${esc(c.title)}">${esc(c.label)}</button>`).join("")}
       ${extras.length ? `<details class="more"><summary>More ideas</summary>${extras.map((c, i) => `<button type="button" class="chip-btn" data-i="${beats.length + i}" title="${esc(c.title)}">${esc(c.label)}</button>`).join("")}</details>` : ""}</div>
     <form data-form><label class="sr" for="msg-${esc(id)}">Message</label>
-      <textarea id="msg-${esc(id)}" rows="2" placeholder="${esc(p.spec.placeholder || "")}"></textarea>
+      <textarea id="msg-${esc(id)}" rows="1" placeholder="${esc(p.spec.placeholder || "")}"></textarea>
       <button class="primary" type="submit">Send</button></form>`;
   const box = el.querySelector("textarea");
-  el.querySelectorAll(".chip-btn").forEach(b => b.onclick = () => { box.value = all[+b.dataset.i].message; box.focus(); });
+  const grow = () => { box.style.height = "auto"; box.style.height = `${Math.min(box.scrollHeight + 2, 150)}px`; };
+  box.addEventListener("input", grow);
+  el.querySelectorAll(".chip-btn").forEach(b => b.onclick = () => { box.value = all[+b.dataset.i].message; grow(); box.focus(); });
+  el.querySelector("[data-expand]").onclick = () => {
+    const wide = !el.classList.contains("wide");
+    document.querySelectorAll(".panes2 .team.wide").forEach(x => { x.classList.remove("wide"); x.querySelector("[data-expand]").textContent = "Expand"; });
+    $("#teams").classList.toggle("one", wide);
+    el.classList.toggle("wide", wide);
+    el.querySelector("[data-expand]").textContent = wide ? "Back to four chats" : "Expand";
+  };
   box.addEventListener("keydown", ev => {
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); el.querySelector("[data-form]").requestSubmit(); }
   });
   el.querySelector("[data-form]").onsubmit = ev => {
     ev.preventDefault();
     const v = box.value.trim();
-    if (v && !p.running) { box.value = ""; send(id, v); }
+    if (v && !p.running) { box.value = ""; grow(); send(id, v); }
   };
   return el;
 }
@@ -273,10 +313,20 @@ function renderPane(id) {
   if (!el) return;
   const log = el.querySelector("[data-log]");
   // The chat, with a head's answer to this agent's requests in its place in time.
-  const items = p.runs.map(r => ({at: Date.parse((r.events[0] || {}).t || "") || 0, html: runHtml(p, r)}));
+  const items = p.runs.map(r => {
+    const at = Date.parse((r.events[0] || {}).t || "") || 0;
+    const st = storyAt((r.events[0] || {}).t);
+    return {at, day: st.split(" ")[0], html: runHtml(p, r)};
+  });
   for (const n of ((mem || {}).notes || []).filter(n => n.agent === (p.who || {}).agent)) items.push({at: Date.parse(n.at) || 0, html: noteHtml(n)});
   items.sort((a, b) => a.at - b.at);
-  let html = items.length ? items.map(x => `<div class="turn">${x.html}</div>`).join("")
+  let lastDay = "";
+  const FULL = Object.fromEntries(Object.entries(DAYS).map(([k, v]) => [v, k]));
+  let html = items.length ? items.map(x => {
+    const div = x.day && x.day !== lastDay ? `<div class="daydiv"><span>${esc(FULL[x.day] || x.day)}</span></div>` : "";
+    if (x.day) lastDay = x.day;
+    return `${div}<div class="turn">${x.html}</div>`;
+  }).join("")
     : `<p class="empty">No messages yet. Pick the numbered suggestion below, or type your own.</p>`;
   if (p.notice) html += `<p class="bad small">${esc(p.notice)}</p>`;
   const open = [...log.querySelectorAll("details")].map(d => d.open);
@@ -314,6 +364,7 @@ async function sync() {
   let st;
   try { st = await (await fetch("/api/state")).json(); } catch (e) { return false; }
   if (!st.ok) return false;
+  allRuns = st.runs;
   let running = false;
   for (const id of order) {
     const p = panes[id];
@@ -324,7 +375,9 @@ async function sync() {
   }
   if (running || wasRunning) refreshMemory();
   wasRunning = running;
-  allRuns = st.runs;
+  const story = storyOfRuns().filter(r => r.story).pop();
+  $("#storyday").innerHTML = story ? `Today in the story: <b>${esc(story.story.day)} ${esc(story.story.time)}</b> · Beat ${story.story.n} of ${(cfg.beats || []).length}`
+    : "The story starts on <b>Monday</b>";
   if (view === "hood") renderHood();
   return running;
 }
@@ -348,7 +401,7 @@ function card(c, d, fresh) {
   const agreed = appr.find(a => a.status === "approved");
   let badge;
   if (c.status === "pending") badge = `<span class="badge wait"><span class="dot"></span>Waiting on the ${esc(pending ? pending.approver_name : "head")}</span>`;
-  else if (c.agreed_by) badge = `<span class="badge ok">In force · approved by the ${esc(names[c.agreed_by] || c.agreed_by)}${agreed && agreed.decided_at ? " " + esc(ago(agreed.decided_at)) : ""}</span>`;
+  else if (c.agreed_by) badge = `<span class="badge ok">In force · approved by the ${esc(names[c.agreed_by] || c.agreed_by)}${agreed && agreed.decided_at ? " " + esc(when(agreed.decided_at)) : ""}</span>`;
   else badge = `<span class="badge ok">In force</span>`;
   const lines = [];
   if (c.kind === "promise" && c.value) lines.push(`Worth ${rupees(c.value)}${c.ends_when ? `, until ${esc(c.ends_when)}` : ""}`);
@@ -364,7 +417,7 @@ function card(c, d, fresh) {
   const told = (d.before_you_act || []).filter(t => t.items.some(i => i.item_id === c.id)).map(t => t.name);
   const dim = teamFilter && !told.includes(teamFilter);
   return `<article class="mcard k-${esc(c.kind)}${fresh ? " fresh" : ""}${dim ? " dim" : ""}" data-id="${esc(c.id)}">
-    <div class="mcard-top">${badge}<span class="muted small">${esc(ago(c.created_at || c.since))}</span></div>
+    <div class="mcard-top">${badge}<span class="muted small">${esc(when(c.created_at || c.since))}</span></div>
     <p class="mcard-what">${esc(c.what)}</p>
     ${lines.map(l => `<p class="small mcard-line">${l}</p>`).join("")}
     <div class="mcard-foot">
@@ -409,7 +462,7 @@ function renderMemory() {
     : `<li class="muted small">Nothing yet. When the memory stops an agent from undoing another team's work, it shows here.</li>`);
   setHtml($("#latest"), (d.timeline || []).slice(-10).reverse().map(t => {
     const what = t.what.length > 120 ? t.what.slice(0, 117) + "..." : t.what;
-    return `<li class="${t.kind === "refusal" ? "stop" : ""}"><time>${esc(ago(t.at))}</time><span>${esc(t.who)}: ${esc(what)}</span></li>`;
+    return `<li class="${t.kind === "refusal" ? "stop" : ""}"><time>${esc(when(t.at))}</time><span>${esc(t.who)}: ${esc(what)}</span></li>`;
   }).join("") || `<li class="muted small">Nothing yet.</li>`);
   $("#mem-when").textContent = d.last_change ? `Last change ${ago(d.last_change)}` : "No changes yet";
 }
@@ -460,7 +513,7 @@ function renderLinks(d) {
 
 function renderAnswered(d) {
   const done = (d.approvals || []).filter(a => a.status !== "pending").slice().reverse();
-  setHtml($("#appr-done"), done.map(a => `<div class="mcard"><div class="mcard-top"><span class="badge ${a.status === "approved" ? "ok" : "no"}">${esc(a.status === "approved" ? "Approved" : a.status === "declined" ? "Declined" : "Expired")} by the ${esc(a.approver_name)}</span><span class="muted small">${esc(ago(a.decided_at))}</span></div>
+  setHtml($("#appr-done"), done.map(a => `<div class="mcard"><div class="mcard-top"><span class="badge ${a.status === "approved" ? "ok" : "no"}">${esc(a.status === "approved" ? "Approved" : a.status === "declined" ? "Declined" : "Expired")} by the ${esc(a.approver_name)}</span><span class="muted small">${esc(when(a.decided_at))}</span></div>
     <p class="mcard-what">${esc(a.target.what)}</p>${a.head_note ? `<p class="small mcard-line"><b>Their note:</b> ${esc(a.head_note)}</p>` : ""}</div>`).join("") || `<p class="muted small">Nothing answered yet.</p>`);
 }
 
@@ -479,7 +532,7 @@ function approvalHtml(a) {
     : `<form class="head-in"><label class="small" for="tok-${esc(a.id)}">Sign in as the ${esc(a.approver_name)} to answer</label>
        <span class="row-gap"><input id="tok-${esc(a.id)}" type="password" autocomplete="off" placeholder="${esc(a.approver_name)}'s token"><button type="submit" class="primary">Sign in</button></span></form>`;
   return `<div class="wait appr" data-id="${esc(a.id)}" data-approver="${esc(a.approver)}">
-    <span class="small muted">For the ${esc(a.approver_name)} · asked ${esc(ago(a.created_at))}</span>
+    <span class="small muted">For the ${esc(a.approver_name)} · asked ${esc(when(a.created_at))}</span>
     <b>${esc(asked)} ${esc(ask)}</b>
     <span class="small">${esc(why)}</span>
     ${act}<span class="appr-msg small bad"></span></div>`;
@@ -579,6 +632,11 @@ function showSub(s) {
   for (const id of ["lanes", "appr", "map"]) $(`#s-${id}`).hidden = id !== s;
   document.querySelectorAll("#subtabs [data-sub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sub === s)));
 }
+function showHood(h) {
+  for (const id of ["parts", "msg", "tools", "tests"]) $(`#h-${id}`).hidden = id !== h;
+  document.querySelectorAll("#hsubtabs [data-hsub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.hsub === h)));
+  if (h === "msg") renderHood();
+}
 function renderHood() {
   const done = allRuns.filter(r => r.done);
   if (!done.length) {
@@ -592,19 +650,21 @@ function renderHood() {
   setHtml($("#runpick"), `<span>Pick a message:</span>` + done.slice(-6).map(r =>
     `<button type="button" aria-pressed="${r.key === pick.key}" data-runpick="${esc(r.key)}">${esc(label(r))}</button>`).join(""));
   const p = panes[pick.pane];
-  setHtml($("#seq"), window.CosHood.sequence(pick, p ? p.spec.person : "Person", p ? p.spec.title : "Agent", window.CosSteps.MEMORY_RULES));
+  setHtml($("#seq"), window.CosHood.sequence(pick, p ? p.spec.person : "Person", p ? p.spec.title : "Agent", window.CosSteps.MEMORY_RULES, $("#seq").clientWidth - 8));
 }
 document.addEventListener("click", ev => {
   const v = ev.target.closest("[data-view]");
   if (v) { showView(v.dataset.view); return; }
   const s = ev.target.closest("[data-sub]");
   if (s) { showSub(s.dataset.sub); return; }
+  const hs = ev.target.closest("[data-hsub]");
+  if (hs) { showHood(hs.dataset.hsub); return; }
   const t = ev.target.closest("#filter [data-team]");
   if (t) { teamFilter = t.dataset.team; renderMemory(); return; }
   const rp = ev.target.closest("[data-runpick]");
   if (rp) { hoodRun = rp.dataset.runpick; renderHood(); return; }
   const hl = ev.target.closest(".hood-link");
-  if (hl) { hoodRun = hl.dataset.run; showView("hood"); }
+  if (hl) { hoodRun = hl.dataset.run; showView("hood"); showHood("msg"); }
 });
 
 async function boot() {
