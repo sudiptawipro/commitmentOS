@@ -65,7 +65,7 @@ class GeminiModel:
         key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not key:
             raise RuntimeError("Set GEMINI_API_KEY in .env to run the agents with Gemini.")
-        self.name = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        self.name = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
         self._client = genai.Client(api_key=key)
         self._contents: list[Any] = []
         self._config: Any = None
