@@ -1,5 +1,7 @@
-CommitmentOS test run: 56 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 64 passed, 0 failed (in-memory store, no model, no network)
 
+PASSED  tests/agent/test_console.py::test_pages_and_static_files
+PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]
@@ -46,9 +48,15 @@ PASSED  tests/contract/test_envelope.py::test_unknown_ids_get_not_found[memory]
 PASSED  tests/contract/test_envelope.py::test_bad_pincode_is_a_validation_error[memory]
 PASSED  tests/contract/test_envelope.py::test_free_installation_needs_a_pincode[memory]
 PASSED  tests/contract/test_envelope.py::test_every_write_leaves_one_event[memory]
+PASSED  tests/contract/test_insights.py::test_a_refusal_is_saved_with_who_was_stopped_and_whose_item_was_in_the_way[memory]
+PASSED  tests/contract/test_insights.py::test_insights_show_what_waits_on_a_head_and_each_heads_answers[memory]
+PASSED  tests/contract/test_insights.py::test_customer_story_tells_each_team_what_to_respect[memory]
+PASSED  tests/contract/test_insights.py::test_typos_are_saved_but_not_counted_as_stops[memory]
+PASSED  tests/contract/test_insights.py::test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory[memory]
 PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[memory]
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[memory]
 PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[memory]
+PASSED  tests/contract/test_screens.py::test_memory_screen_tells_each_team_what_to_respect[memory]
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]
