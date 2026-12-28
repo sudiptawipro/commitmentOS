@@ -114,3 +114,22 @@ def test_every_pane_reads_like_a_person_and_offers_its_beats():
             assert not any(code in run["message"] for code in ("inv-", "tkt-", "cust-", "_"))
     for p in panes.values():
         assert p["person"] and p["role"] and p["team_name"]
+
+
+def test_insights_leave_out_runs_from_before_the_last_start_over(tmp_path):
+    from datetime import datetime, timedelta
+
+    def write(name, when):
+        (tmp_path / f"run-{name}.jsonl").write_text("\n".join(json.dumps(e) for e in [
+            {"t": when.isoformat(timespec="milliseconds"), "run": name, "pane": "billing", "kind": "run_start",
+             "message": "Send invoice 902"},
+            {"t": when.isoformat(timespec="milliseconds"), "run": name, "pane": "billing", "kind": "final",
+             "reply": "Sent.", "timing": {"total_ms": 900}}]) + "\n")
+
+    now = datetime.now()
+    write("20261228-090000-old111", now - timedelta(hours=2))
+    write("20261228-120000-new222", now)
+    console = _console(tmp_path)
+    started = (now - timedelta(minutes=5)).astimezone().isoformat(timespec="seconds")
+    assert [r["run"] for r in console.run_logs(since=started)] == ["20261228-120000-new222"]
+    assert len(console.run_logs()) == 2  # with no start known, every run shows

@@ -246,6 +246,21 @@ def customer_data(tx: GraphTx, subject_id: str, affects: Affects | None = None) 
     }
 
 
+START_ID = "memory-start"
+
+
+def mark_start(tx: GraphTx) -> None:
+    """Note when this shared memory started (first seed, or the last reset), so the
+    console and Insights show only runs from since then."""
+    if tx.get(START_ID) is None:
+        tx.create("MemoryStart", {"id": START_ID, "started_at": now()})
+
+
+def started_at(tx: GraphTx) -> str | None:
+    node = tx.get(START_ID)
+    return node.get("started_at") if node else None
+
+
 def insights_data(tx: GraphTx) -> dict[str, Any]:
     """Patterns across every agent: rules that stopped something, team-versus-team
     crossings, what waits on a head and for how long, and each head's answers."""
@@ -292,6 +307,7 @@ def insights_data(tx: GraphTx) -> dict[str, Any]:
 
     return {
         "ok": True,
+        "since": started_at(tx),
         "stopped": len(stops),
         "refusals": len(refusals),
         "by_rule": [{"code": c, "words": RULE_WORDS.get(c, c), "count": n} for c, n in by_rule.most_common()],

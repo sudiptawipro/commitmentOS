@@ -71,3 +71,16 @@ def test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory(mcp):
     data = mcp.http("GET", "/data/insights").json()
     assert data["recent"][0]["code"] == "PERMISSION_DENIED_READ_ONLY"
     assert mcp.http("GET", "/data/customer/nope").status_code == 404
+
+
+def test_a_reset_starts_insights_from_nothing(mcp):
+    out = mcp.call("account", "commitment_record", {"kind": "handling", "what": "Account is answering Nimbus",
+                                                     "about": ["tkt-311"]})
+    assert out["error"]["error_code"] == "ALREADY_HANDLED"  # Support's seeded handling is in the way
+    before = mcp.http("GET", "/data/insights").json()
+    assert before["refusals"] >= 1 and before["since"]
+    resp = mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"})
+    assert resp.json()["ok"]
+    after = mcp.http("GET", "/data/insights").json()
+    assert after["refusals"] == 0 and after["stopped"] == 0 and after["waiting"] == []
+    assert after["since"] >= before["since"]
