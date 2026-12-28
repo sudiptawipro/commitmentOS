@@ -157,8 +157,10 @@ async function boot() {
     const who = p.whoami || {};
     const el = document.createElement("section");
     el.className = "pane";
-    const startedBy = who.ok ? `Started by: <b>${esc(who.started_by)}</b>` : `<span style="color:var(--bad)">${esc((who.error || {}).message || "not connected")}</span>`;
-    const rights = who.ok ? (who.may_write ? (who.rights && who.rights.length ? " · may change the install-area list" : "") : " · read-only") : "";
+    const by = who.started_by || p.started_by || "";
+    const startedBy = who.ok ? (by ? `Started by: <b>${esc(by)}</b>` : "") : `<span style="color:var(--bad)">${esc((who.error || {}).message || "not connected")}</span>`;
+    const right = who.ok ? (who.may_write ? (who.rights && who.rights.length ? "May change the install-area list" : "") : "Read-only") : "";
+    const rights = right ? (startedBy ? " · " : "") + right : "";
     el.innerHTML = `
       <div class="pane-head">
         <h2>${esc(p.title)}</h2>

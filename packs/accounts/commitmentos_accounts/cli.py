@@ -58,8 +58,18 @@ def main(argv: list[str] | None = None) -> int:
 
             from commitmentos_accounts.app import build_server
 
+            with store.transaction() as tx:
+                agents = len(tx.find("Agent"))
+            if agents == 0 and store.name == "memory":
+                seed(store)
+                agents = -1
             core = build_server(store)
             print(f"CommitmentOS on http://{args.host}:{args.port}/mcp  (store: {store.name})")
+            if agents == -1:
+                print("The in-memory store starts empty, so the demo seed was loaded. It is lost when the server stops.")
+            elif agents == 0:
+                print("Warning: the shared memory is empty. Run `uv run ovenly reset` in another terminal.")
+            print("Agent console: run `uv run console`. The /mcp address is for MCP clients, not for a browser.")
             uvicorn.run(core.http_app(), host=args.host, port=args.port, log_level="warning")
         elif args.cmd == "check":
             with store.transaction() as tx:

@@ -98,7 +98,7 @@ class Console:
                 "panes": panes,
                 "screens_url": console.config.get("screens_url"),
                 "approvals_url": console.config.get("approvals_url"),
-                "model": os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"),
+                "model": os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                 "model_ready": model_ready,
             })
 
