@@ -84,3 +84,16 @@ def test_a_reset_starts_insights_from_nothing(mcp):
     after = mcp.http("GET", "/data/insights").json()
     assert after["refusals"] == 0 and after["stopped"] == 0 and after["waiting"] == []
     assert after["since"] >= before["since"]
+
+
+def test_insights_know_each_item_as_it_stands_now(mcp):
+    assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
+    made = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": "Free installation on the 40-oven order", "about": ["ord-nimbus-40"],
+        "terms": {"waives": "installation", "pincode": "560034"}, "ends_when": "installation is completed"})
+    cid = made["commitment"]["id"]
+    assert mcp.http("GET", "/data/insights").json()["items"][cid]["status"] == "pending"
+    mcp.sign_in("sales_head")
+    mcp.http("POST", f"/approvals/{made['approval']['approval_id']}/decide", json={"decision": "approve"})
+    item = mcp.http("GET", "/data/insights").json()["items"][cid]
+    assert item == {"what": "Free installation on the 40-oven order", "status": "in_force", "agreed_by": "Sales head"}

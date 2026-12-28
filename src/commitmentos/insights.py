@@ -37,8 +37,11 @@ RULE_WORDS: dict[str, str] = {
 }
 
 # Codes that mean the shared memory stopped a mistake, as against a typo.
+# A memory rule blocks an agent because of what another team wrote, or because of its role.
+# Other refusals (a missing field, a kind this team doesn't record) send the agent back with
+# a hint to fix its own call; they are saved but not counted as mistakes stopped.
 MEMORY_RULES = {"PROMISE_IN_FORCE", "CROSSES_PLAN", "ALREADY_HANDLED", "OWNER_APPROVAL_REQUIRED",
-                "OUTSIDE_INSTALL_AREA", "REASON_REQUIRED", "KIND_NOT_ALLOWED", "PERMISSION_DENIED_READ_ONLY"}
+                "OUTSIDE_INSTALL_AREA", "PERMISSION_DENIED_READ_ONLY"}
 
 _SUBJECT_ARGS = ("subject_id", "invoice_id", "customer_id", "order_id", "ticket_id")
 
@@ -150,7 +153,8 @@ def _respect_line(item: dict[str, Any], names: dict[str, str]) -> tuple[str, str
     pending = " It is waiting on a head's approval." if item.get("status") == "pending" else ""
     kind = item["kind"]
     if kind == "promise":
-        return f"Keep {owner}'s promise: {what}", f"Made by {names.get(item.get('made_by') or '', item.get('made_by'))}.{pending}"
+        agreed = f" Agreed by {names.get(item['agreed_by'], item['agreed_by'])}." if item.get("agreed_by") else ""
+        return f"Keep {owner}'s promise: {what}", f"Made by {names.get(item.get('made_by') or '', item.get('made_by'))}.{agreed}{pending}"
     if kind == "handling":
         return f"{owner} is already on it", f"{what}. Leave a note on their item instead of starting your own."
     if kind == "decision":
@@ -170,7 +174,7 @@ def _respect_line(item: dict[str, Any], names: dict[str, str]) -> tuple[str, str
 def customer_data(tx: GraphTx, subject_id: str, affects: Affects | None = None) -> dict[str, Any]:
     """One customer's (or record's) memory, told several ways: before-you-act per team,
     a timeline, the records it touches, approvals with what's at stake, and refusals."""
-    from commitmentos.screens import memory_view  # the screen's own read, one source of truth
+    from commitmentos.screens import _touched, memory_view  # the screen's own read, one source of truth
 
     view = memory_view(tx, subject_id)
     names = _names(tx)
@@ -219,7 +223,7 @@ def customer_data(tx: GraphTx, subject_id: str, affects: Affects | None = None) 
                         "number": node.get("number"), "status": node.get("status"), "value": node.get("value"),
                         "for": [n["id"] for n in tx.out(rid, "FOR")],
                         "items": [{"id": i["id"], "kind": i["kind"], "what": i["what"], "owner": i.get("owner"),
-                                   "status": i.get("status")} for i in on_it]})
+                                   "status": i.get("status"), "agreed_by": i.get("agreed_by")} for i in on_it]})
 
     approvals = []
     for a in view["approvals"]:
@@ -237,6 +241,7 @@ def customer_data(tx: GraphTx, subject_id: str, affects: Affects | None = None) 
         "before_you_act": before,
         "timeline": timeline,
         "records": records,
+        "touched": sorted(_touched(tx, subject_id, view["live"])),
         "approvals": approvals,
         "refusals": refusals,
         "last_change": max((t["at"] for t in timeline if t.get("at")), default=None),
@@ -308,6 +313,10 @@ def insights_data(tx: GraphTx) -> dict[str, Any]:
     return {
         "ok": True,
         "since": started_at(tx),
+        # Each commitment as it stands now, so a run's story can say what happened to its writes since.
+        "items": {c["id"]: {"what": c.get("what"), "status": c.get("status"),
+                            "agreed_by": next((n.get("name") for n in tx.out(c["id"], "AGREED_BY")), None)}
+                  for c in tx.find("Commitment")},
         "stopped": len(stops),
         "refusals": len(refusals),
         "by_rule": [{"code": c, "words": RULE_WORDS.get(c, c), "count": n} for c, n in by_rule.most_common()],

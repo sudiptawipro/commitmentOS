@@ -31,6 +31,47 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
     return json.loads(resources.files("commitmentos_agent").joinpath("panes.json").read_text(encoding="utf-8"))
 
 
+def approval_notes(memory: dict[str, Any]) -> list[dict[str, Any]]:
+    """A plain line for the asking agent's chat each time a head answers one of its requests.
+
+    The console shows it in that team's chat, so the person sees the answer where they asked."""
+    names = memory.get("names") or {}
+    notes = []
+    for a in memory.get("approvals") or []:
+        status = a.get("status")
+        if status not in ("approved", "declined", "expired") or not a.get("requested_by"):
+            continue
+        head = a.get("approver_name") or names.get(a.get("approver") or "", "The head")
+        what = ((a.get("target") or {}).get("what") or "the request").rstrip(".")
+        action = a.get("action")
+        if status == "expired":
+            text = f"The request to the {head} about \"{what}\" lapsed, because the item changed before they answered."
+        elif action == "agree":
+            text = (f"The {head} approved \"{what}\". It's in force now, and every agent sees it."
+                    if status == "approved" else f"The {head} declined \"{what}\", so it won't happen.")
+        elif action == "account_hold":
+            text = (f"The {head} approved putting Nimbus on hold, even though it goes against \"{what}\"."
+                    if status == "approved" else f"The {head} declined the hold, so \"{what}\" stays as it is.")
+        else:
+            verb = (action or "the request").replace("_", " ")
+            text = f"The {head} {status} the request to {verb} \"{what}\"."
+        if a.get("head_note"):
+            text += f" Their note: {a['head_note']}"
+        notes.append({"agent": a["requested_by"], "at": a.get("decided_at"), "status": status, "text": text})
+    notes.sort(key=lambda n: n.get("at") or "")
+    return notes
+
+
+def waiting_on(memory: dict[str, Any]) -> dict[str, list[str]]:
+    """For each agent, the heads its requests still wait on. Empty once they've answered,
+    so a team's chat stops saying "waiting" the moment the head decides."""
+    out: dict[str, list[str]] = {}
+    for a in memory.get("approvals") or []:
+        if a.get("status") == "pending" and a.get("requested_by"):
+            out.setdefault(a["requested_by"], []).append(a.get("approver_name") or "head")
+    return out
+
+
 class Console:
     def __init__(self, config: dict[str, Any], runner: Runner | None = None, model_factory: Any = None) -> None:
         self.config = config
@@ -271,14 +312,15 @@ class Console:
 
         async def static(request: Request) -> Response:
             name = request.path_params["name"]
-            types = {"js": "text/javascript", "css": "text/css"}
+            types = {"js": "text/javascript", "css": "text/css", "svg": "image/svg+xml"}
             ext = name.rsplit(".", 1)[-1]
             if ext not in types or "/" in name or name.startswith("."):
                 return Response(status_code=404)
             file = resources.files("commitmentos_agent").joinpath(f"static/{name}")
             if not file.is_file():
                 return Response(status_code=404)
-            return Response(file.read_text(encoding="utf-8"), media_type=types[ext], headers={"Cache-Control": "no-store"})
+            cache = "max-age=3600" if ext == "svg" else "no-store"
+            return Response(file.read_text(encoding="utf-8"), media_type=types[ext], headers={"Cache-Control": cache})
 
         async def insights_page(request: Request) -> HTMLResponse:
             page = resources.files("commitmentos_agent").joinpath("static/insights.html").read_text(encoding="utf-8")
@@ -288,7 +330,11 @@ class Console:
             subject = request.query_params.get("subject", "cust-nimbus")
             if not subject.replace("-", "").isalnum():
                 return JSONResponse({"ok": False}, status_code=400)
-            return JSONResponse(await console.server_json(f"/data/customer/{subject}"))
+            data = await console.server_json(f"/data/customer/{subject}")
+            if data.get("ok"):
+                data["notes"] = approval_notes(data)
+                data["waiting_on"] = waiting_on(data)
+            return JSONResponse(data)
 
         async def insights(request: Request) -> JSONResponse:
             data = await console.server_json("/data/insights")

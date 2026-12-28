@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from commitmentos_agent.console import load_config
+from commitmentos_agent.console import approval_notes, load_config, waiting_on
 from commitmentos_agent.demo import approval_decided, met
 from commitmentos_agent.model import ScriptedModel
 from commitmentos_agent.runner import Pane
@@ -110,7 +110,8 @@ def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
     if beat == 3:
         return _script(3, mcp) + _script(4, mcp)
     if beat == 4:
-        return _script(5, mcp) + [[
+        # Finance reads the credit's reason and keeps it: nothing to refuse.
+        return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}}]] + [[
             {"tool": "memory_check", "arguments": {"subject_id": "inv-881"}},
             {"tool": "commitment_record", "arguments": {
                 "kind": "plan", "what": "Call Nimbus about invoice 881", "about": ["inv-881"],
@@ -118,6 +119,37 @@ def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
     if beat == 5:
         return _script(9, mcp)
     return []
+
+
+# What each view must show after each beat: the lanes of the shared memory (live items by kind),
+# how many mistakes Insights counts, and the company records drawn. Same as the expected-state page.
+EXPECTED = {
+    1: {"lanes": {"promise": 1}, "stopped": 0, "records": ["cust-nimbus", "ord-nimbus-40"]},
+    2: {"lanes": {"promise": 1}, "stopped": 1, "records": ["cust-nimbus", "ord-nimbus-40"]},
+    3: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1}, "stopped": 2,
+        "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
+    4: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 1}, "stopped": 2,
+        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "tkt-311"]},
+    5: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 1}, "stopped": 3,
+        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "tkt-311"]},
+}
+
+
+def _check_views(mcp, n, memory):
+    want = EXPECTED[n]
+    lanes = {}
+    for item in memory["live"]:
+        lanes[item["kind"]] = lanes.get(item["kind"], 0) + 1
+    assert lanes == want["lanes"], f"beat {n}: lanes {lanes}"
+    assert all(i["status"] == "in_force" for i in memory["live"]), f"beat {n}: something still waits"
+    assert memory["touched"] == want["records"], f"beat {n}: records {memory['touched']}"
+    insights = mcp.http("GET", "/data/insights").json()
+    assert insights["stopped"] == want["stopped"], f"beat {n}: stopped {insights['stopped']}"
+    page = mcp.http("GET", "/screens/customer/cust-nimbus").text
+    assert page.count("Nothing yet") == 5 - len(set(want["lanes"]) - {"note"}), f"beat {n}: empty lanes"
+    for item in memory["live"]:
+        if item.get("agreed_by"):
+            assert insights["items"][item["id"]]["agreed_by"] in ("Sales head", "Support head")
 
 
 def _play(mcp, runner, runs, scripts) -> dict[str, list[dict[str, Any]]]:
@@ -144,9 +176,14 @@ def test_the_five_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
             assert met(expect, runs, memory), f"beat {n} ({beat['title']}): {expect['says']}"
         if beat.get("approval"):
             assert not approval_decided(beat["approval"], memory)
+            asker = next(a["requested_by"] for a in memory["approvals"] if a["status"] == "pending")
+            assert waiting_on(memory) == {asker: [beat["approval"]["head"]]}  # the asking chat shows waiting
             _decide(mcp, beat["approval"])
             memory = mcp.http("GET", "/data/customer/cust-nimbus").json()
             assert approval_decided(beat["approval"], memory), f"beat {n}: {beat['approval']['says']}"
+            assert waiting_on(memory) == {}  # and stops the moment the head answers
+            assert any(note["agent"] == asker and "approved" in note["text"] for note in approval_notes(memory))
+        _check_views(mcp, n, memory)
     # The credit is still in force after the month-end review and the auditor's try.
     decisions = mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["decisions"]
     assert any("credit" in d["what"].lower() and d["status"] == "in_force" for d in decisions)

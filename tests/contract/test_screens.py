@@ -29,8 +29,8 @@ def test_link_view_shows_records_and_live_items(mcp):
     assert chart.startswith("graph LR")
     for record in ("Nimbus Kitchens", "invoice", "order", "ticket"):
         assert record in chart
-    # every live item is a node, with its owner team
-    assert chart.count(":::record") >= 6
+    # only the records the shared memory touches, and the records above them: invoice 902 has nothing on it
+    assert chart.count(":::record") == 5 and "n_inv_902" not in chart
     for item in view["live"]:
         assert item["id"].replace("-", "_") in chart
     before = chart.count("-.->")
@@ -73,3 +73,40 @@ def test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval(mcp):
         if m:
             kinds.add(m.group(2))
     assert kinds >= {"record", "promise", "handling", "decision", "learned", "plan", "note", "approval"}
+
+
+def test_after_beat_one_the_picture_is_the_promise_on_the_order_approved(mcp):
+    """From a blank start, the Sales promise hangs off the 40-oven order, the only company
+    records drawn are the ones it touches, and it shows as approved by the Sales head."""
+    assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
+    made = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": "Free installation on the 40-oven order", "about": ["ord-nimbus-40"],
+        "terms": {"waives": "installation", "pincode": "560034"}, "ends_when": "installation is completed"})
+    assert made["commitment"]["status"] == "pending"
+    assert mcp.sign_in("sales_head").status_code == 200
+    resp = mcp.http("POST", f"/approvals/{made['approval']['approval_id']}/decide", json={"decision": "approve"})
+    assert resp.status_code == 200
+    _, view = mcp.core.memory_app("cust-nimbus")
+    chart = view["chart"]
+    assert chart.count(":::record") == 2  # Nimbus Kitchens and the 40-oven order, nothing else
+    assert "n_cust_nimbus" in chart and "n_ord_nimbus_40" in chart and "n_inv_881" not in chart
+    promise = view["live"][0]
+    assert promise["status"] == "in_force" and promise["agreed_by"] == "sales-head"
+    assert f"{promise['id'].replace('-', '_')} -.-> n_ord_nimbus_40" in chart
+    assert "agreed by Sales head" in chart and "from Ovenly's systems" in chart
+    data = mcp.http("GET", "/data/customer/cust-nimbus").json()
+    assert data["touched"] == ["cust-nimbus", "ord-nimbus-40"]
+    rec = next(r for r in data["records"] if r["id"] == "ord-nimbus-40")
+    assert rec["items"][0]["agreed_by"] == "sales-head"
+
+
+def test_the_memory_page_opens_on_lanes_by_kind_that_fill_up(mcp):
+    assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
+    body = mcp.http("GET", "/screens/customer/cust-nimbus").text
+    for lane in ("By kind", "Promises", "Who's handling what", "Decisions and why", "What we've learned", "Plans"):
+        assert lane in body
+    assert body.count("Nothing yet") == 5
+    mcp.call("support", "commitment_record", {"kind": "handling", "what": "Support is handling the late-oven complaint",
+                                              "about": ["tkt-311"]})
+    body = mcp.http("GET", "/screens/customer/cust-nimbus").text
+    assert body.count("Nothing yet") == 4 and "Support is handling the late-oven complaint" in body

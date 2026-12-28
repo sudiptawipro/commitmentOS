@@ -34,7 +34,7 @@ ORG = OrgSpec(
         AgentSpec("sales-agent", "Sales agent", "sales", "SALES_TOKEN", "A sales rep asks it"),
         AgentSpec("support-agent", "Support agent", "support", "SUPPORT_TOKEN", "A new ticket arrives"),
         AgentSpec("account-agent", "Account agent", "account", "ACCOUNT_TOKEN", "An email from a big customer"),
-        AgentSpec("billing-agent", "Billing agent", "finance", "BILLING_TOKEN", "The Monday invoice run, or a finance clerk"),
+        AgentSpec("billing-agent", "Finance agent", "finance", "BILLING_TOKEN", "The Monday invoice run, or a finance clerk"),
         AgentSpec("collections-agent", "Collections agent", "collections", "COLLECTIONS_TOKEN", "An invoice goes overdue"),
         AgentSpec(
             "install-agent", "Installation agent", "installation", "INSTALL_TOKEN",
