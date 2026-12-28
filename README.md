@@ -8,9 +8,9 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 
 | Gap between agents | What CommitmentOS does | Where you see it |
 |---|---|---|
-| 1. A promise made in a conversation lands nowhere | The promise is written down; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Billing pane, Monday invoice run |
+| 1. A promise made in a conversation lands nowhere | The promise is written down; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Finance pane, Monday invoice run |
 | 2. Nobody knows someone is already on it | The second agent is told who has it and since when, and leaves a note (`ALREADY_HANDLED`) | Account pane, late-delivery email |
-| 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Billing pane, month-end credit review |
+| 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Finance pane, month-end credit review |
 | 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Collections pane |
 | 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Collections pane, then the Approvals tab |
 
@@ -74,7 +74,7 @@ Every refusal has one shape, and `next_action` says what to do next:
 ```json
 {"ok": false,
  "error": {"error_code": "PROMISE_IN_FORCE",
-           "message": "sales-agent promised: Free installation on the 40-oven order (pending). Billing ₹15,000 for installation would break it.",
+           "message": "The Sales agent promised: Free installation on the 40-oven order (pending). Charging ₹15,000 for installation would break it.",
            "retryable": false,
            "next_action": {"instruction": "Don't bill installation. Send the invoice again without that line.",
                            "tool": "invoice_send",
@@ -117,7 +117,7 @@ Department heads approve or decline in the Approvals tab. They sign in first at 
 
 ## The agent console
 
-`http://localhost:8770` is Ovenly's team chats: one pane per team (Sales, Support, Accounts, Finance, Collections, Installation and Audit), each its own chat between a person and that team's agent. Each agent runs a real loop with its own MCP client and token. Under every answer, "MCP" opens to show each tool the agent called, what it sent and what the server said back; a refusal shows its code with a plain sentence and the server's next step. On the right, the Inbox holds what waits on a department head, and the shared memory for Nimbus Kitchens updates live as the agents write.
+`http://localhost:8770` is Ovenly's team chats: one pane per team (Sales, Support, Account team, Finance, Collections, Installation and Audit), each its own chat between a person and that team's agent. Each agent runs a real loop with its own MCP client and token. Under every answer, "MCP" opens to show each tool the agent called, what it sent and what the server said back; a refusal shows its code with a plain sentence and the server's next step. On the right, the Inbox holds what waits on a department head, and the shared memory for Nimbus Kitchens updates live as the agents write.
 
 A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused.
 
@@ -129,15 +129,15 @@ The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py
 
 ### The demo in five beats
 
-The demo shows the MCP server and the shared memory, not a business process. Each beat is named for what the server does. Each pane offers its beat as a suggestion: press it, read the message, and send. Press Start over first.
+The demo shows the MCP server and the shared memory. Each beat is an ordinary piece of work at Ovenly, and the last column says what the server does in it. Each pane offers its beat as a suggestion: press it, read the message, and send. Press Start over first.
 
-| Beat | What the server does | Team | What you see |
+| Beat | What happens | Team | What the server does |
 |---|---|---|---|
-| 1 | Write with approval | Sales | The server writes the promise but holds it for the Sales head, because it's worth ₹15,000. |
-| 2 | Read before acting | Finance | Before the invoice goes out, the server sees the promise and refuses, and says what to do instead. |
-| 3 | Who's on it | Support, then Accounts | Support writes that it's handling the complaint. When Accounts tries the same, the server says Support is on it. |
-| 4 | Why it was decided | Finance, then Collections | The credit's reason and the lunch-rush rule are in memory, so Finance keeps the credit and Collections calls at a better time. |
-| 5 | Roles | Audit | The auditor can read everything, and the server refuses any change it tries. |
+| 1 | Sales promises free installation | Sales | The server writes the promise but holds it for the Sales head, because it's worth ₹15,000. |
+| 2 | Finance sends the Monday invoice | Finance | Before the invoice goes out, the server sees the promise and refuses, and says what to do instead. |
+| 3 | Support takes the late-oven complaint, and the Account team gets the same email | Support, then Account team | Support writes that it's handling the complaint. When the Account team tries the same, the server says Support is on it. |
+| 4 | Finance reviews the credit, and Collections plans a call | Finance, then Collections | The credit's reason and the lunch-rush rule are in memory, so Finance keeps the credit and Collections calls at a better time. |
+| 5 | The auditor looks, then tries to change something | Audit | The auditor can read everything, and the server refuses any change it tries. |
 
 Beats 1 and 3 each leave a request in the Inbox: the Sales head approves the free installation, and the Support head approves the ₹10,000 credit. Each beat builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs the five beats in order with a scripted model and checks each expectation in `panes.json`.
 
@@ -153,7 +153,7 @@ A lesson (`learned`) must carry `heard_from`, the person who told us. The server
 
 Nearly all of a run's time is the model. Measured on the seeded demo data, each tool call takes 5 to 35 ms on Neo4j (up to 130 ms for the first call after the server starts), while each model step takes seconds. So the runner keeps model steps few and short:
 
-- Use `GEMINI_MODEL=gemini-3.5-flash-lite` for the demo, with `gemini-3.5-flash` as the backup. On the Mac, flash-lite answered each step in about 1.6 s; `gemini-3.5-flash` was retried 6 times in one Billing run, which took 52 s.
+- Use `GEMINI_MODEL=gemini-3.5-flash-lite` for the demo, with `gemini-3.5-flash` as the backup. On the Mac, flash-lite answered each step in about 1.6 s; `gemini-3.5-flash` was retried 6 times in one Finance run, which took 52 s.
 - `GEMINI_THINKING_LEVEL=low` in `.env` keeps Gemini's thinking before each step short. Empty uses the model's own default, which is slower.
 - `MODEL_TIMEOUT_SECONDS` (default 30) caps one model call. A call that takes longer counts as slow: the pane shows "model slow, retrying", and it is retried after the `MODEL_RETRY_WAITS` delays, then the backup model is tried, the same way as a busy model.
 - Lookups the model asks for in one turn run at the same time. Tools that change nothing carry `readOnlyHint`, and only those run together; a turn with a write runs in order.

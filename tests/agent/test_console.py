@@ -106,7 +106,9 @@ def test_every_pane_reads_like_a_person_and_offers_its_beats():
     config = load_config()
     panes = {p["id"]: p for p in config["panes"]}
     assert [b["title"] for b in config["beats"]] == [
-        "Write with approval", "Read before acting", "Who's on it", "Why it was decided", "Roles"]
+        "Sales promises free installation", "Finance sends the Monday invoice",
+        "Support takes the late-oven complaint, and the Account team gets the same email",
+        "Finance reviews the credit, and Collections plans a call", "The auditor looks, then tries to change something"]
     for beat in config["beats"]:
         for run in beat["runs"]:
             assert run["pane"] in panes
@@ -134,3 +136,12 @@ def test_a_heads_answer_comes_back_to_the_asking_team_in_plain_words():
     assert notes[0]["text"] == ('The Sales head approved "Free installation on the 40-oven order". '
                                 "It's in force now, and every agent sees it.")
     assert "declined the hold" in notes[1]["text"] and "The 40 lakh order closes this week" in notes[1]["text"]
+
+
+def test_a_teams_chat_stops_waiting_the_moment_the_head_answers():
+    from commitmentos_agent.console import waiting_on
+
+    pending = {"approvals": [{"status": "pending", "requested_by": "sales-agent", "approver_name": "Sales head"}]}
+    assert waiting_on(pending) == {"sales-agent": ["Sales head"]}
+    answered = {"approvals": [{"status": "approved", "requested_by": "sales-agent", "approver_name": "Sales head"}]}
+    assert waiting_on(answered) == {}

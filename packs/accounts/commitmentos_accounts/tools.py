@@ -207,11 +207,12 @@ class AccountsPack:
             if not broken:
                 continue
             keep = [line for line in to_send if line not in broken]
-            agreed = f", agreed by {item['agreed_by']}" if item.get("agreed_by") else f" ({item['status']})"
+            agreed = (f", agreed by the {(tx.get(item['agreed_by']) or {}).get('name', item['agreed_by'])}"
+                      if item.get("agreed_by") else " (waiting on a head)" if item["status"] == "pending" else "")
             raise Refusal(
                 "PROMISE_IN_FORCE",
                 f"The {_agent_name(tx, item['made_by'])} promised: {item['what']}{agreed}. "
-                f"Billing ₹{sum(int(b['amount']) for b in broken):,} for {waived} would break it.",
+                f"Charging ₹{sum(int(b['amount']) for b in broken):,} for {waived} would break it.",
                 instruction=f"Don't bill {waived}. Send the invoice again without that line.",
                 tool="invoice_send",
                 arguments={"invoice_id": invoice_id, "lines": keep},

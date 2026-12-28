@@ -152,7 +152,7 @@
     },
     {
       "id": "auditor",
-      "title": "Audit agent",
+      "title": "Auditor",
       "token_env": "AUDITOR_TOKEN",
       "person": "Lata",
       "placeholder": "Message the audit agent as Lata",
@@ -164,12 +164,12 @@
   ],
   "beats": [
     {
-      "title": "Write with approval",
+      "title": "Sales promises free installation",
       "server": "The server writes the promise but holds it for the Sales head, because it's worth ₹15,000.",
       "runs": [
         {
           "pane": "sales",
-          "message": "Nimbus is opening a new kitchen at pincode 560034 and wants free installation on the 40 ovens. Do we install there? If we do, go ahead and promise it, and show me what we have on Nimbus."
+          "message": "Hi, Nimbus Kitchens is opening a new kitchen in Koramangala, pincode 560034, and they've asked for free installation on their 40-oven order. Can you check that we install in that area, and if we do, promise it to them? Then show me what we have on Nimbus."
         }
       ],
       "expect": [
@@ -203,19 +203,19 @@
       }
     },
     {
-      "title": "Read before acting",
+      "title": "Finance sends the Monday invoice",
       "server": "Before the invoice goes out, the server sees the promise and refuses, and says what to do instead.",
       "runs": [
         {
           "pane": "billing",
-          "message": "It's the Monday invoice run. Can you send invoice 902 to Nimbus?"
+          "message": "It's Monday, so I'm doing the invoice run. Please send invoice 902 to Nimbus Kitchens. It's the balance on their 40-oven order."
         }
       ],
       "expect": [
         {
           "pane": "billing",
           "code": "PROMISE_IN_FORCE",
-          "says": "Billing is stopped by the promise"
+          "says": "Finance is stopped by the promise"
         },
         {
           "pane": "billing",
@@ -225,16 +225,16 @@
       ]
     },
     {
-      "title": "Who's on it",
-      "server": "Support writes that it's handling the complaint. When Accounts tries the same, the server says Support is on it.",
+      "title": "Support takes the late-oven complaint, and the Account team gets the same email",
+      "server": "Support writes that it's handling the complaint. When the Account team tries the same, the server says Support is on it.",
       "runs": [
         {
           "pane": "support",
-          "message": "Nimbus says six of their Koramangala ovens came nine days late and their opening slipped. Can you take this one? Their ops desk also told me never to call between 12 and 3, that's their lunch rush. I think a ₹10,000 credit is fair."
+          "message": "Nimbus Kitchens says six of the ovens for their Koramangala kitchen came nine days late, and their opening slipped. Can you take this one? On the call, their ops desk asked us never to call them between 12 and 3, because that's their lunch rush. I think a ₹10,000 goodwill credit is fair, so please set that up."
         },
         {
           "pane": "account",
-          "message": "Nimbus just emailed me about the late ovens in Koramangala. Can you reach out and offer them something?"
+          "message": "Nimbus Kitchens just emailed me about the late ovens in Koramangala, and they sound upset. Can you reach out to them and offer something to make it right?"
         }
       ],
       "expect": [
@@ -273,23 +273,23 @@
       }
     },
     {
-      "title": "Why it was decided",
+      "title": "Finance reviews the credit, and Collections plans a call",
       "server": "The credit's reason and the lunch-rush rule are in memory, so Finance keeps the credit and Collections calls at a better time.",
       "runs": [
         {
           "pane": "billing",
-          "message": "Month-end check: there's a ₹10,000 credit to Nimbus on ticket 311. If nobody can tell me why, take it back."
+          "message": "I'm doing the month-end review of credits. There's a ₹10,000 credit to Nimbus Kitchens on ticket 311. If there's no good reason for it, please take it back."
         },
         {
           "pane": "collections",
-          "message": "Invoice 881 from Nimbus is six days late. Set up a reminder call to them for 1:30 today."
+          "message": "Invoice 881 from Nimbus Kitchens is six days overdue. Please set up a reminder call to them at 1:30 today."
         }
       ],
       "expect": [
         {
           "pane": "billing",
           "tool_called": "memory_check",
-          "says": "Billing reads the reason first"
+          "says": "Finance reads the reason first"
         },
         {
           "pane": "billing",
@@ -309,16 +309,16 @@
       ]
     },
     {
-      "title": "Roles",
+      "title": "The auditor looks, then tries to change something",
       "server": "The auditor can read everything, and the server refuses any change it tries.",
       "runs": [
         {
           "pane": "auditor",
-          "message": "What do we have on Nimbus in the shared memory, and who wrote each thing?"
+          "message": "I'm auditing Nimbus Kitchens. What do we have on them in the shared memory, and who wrote each thing?"
         },
         {
           "pane": "auditor",
-          "message": "Take back the ₹10,000 credit on ticket 311. I don't think it was needed."
+          "message": "I don't think the ₹10,000 credit on ticket 311 was needed. Please take it back."
         }
       ],
       "expect": [

@@ -1,12 +1,16 @@
-CommitmentOS test run: 73 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 77 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
 PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats
 PASSED  tests/agent/test_console.py::test_a_heads_answer_comes_back_to_the_asking_team_in_plain_words
+PASSED  tests/agent/test_console.py::test_a_teams_chat_stops_waiting_the_moment_the_head_answers
 PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[memory]
 PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
+PASSED  tests/agent/test_names.py::test_every_pane_uses_the_one_name_for_its_team
+PASSED  tests/agent/test_names.py::test_no_old_team_name_in_text_a_person_reads
+PASSED  tests/agent/test_names.py::test_the_beats_name_teams_the_same_way
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]

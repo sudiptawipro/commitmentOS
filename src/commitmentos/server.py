@@ -203,7 +203,7 @@ class CommitmentServer:
             Write only what a person promised, planned, decided or told us, or work you start handling.
             A lesson (learned) is something a customer or colleague told us about how to work with them;
             never your own notes, a record's status, or that nothing needed doing.
-            A promise is what Ovenly commits to a customer; Billing, Collections and Installation don't make them.
+            A promise is what Ovenly commits to a customer; Finance, Collections and Installation don't make them.
             The server works out a promise's or credit's value from its terms.
             Promises and credits at or above a team's limit are saved as pending and sent to its head."""
             return svc.record(

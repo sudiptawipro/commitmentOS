@@ -167,7 +167,7 @@ function noteHtml(n) {
 function chips(p) {
   const beats = [];
   (cfg.beats || []).forEach((b, i) => b.runs.forEach(r => {
-    if (r.pane === p.spec.id) beats.push({label: `${i + 1}. ${b.title}`, message: r.message, title: b.server});
+    if (r.pane === p.spec.id) beats.push({label: `Beat ${i + 1}: ${b.title}`, message: r.message, title: b.server});
   }));
   return {beats, extras: (p.spec.extras || []).map(x => ({label: x.label, message: x.message, title: "Try this after the five beats"}))};
 }
@@ -229,9 +229,11 @@ function renderPane(id) {
   }
   const pill = el.querySelector("[data-status]");
   const last = p.runs[p.runs.length - 1];
-  const [word, cls] = p.running ? ["Working", "s-working"] : !last ? ["", "s-idle"]
-    : last.error ? ["Didn't finish", "s-stopped"]
-    : steps(last.events).some(r => r.tone === "wait") ? ["Waiting on a head", "s-waiting"] : ["Done", "s-done"];
+  // Waiting comes from the shared memory, not from the old run, so it clears the moment the head answers.
+  const waitingOn = (((mem || {}).waiting_on || {})[(p.who || {}).agent] || []);
+  const [word, cls] = p.running ? ["Working", "s-working"]
+    : waitingOn.length ? [`Waiting on the ${waitingOn[0]}`, "s-waiting"]
+    : !last ? ["", "s-idle"] : last.error ? ["Didn't finish", "s-stopped"] : ["Done", "s-done"];
   pill.innerHTML = p.running ? `<span class="dot"></span>${word}` : esc(word);
   pill.className = `pill ${cls}`; pill.hidden = !word;
   el.querySelector("[data-form] button").disabled = p.running;

@@ -62,6 +62,16 @@ def approval_notes(memory: dict[str, Any]) -> list[dict[str, Any]]:
     return notes
 
 
+def waiting_on(memory: dict[str, Any]) -> dict[str, list[str]]:
+    """For each agent, the heads its requests still wait on. Empty once they've answered,
+    so a team's chat stops saying "waiting" the moment the head decides."""
+    out: dict[str, list[str]] = {}
+    for a in memory.get("approvals") or []:
+        if a.get("status") == "pending" and a.get("requested_by"):
+            out.setdefault(a["requested_by"], []).append(a.get("approver_name") or "head")
+    return out
+
+
 class Console:
     def __init__(self, config: dict[str, Any], runner: Runner | None = None, model_factory: Any = None) -> None:
         self.config = config
@@ -305,6 +315,7 @@ class Console:
             data = await console.server_json(f"/data/customer/{subject}")
             if data.get("ok"):
                 data["notes"] = approval_notes(data)
+                data["waiting_on"] = waiting_on(data)
             return JSONResponse(data)
 
         async def insights(request: Request) -> JSONResponse:
