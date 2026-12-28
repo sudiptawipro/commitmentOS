@@ -106,6 +106,24 @@ Seven panes: Sales, Support, Account, Billing, Collections, Installation and Aud
 
 The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again, and the pane shows "model busy, retrying". If it is still busy and a backup is set, it switches to the backup for the rest of the run; with no backup, the pane says to try again in a minute. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
+### Speed
+
+Nearly all of a run's time is the model. Measured on the seeded demo data, each tool call takes 5 to 35 ms on Neo4j (up to 130 ms for the first call after the server starts), while each model step takes seconds. So the runner keeps model steps few and short:
+
+- `GEMINI_THINKING_LEVEL=low` in `.env` keeps Gemini's thinking before each step short. Empty uses the model's own default, which is slower.
+- `MODEL_TIMEOUT_SECONDS` (default 30) caps one model call. A call that takes longer counts as slow: the pane shows "model slow, retrying", and it is retried after the `MODEL_RETRY_WAITS` delays, then the backup model is tried, the same way as a busy model.
+- Lookups the model asks for in one turn run at the same time. Tools that change nothing carry `readOnlyHint`, and only those run together; a turn with a write runs in order.
+- `memory_check` names the record it is about (number, what it is, status, value, due date), so the agent often needs no `customer_read` after it.
+- `whoami` and the tool list are fetched together once at the start of a run.
+
+The pane shows each step's time as it happens: a live "model is working, 4 s" line while Gemini works, the time and tokens when it answers, each tool's time, and the run's total at the end. To see where the time went in the newest runs:
+
+```
+uv run timings        # the newest 5 runs; uv run timings -n 20 for more
+```
+
+It prints, per run, the model calls and their seconds, the slowest model call, tool calls and their seconds, tokens in, out and thinking, retries, and the total.
+
 ## Demo steps
 
 Run `uv run ovenly reset` first, so every take starts from the same place.

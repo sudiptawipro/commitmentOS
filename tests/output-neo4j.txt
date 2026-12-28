@@ -1,10 +1,19 @@
-CommitmentOS test run: 36 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 45 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[neo4j]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[neo4j]
 PASSED  tests/agent/test_runner.py::test_lost_reply_is_retried_and_replayed[neo4j]
 PASSED  tests/agent/test_runner.py::test_bad_arguments_are_caught_before_the_call[neo4j]
+PASSED  tests/agent/test_runner.py::test_busy_model_is_retried[neo4j]
+PASSED  tests/agent/test_runner.py::test_busy_model_falls_back[neo4j]
+PASSED  tests/agent/test_runner.py::test_busy_model_without_fallback_gives_a_plain_error[neo4j]
+PASSED  tests/agent/test_runner.py::test_hung_model_call_times_out_and_is_retried[neo4j]
+PASSED  tests/agent/test_runner.py::test_reads_in_one_turn_run_together_and_keep_their_order[neo4j]
+PASSED  tests/agent/test_runner.py::test_a_write_in_the_turn_keeps_calls_in_order[neo4j]
+PASSED  tests/agent/test_runner.py::test_every_step_is_timed_and_timings_sums_them[neo4j]
+PASSED  tests/agent/test_runner.py::test_read_tools_are_marked_read_only[neo4j]
+PASSED  tests/agent/test_runner.py::test_memory_check_names_its_record[neo4j]
 PASSED  tests/contract/test_approvals.py::test_agent_cannot_approve[neo4j]
 PASSED  tests/contract/test_approvals.py::test_sales_head_declines_the_hold[neo4j]
 PASSED  tests/contract/test_approvals.py::test_approve_rechecks_the_version[neo4j]

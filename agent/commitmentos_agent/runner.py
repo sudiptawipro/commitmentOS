@@ -9,7 +9,11 @@ it picks, add the result, repeat until it answers or hits the cap.
   comes back replayed.
 - When a refusal carries a next_action, the agent is held to it: if it tries
   to reply first, it is reminded once.
-- Every step goes to logs/run-<id>.jsonl.
+- Several read-only calls asked for in one model turn run at the same time.
+- A model call that takes longer than MODEL_TIMEOUT_SECONDS counts as slow and
+  is retried like a busy model, then the backup model is tried.
+- Every step goes to logs/run-<id>.jsonl, with how long each model call and
+  each tool call took; `uv run timings` sums them.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ import jsonschema
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
-from commitmentos_agent.model import Model, ToolCall, ToolSpec
+from commitmentos_agent.model import Model, ModelTimeout, ToolCall, ToolSpec, timeout_from_env
 
 MAX_STEPS = 15
 MAX_TOOL_CALLS = 20
@@ -62,6 +66,27 @@ def model_busy(exc: BaseException) -> bool:
     text = str(exc)
     return any(word in text for word in ("UNAVAILABLE", "RESOURCE_EXHAUSTED", "high demand", "overloaded"))
 
+def model_slow(exc: BaseException) -> bool:
+    """True when the model call ran out of time; retried like a busy model."""
+    return isinstance(exc, (ModelTimeout, TimeoutError))
+
+
+# Tools that change nothing. The server marks them readOnlyHint too; this list is the fallback.
+READ_ONLY = {"whoami", "memory_check", "show_memory", "customer_read", "pincode_lookup", "install_area_read"}
+
+
+def _read_only_hint(tool: Any) -> bool:
+    ann = getattr(tool, "annotations", None)
+    if ann is None:
+        return False
+    data = ann.model_dump() if hasattr(ann, "model_dump") else dict(ann)
+    return bool(data.get("read_only_hint") or data.get("readOnlyHint"))
+
+
+def _ms(start: float) -> int:
+    return round((time.perf_counter() - start) * 1000)
+
+
 SYSTEM = """You are {name}, one of Ovenly's department agents. Ovenly sells and installs commercial ovens.
 Your team: {team}. You were started by: {started_by}.
 It is {now} in Bengaluru.
@@ -76,10 +101,15 @@ records, only through your tools.
   arguments (fill in any <placeholder> sensibly) before you reply to the person.
 - Never say something was approved unless memory_check shows it approved. Only department heads approve.
 - Use names, numbers and ids exactly as the tools return them, such as the district a pincode lookup gives.
+- Work in as few turns as you can. When you need several lookups, ask for all of them in the same turn;
+  they run at the same time. memory_check already names the record it is about, so call customer_read only
+  when you need a record's details, such as an invoice's lines, amounts or due date.
 - Reply to the person in two to four short, plain sentences: what you did, what was refused and why,
   and what happens next.
 
-Known customer: Nimbus Kitchens, id cust-nimbus. Its orders, invoices and tickets come from customer_read."""
+Known customer: Nimbus Kitchens, id cust-nimbus. Its orders, invoices and tickets come from customer_read.
+Its records: order ord-nimbus-40 (40 ovens), order ord-nimbus-next (follow-on), invoices inv-881 and inv-902,
+ticket tkt-311."""
 
 
 @dataclass
@@ -126,8 +156,10 @@ class Runner:
         sleep: Callable[[float], None] = time.sleep,
         transport_factory: Callable[[str], Any] | None = None,
         busy_waits: tuple[float, ...] | None = None,
+        model_timeout: float | None = None,
     ) -> None:
         self.busy_waits = busy_waits if busy_waits is not None else busy_waits_from_env()
+        self.model_timeout = model_timeout if model_timeout is not None else timeout_from_env()
         self.server_url = server_url
         self.model_factory = model_factory
         self.log_dir = Path(log_dir)
@@ -157,20 +189,37 @@ class Runner:
                 emit(event)
 
         model = model or self.model_factory()
+        run_start = time.perf_counter()
+        totals = {"model_ms": 0, "tool_ms": 0, "model_calls": 0, "tokens_in": 0, "tokens_out": 0, "tokens_thinking": 0}
         async with Client(self.transport_factory(pane.token)) as client:
-            me = (await client.call_tool("whoami", {}, raise_on_error=False))
-            who = _payload(me)
+            # One round trip for both: who this agent is, and its tools.
+            started = time.perf_counter()
+            async with anyio.create_task_group() as tg:
+                got: dict[str, Any] = {}
+
+                async def _who() -> None:
+                    got["who"] = _payload(await client.call_tool("whoami", {}, raise_on_error=False))
+
+                async def _tools() -> None:
+                    got["tools"] = await client.list_tools()
+
+                tg.start_soon(_who)
+                tg.start_soon(_tools)
+            who = got["who"]
+            listed = got["tools"]
             tools = [
                 ToolSpec(t.name, t.description or "", t.input_schema or {"type": "object", "properties": {}})
-                for t in await client.list_tools()
+                for t in listed
             ]
             schemas = {t.name: t.input_schema for t in tools}
+            read_only = {t.name for t in listed if _read_only_hint(t)} or set(READ_ONLY)
             system = SYSTEM.format(
                 name=who.get("name", pane.title), team=who.get("team", "?"),
                 started_by=who.get("started_by") or pane.started_by,
                 now=datetime.now().strftime("%A %d %B %Y, %I:%M %p"),
             )
-            log("run_start", message=message, model=model.name, agent=who.get("agent"), tools=sorted(schemas))
+            log("run_start", message=message, model=model.name, agent=who.get("agent"), tools=sorted(schemas),
+                setup_ms=_ms(started))
             model.start(system, tools, message)
 
             calls = 0
@@ -184,8 +233,15 @@ class Runner:
                     log("cap_reached", steps=steps, tool_calls=calls)
                     break
                 steps += 1
+                log("model_call_start", step=steps, model=model.name)
+                began = time.perf_counter()
                 turn = await self._next_turn(model, log)
-                log("model_choice", step=steps, text=turn.text,
+                took = _ms(began)
+                totals["model_ms"] += took
+                totals["model_calls"] += 1
+                for k, v in (turn.usage or {}).items():
+                    totals[k] = totals.get(k, 0) + v
+                log("model_choice", step=steps, model=model.name, ms=took, usage=turn.usage or {}, text=turn.text,
                     tool_calls=[{"tool": c.name, "arguments": c.arguments} for c in turn.tool_calls])
                 if not turn.tool_calls:
                     if owed and not reminded:
@@ -197,10 +253,24 @@ class Runner:
                         continue
                     reply = turn.text or ""
                     break
+                numbered = [(calls + i + 1, c) for i, c in enumerate(turn.tool_calls)]
+                calls += len(numbered)
+                began = time.perf_counter()
+                if len(numbered) > 1 and all(c.name in read_only for _, c in numbered):
+                    # Reads change nothing, so they can all go at once.
+                    slots: list[dict[str, Any]] = [{} for _ in numbered]
+                    async with anyio.create_task_group() as tg:
+                        for i, (n, c) in enumerate(numbered):
+                            async def one(i: int = i, n: int = n, c: ToolCall = c) -> None:
+                                slots[i] = await self._call(client, c, schemas, run_id, n, log)
+                            tg.start_soon(one)
+                    outcomes = slots
+                    log("parallel_reads", step=steps, tools=[c.name for _, c in numbered], ms=_ms(began))
+                else:
+                    outcomes = [await self._call(client, c, schemas, run_id, n, log) for n, c in numbered]
+                totals["tool_ms"] += _ms(began)
                 results: list[tuple[ToolCall, dict[str, Any]]] = []
-                for call in turn.tool_calls:
-                    calls += 1
-                    result = await self._call(client, call, schemas, run_id, calls, log)
+                for (_, call), result in zip(numbered, outcomes):
                     results.append((call, result))
                     if owed and call.name == owed.get("tool"):
                         owed = None
@@ -208,7 +278,8 @@ class Runner:
                     if nxt.get("tool") and not (result.get("error") or {}).get("retryable"):
                         owed = nxt
                 model.add_tool_results(results)
-            log("final", reply=reply, steps=steps, tool_calls=calls)
+            totals["total_ms"] = _ms(run_start)
+            log("final", reply=reply, steps=steps, tool_calls=calls, timing=totals)
         return RunResult(run_id, pane.id, reply, calls, steps, str(log_path), events)
 
     async def _next_turn(self, model: Model, log: Callable[..., None]) -> Any:
@@ -224,14 +295,22 @@ class Runner:
             waits = list(self.busy_waits)
             while True:
                 try:
-                    return await anyio.to_thread.run_sync(model.next_turn)
-                except Exception as exc:  # noqa: BLE001 - only busy errors are waited out
-                    if not model_busy(exc):
+                    # The SDK has its own timeout; this one is the backstop if a call hangs anyway.
+                    with anyio.fail_after(self.model_timeout + min(5.0, self.model_timeout)):
+                        return await anyio.to_thread.run_sync(model.next_turn, abandon_on_cancel=True)
+                except Exception as exc:  # noqa: BLE001 - only busy or slow errors are waited out
+                    slow = model_slow(exc)
+                    if slow:
+                        abandon = getattr(model, "abandon", None)
+                        if abandon:
+                            abandon()
+                    elif not model_busy(exc):
                         raise
                     if not waits:
                         break
                     wait = waits.pop(0)
-                    log("model_busy", model=model.name, after_seconds=wait, error=type(exc).__name__)
+                    log("model_slow" if slow else "model_busy", model=model.name, after_seconds=wait,
+                        error=type(exc).__name__, timeout_seconds=self.model_timeout if slow else None)
                     await anyio.to_thread.run_sync(self.sleep, wait)
             fallback = getattr(model, "use_fallback", None)
             if not switched and fallback is not None and fallback():
@@ -239,7 +318,7 @@ class Runner:
                 log("model_fallback", model=model.name)
                 continue
             raise ModelBusy(
-                f"The model ({model.name}) is busy right now and didn't answer after several tries. "
+                f"The model ({model.name}) is busy right now or too slow, and didn't answer after several tries. "
                 "Nothing was changed by this step; send the message again in a minute."
             )
 
@@ -270,6 +349,7 @@ class Runner:
         waits = list(RETRY_WAITS)
         while True:
             log("tool_call", tool=call.name, arguments=args)
+            began = time.perf_counter()
             try:
                 raw = await client.call_tool(call.name, args, raise_on_error=False)
                 result = _payload(raw)
@@ -279,7 +359,7 @@ class Runner:
                                                  "retryable": True,
                                                  "next_action": {"instruction": "Retry with the same request_id."},
                                                  "details": {"lost_reply": True}}}
-            log("tool_result", tool=call.name, result=result)
+            log("tool_result", tool=call.name, result=result, ms=_ms(began))
             retryable = result.get("ok") is False and (result.get("error") or {}).get("retryable")
             if not retryable or not waits:
                 return result
