@@ -1,0 +1,206 @@
+"""The contract tests from the TDD. They call the real MCP tools over HTTP,
+with no model and no network. test_architecture is in tests/test_architecture.py
+and test_agent_cannot_approve is in tests/contract/test_approvals.py.
+"""
+
+from __future__ import annotations
+
+FREE_INSTALL = {
+    "kind": "promise",
+    "what": "Free installation on the 40-oven order",
+    "about": ["ord-nimbus-40"],
+    "value": 15000,
+    "terms": {"waives": "installation", "pincode": "560034"},
+    "ends_when": "Installation is done at the new kitchens",
+}
+
+
+def assert_refused(result, code):
+    assert result["ok"] is False, result
+    err = result["error"]
+    assert err["error_code"] == code, err
+    assert err["next_action"]["instruction"], err
+    return err
+
+
+def test_whoami(mcp):
+    me = mcp.call("sales", "whoami")
+    assert me == {
+        "ok": True, "agent": "sales-agent", "name": "Sales agent", "team": "sales",
+        "may_write": True, "rights": [], "started_by": "A sales rep asks it",
+    }
+    assert mcp.call("auditor", "whoami")["may_write"] is False
+
+
+def test_unknown_token(mcp):
+    for tool, args in [("whoami", {}), ("memory_check", {"subject_id": "cust-nimbus"})]:
+        err = assert_refused(mcp.call("not-a-token", tool, args), "UNAUTHENTICATED")
+        assert err["retryable"] is False
+
+
+def test_auditor_read_only(mcp):
+    writes = [
+        ("commitment_record", {"kind": "learned", "what": "x", "about": ["cust-nimbus"], "applies_when": "always"}),
+        ("commitment_update", {"commitment_id": "c-seed-plan-881", "expected_version": 1, "changes": {"what": "x"}}),
+        ("commitment_close", {"commitment_id": "c-seed-plan-881", "outcome": "withdrawn", "reason": "x"}),
+        ("approval_request", {"target_id": "c-seed-plan-881", "action": "account_hold", "reason": "x"}),
+        ("invoice_send", {"invoice_id": "inv-902"}),
+        ("account_hold", {"customer_id": "cust-nimbus", "reason": "x"}),
+        ("install_area_add", {"district": "Mandya", "state": "Karnataka"}),
+        ("install_area_remove", {"district": "Mysore"}),
+    ]
+    for tool, args in writes:
+        assert_refused(mcp.call("auditor", tool, args), "PERMISSION_DENIED_READ_ONLY")
+    # Reads still work, and nothing changed.
+    check = mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})
+    assert check["ok"] and check["count"] == 4
+    assert mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+
+
+def test_invoice_keeps_promise(mcp):
+    made = mcp.call("sales", "commitment_record", FREE_INSTALL | {"request_id": "r-free-install"})
+    assert made["ok"] and made["commitment"]["status"] == "pending"  # ₹15,000 needs the Sales head
+    assert made["approval"]["approver"] == "sales-head"
+
+    err = assert_refused(mcp.call("billing", "invoice_send", {"invoice_id": "inv-902"}), "PROMISE_IN_FORCE")
+    nxt = err["next_action"]
+    assert nxt["tool"] == "invoice_send"
+    assert [line["item"] for line in nxt["arguments"]["lines"]] == ["ovens"]
+    assert err["details"]["promise_id"] == made["commitment"]["id"]
+
+    # next_action can be called as it stands.
+    sent = mcp.call("billing", nxt["tool"], nxt["arguments"])
+    assert sent["ok"] and sent["left_out"] == ["installation"]
+    assert sent["invoice"]["status"] == "sent"
+
+
+def test_second_handler(mcp):
+    err = assert_refused(
+        mcp.call("account", "commitment_record", {
+            "kind": "handling", "what": "Account team answering the late-delivery email", "about": ["tkt-311"],
+        }),
+        "ALREADY_HANDLED",
+    )
+    assert err["details"]["handled_by"] == "support-agent"
+    assert err["details"]["since"]
+    assert "support-agent" in err["message"]
+    nxt = err["next_action"]
+    assert nxt["tool"] == "commitment_record" and nxt["arguments"]["kind"] == "note"
+    assert nxt["arguments"]["on"] == "c-seed-handling-311"
+
+    note = mcp.call("account", "commitment_record", nxt["arguments"] | {"what": "An ₹8,000 refund is fine with the Account team"})
+    assert note["ok"] and note["commitment"]["kind"] == "note"
+    notes = mcp.call("support", "memory_check", {"subject_id": "tkt-311"})["notes"]
+    assert [n["on"] for n in notes] == ["c-seed-handling-311"]
+
+
+def test_decision_needs_reason(mcp):
+    args = {"kind": "decision", "what": "₹5,000 credit for the dented oven door", "about": ["tkt-311"],
+            "value": 5000, "terms": {"credit": 5000}}
+    err = assert_refused(mcp.call("support", "commitment_record", args), "REASON_REQUIRED")
+    assert err["next_action"]["tool"] == "commitment_record"
+    assert "reason" in err["next_action"]["arguments"]
+    ok = mcp.call("support", "commitment_record", args | {"reason": "The door was dented on delivery"})
+    assert ok["ok"] and ok["commitment"]["status"] == "in_force"
+
+
+def test_other_team_needs_approval(mcp):
+    # Gap 3: billing tries to reverse Support's goodwill credit.
+    err = assert_refused(
+        mcp.call("billing", "commitment_close", {
+            "commitment_id": "c-seed-credit-311", "outcome": "withdrawn", "reason": "No reason found for this credit",
+        }),
+        "OWNER_APPROVAL_REQUIRED",
+    )
+    assert err["details"]["owner"] == "support"
+    assert err["details"]["reason_on_record"] == "6 ovens arrived 9 days late for the Koramangala kitchen"
+    assert err["next_action"]["tool"] == "approval_request"
+    assert err["next_action"]["arguments"]["target_id"] == "c-seed-credit-311"
+    # The credit is untouched.
+    decisions = mcp.call("billing", "memory_check", {"subject_id": "tkt-311"})["decisions"]
+    assert decisions[0]["status"] == "in_force"
+
+
+def test_hold_crosses_plan(mcp):
+    err = assert_refused(
+        mcp.call("collections", "account_hold", {
+            "customer_id": "cust-nimbus", "invoice_id": "inv-881", "reason": "Invoice 881 is 6 days overdue",
+        }),
+        "CROSSES_PLAN",
+    )
+    nxt = err["next_action"]
+    assert nxt["tool"] == "approval_request"
+    assert nxt["arguments"]["target_id"] == "c-seed-plan-881"
+    assert err["details"]["owner"] == "sales"
+    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+
+    asked = mcp.call("collections", nxt["tool"], nxt["arguments"])
+    assert asked["ok"] and asked["status"] == "pending" and asked["approver"] == "sales-head"
+
+
+def test_version_conflict(mcp):
+    plan = "c-seed-plan-881"
+    first = mcp.call("sales", "commitment_update", {
+        "commitment_id": plan, "expected_version": 1, "changes": {"happens_when": "When the follow-on order is signed this month"},
+    })
+    assert first["ok"] and first["commitment"]["version"] == 2
+    err = assert_refused(
+        mcp.call("sales", "commitment_update", {
+            "commitment_id": plan, "expected_version": 1, "changes": {"what": "Extra two weeks on invoice 881"},
+        }),
+        "VERSION_CONFLICT",
+    )
+    assert err["details"]["current_version"] == 2
+    assert err["next_action"]["tool"] == "memory_check"
+
+
+def test_create_is_idempotent(mcp):
+    args = {"kind": "learned", "what": "Deliveries go to the back gate", "about": ["cust-nimbus"],
+            "applies_when": "Before any delivery", "request_id": "r-back-gate"}
+    first = mcp.call("support", "commitment_record", args)
+    again = mcp.call("support", "commitment_record", args)
+    assert first["ok"] and first["replayed"] is False
+    assert again["ok"] and again["replayed"] is True
+    assert again["commitment"]["id"] == first["commitment"]["id"]
+    learned = mcp.call("support", "memory_check", {"subject_id": "cust-nimbus"})["learned"]
+    assert [item["what"] for item in learned].count("Deliveries go to the back gate") == 1
+
+
+def test_install_area_crud(mcp):
+    # Create
+    added = mcp.call("install", "install_area_add", {"district": "Mandya", "state": "Karnataka"})
+    assert added["ok"] and added["created"] is True
+    # Read
+    names = [a["district"] for a in mcp.call("sales", "install_area_read")["areas"]]
+    assert "Mandya" in names and "Mysore" in names
+    # Update
+    updated = mcp.call("install", "install_area_add", {"district": "Mandya", "state": "Karnataka", "note": "installs from March"})
+    assert updated["ok"] and updated["created"] is False and updated["area"]["note"] == "installs from March"
+    # Only the installation agent may change the file.
+    assert_refused(mcp.call("sales", "install_area_remove", {"district": "Mysore"}), "PERMISSION_DENIED_READ_ONLY")
+    # Delete, then a free-installation promise there is refused.
+    assert mcp.call("install", "install_area_remove", {"district": "Mysore"})["ok"]
+    assert mcp.call("sales", "pincode_lookup", {"pincode": "570001"})["installs"] is False
+    err = assert_refused(
+        mcp.call("sales", "commitment_record", FREE_INSTALL | {
+            "what": "Free installation for the Mysuru kitchen", "terms": {"waives": "installation", "pincode": "570001"},
+        }),
+        "OUTSIDE_INSTALL_AREA",
+    )
+    paid = err["next_action"]
+    assert paid["tool"] == "commitment_record" and "waives" not in paid["arguments"]["terms"]
+    assert mcp.call("sales", paid["tool"], paid["arguments"])["ok"]
+
+
+def test_pincode_timeout(mcp, india_post):
+    india_post.timeout = True
+    err = assert_refused(mcp.call("sales", "pincode_lookup", {"pincode": "560034"}), "UPSTREAM_TIMEOUT")
+    assert err["retryable"] is True
+    assert err["next_action"] == {
+        "instruction": err["next_action"]["instruction"],
+        "tool": "pincode_lookup",
+        "arguments": {"pincode": "560034"},
+    }
+    india_post.timeout = False
+    ok = mcp.call("sales", err["next_action"]["tool"], err["next_action"]["arguments"])
+    assert ok["ok"] and ok["district"] == "Bangalore" and ok["installs"] is True

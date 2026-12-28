@@ -14,7 +14,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from neo4j import GraphDatabase, ManagedTransaction  # noqa: F401  (ManagedTransaction for type hints)
+from neo4j import GraphDatabase
+from neo4j.exceptions import TransientError
 
 from commitmentos.store.base import LIVE_STATUSES, GraphStore, GraphTx, Node, sort_rows
 
@@ -170,6 +171,7 @@ def _safe_key(key: str) -> str:
 
 class Neo4jStore(GraphStore):
     name = "neo4j"
+    transient_errors = (TransientError,)
 
     def __init__(self, uri: str, user: str, password: str, database: str | None = None) -> None:
         self._driver = GraphDatabase.driver(uri, auth=(user, password))

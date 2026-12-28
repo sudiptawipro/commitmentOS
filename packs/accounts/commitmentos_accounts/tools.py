@@ -1,0 +1,339 @@
+"""The customer-accounts pack's tools.
+
+customer_read      orders, invoices, tickets and contact details
+invoice_send       sends an invoice; refuses a line that breaks a live promise
+account_hold       puts an account on hold; refuses one that crosses another team's plan
+pincode_lookup     the district online, then whether Ovenly installs there
+install_area_add / install_area_read / install_area_remove   the local file
+
+invoice_send and account_hold run the core check on the server, so an agent
+can't skip it. Every free-installation promise is checked against the
+install-area list by a guard on commitment_record.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+from typing import Annotated, Any
+
+from pydantic import Field
+
+from commitmentos.commitments import check, write_event
+from commitmentos.errors import Refusal
+from commitmentos.model import now
+from commitmentos.org import Caller
+from commitmentos.rules import get_or_404, require_writer
+from commitmentos.server import CommitmentServer, current_caller
+from commitmentos.store.base import GraphTx, Node
+
+from commitmentos_accounts.install_areas import InstallAreas
+from commitmentos_accounts.pincode import PincodeClient
+
+INSTALL_RIGHT = "install_areas"
+
+
+class AccountsPack:
+    """Wires the pack into a CommitmentServer."""
+
+    def __init__(
+        self,
+        areas: InstallAreas | None = None,
+        pincode: PincodeClient | None = None,
+        today: Callable[[], date] = date.today,
+    ) -> None:
+        self.areas = areas or InstallAreas()
+        self.pincode = pincode or PincodeClient()
+        self.today = today
+
+    # -- guard on commitment_record ------------------------------------------
+
+    def free_installation_guard(self, tx: GraphTx, caller: Caller, draft: dict[str, Any]) -> None:
+        terms = draft.get("terms") or {}
+        if draft.get("kind") != "promise" or terms.get("waives") != "installation":
+            return
+        pin = str(terms.get("pincode") or "").strip()
+        if not pin:
+            raise Refusal(
+                "VALIDATION_ERROR",
+                "A free-installation promise needs the kitchen's pincode in terms.pincode.",
+                tool="pincode_lookup",
+                arguments={"pincode": "<the kitchen's pincode>"},
+                instruction="Look up the kitchen's pincode first, then record the promise with terms.pincode set.",
+                details={"field": "terms.pincode"},
+            )
+        found = self.pincode.lookup(pin)
+        if self.areas.find(found.district) is None:
+            paid_terms = {k: v for k, v in terms.items() if k != "waives"}
+            raise Refusal(
+                "OUTSIDE_INSTALL_AREA",
+                f"Ovenly doesn't install in {found.district} (pincode {pin}), so installation can't be promised free.",
+                instruction="Don't promise free installation. Offer paid installation instead, and record that promise.",
+                tool="commitment_record",
+                arguments={
+                    "kind": "promise",
+                    "what": f"Paid installation offered for the kitchen at pincode {pin}",
+                    "about": draft.get("about") or [],
+                    "terms": {**paid_terms, "installation": "paid"},
+                    "ends_when": draft.get("ends_when") or "The customer accepts or declines",
+                },
+                details={"pincode": pin, "district": found.district, "state": found.state},
+            )
+
+    # -- records -------------------------------------------------------------
+
+    def _days_overdue(self, invoice: Node) -> int:
+        if invoice.get("paid") or invoice.get("status") != "sent" or not invoice.get("due"):
+            return 0
+        return max(0, (self.today() - date.fromisoformat(invoice["due"])).days)
+
+    def _invoice_view(self, inv: Node) -> dict[str, Any]:
+        lines = inv.get("lines") or []
+        return {
+            "id": inv["id"],
+            "number": inv.get("number"),
+            "what": inv.get("what"),
+            "status": inv.get("status"),
+            "lines": lines,
+            "total": sum(int(line.get("amount", 0)) for line in lines),
+            "due": inv.get("due"),
+            "paid": inv.get("paid", False),
+            "days_overdue": self._days_overdue(inv),
+            "sent_lines": inv.get("sent_lines"),
+        }
+
+    def customer_read(self, tx: GraphTx, customer_id: str) -> dict[str, Any]:
+        cust = get_or_404(tx, customer_id, "customer")
+        if cust["label"] != "Customer":
+            raise Refusal("VALIDATION_ERROR", f"{customer_id} is a {cust['label'].lower()}, not a customer; customer ids start with cust-.")
+        orders, invoices, tickets = [], [], []
+        for order in tx.into(customer_id, "FOR"):
+            if order["label"] != "Order":
+                continue
+            orders.append({k: order.get(k) for k in ("id", "what", "value", "status")})
+            for item in tx.into(order["id"], "FOR"):
+                if item["label"] == "Invoice":
+                    invoices.append(self._invoice_view(item) | {"order": order["id"]})
+                elif item["label"] == "Ticket":
+                    tickets.append({k: item.get(k) for k in ("id", "what", "status", "opened")} | {"order": order["id"]})
+        return {
+            "ok": True,
+            "customer": {k: cust.get(k) for k in ("id", "name", "about", "city", "contact", "on_hold", "hold_reason")},
+            "orders": orders,
+            "invoices": sorted(invoices, key=lambda i: i["id"]),
+            "tickets": sorted(tickets, key=lambda t: t["id"]),
+            "reminder": "These are the company's records. Promises, plans and lessons are in memory_check, not here.",
+        }
+
+    # -- actions -------------------------------------------------------------
+
+    def invoice_send(
+        self, tx: GraphTx, caller: Caller, invoice_id: str, lines: list[dict[str, Any]] | None
+    ) -> dict[str, Any]:
+        require_writer(caller)
+        inv = get_or_404(tx, invoice_id, "invoice")
+        if inv["label"] != "Invoice":
+            raise Refusal("VALIDATION_ERROR", f"{invoice_id} is not an invoice.")
+        tx.lock(invoice_id)
+        if inv.get("status") == "sent":
+            return {"ok": True, "invoice": self._invoice_view(inv), "already_sent": True}
+        to_send = lines if lines is not None else list(inv.get("lines") or [])
+        known = {line.get("item") for line in inv.get("lines") or []}
+        for line in to_send:
+            if line.get("item") not in known:
+                raise Refusal(
+                    "VALIDATION_ERROR",
+                    f"Line {line.get('item')!r} is not on invoice {inv.get('number')}; lines are {', '.join(sorted(known))}.",
+                    details={"field": "lines"},
+                )
+        # The check: does any line break a live promise?
+        for item in check(tx, invoice_id):
+            waived = (item.get("terms") or {}).get("waives")
+            if item["kind"] != "promise" or not waived:
+                continue
+            broken = [line for line in to_send if line.get("item") == waived and int(line.get("amount", 0)) > 0]
+            if not broken:
+                continue
+            keep = [line for line in to_send if line not in broken]
+            agreed = f", agreed by {item['agreed_by']}" if item.get("agreed_by") else f" ({item['status']})"
+            raise Refusal(
+                "PROMISE_IN_FORCE",
+                f"{item['made_by']} promised: {item['what']}{agreed}. "
+                f"Billing ₹{sum(int(b['amount']) for b in broken):,} for {waived} would break it.",
+                instruction=f"Don't bill {waived}. Send the invoice again without that line.",
+                tool="invoice_send",
+                arguments={"invoice_id": invoice_id, "lines": keep},
+                details={"promise_id": item["id"], "owner": item["owner"], "made_by": item["made_by"],
+                         "status": item["status"]},
+            )
+        total = sum(int(line.get("amount", 0)) for line in to_send)
+        updated = tx.update(
+            invoice_id,
+            {"status": "sent", "sent_lines": to_send, "sent_total": total, "sent_at": now(), "sent_by": caller.agent_id},
+        )
+        orders = [o["id"] for o in tx.out(invoice_id, "FOR")]
+        dropped = sorted(known - {line.get("item") for line in to_send})
+        write_event(
+            tx, actor=caller.agent_id, action="invoice_send", target=invoice_id,
+            summary=f"Sent invoice {inv.get('number')} for ₹{total:,}" + (f" without {', '.join(dropped)}" if dropped else ""),
+            subjects=[invoice_id, *orders], details={"lines": to_send},
+        )
+        return {"ok": True, "invoice": self._invoice_view(updated), "left_out": dropped}
+
+    def account_hold(
+        self, tx: GraphTx, caller: Caller, customer_id: str, reason: str, invoice_id: str | None
+    ) -> dict[str, Any]:
+        require_writer(caller)
+        cust = get_or_404(tx, customer_id, "customer")
+        if cust["label"] != "Customer":
+            raise Refusal("VALIDATION_ERROR", f"{customer_id} is not a customer.")
+        if not (reason or "").strip():
+            raise Refusal("VALIDATION_ERROR", "Say why the account goes on hold in reason.", details={"field": "reason"})
+        tx.lock(customer_id)
+        if cust.get("on_hold"):
+            return {"ok": True, "customer": customer_id, "on_hold": True, "already_on_hold": True}
+        subject = invoice_id or customer_id
+        for item in check(tx, subject):
+            if item["kind"] != "plan" or item["owner"] == caller.team:
+                continue
+            if self._approved(tx, item["id"], "account_hold"):
+                continue
+            raise Refusal(
+                "CROSSES_PLAN",
+                f"{item['owner'].capitalize()} plans: {item['what']}. A hold now would cut across it.",
+                instruction=f"Don't hold the account. Ask the {item['owner']} head with approval_request.",
+                tool="approval_request",
+                arguments={
+                    "target_id": item["id"],
+                    "action": "account_hold",
+                    "reason": reason,
+                    "params": {"customer_id": customer_id, "invoice_id": invoice_id},
+                },
+                details={"plan_id": item["id"], "owner": item["owner"], "made_by": item["made_by"]},
+            )
+        return self.apply_hold(tx, caller.agent_id, customer_id, reason, invoice_id)
+
+    @staticmethod
+    def _approved(tx: GraphTx, target_id: str, action: str) -> bool:
+        return any(a["action"] == action and a["status"] == "approved" for a in tx.into(target_id, "TARGETS"))
+
+    def apply_hold(self, tx: GraphTx, actor: str, customer_id: str, reason: str, invoice_id: str | None) -> dict[str, Any]:
+        tx.update(customer_id, {"on_hold": True, "hold_reason": reason})
+        write_event(
+            tx, actor=actor, action="account_hold", target=customer_id,
+            summary=f"Put the account on hold: {reason}",
+            subjects=[customer_id] + ([invoice_id] if invoice_id else []),
+        )
+        return {"ok": True, "customer": customer_id, "on_hold": True}
+
+    # -- install areas and pincode --------------------------------------------
+
+    def _may_change_areas(self, caller: Caller) -> None:
+        require_writer(caller)
+        if not caller.may(INSTALL_RIGHT):
+            raise Refusal(
+                "PERMISSION_DENIED_READ_ONLY",
+                f"Only the installation agent can change the install-area list; {caller.name} can only read it.",
+                details={"agent": caller.agent_id, "file": str(self.areas.path)},
+            )
+
+    def _file_event(self, tx: GraphTx, caller: Caller, action: str, summary: str) -> None:
+        write_event(tx, actor=caller.agent_id, action=action, target=None, summary=summary,
+                    details={"file": str(self.areas.path)})
+
+    # -- registration ----------------------------------------------------------
+
+    def register(self, core: CommitmentServer) -> None:
+        core.service.add_guard(self.free_installation_guard)
+        store = core.store
+        pack = self
+
+        @core.tool("customer_read")
+        def customer_read(
+            customer_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
+        ) -> dict[str, Any]:
+            """A customer's orders, invoices (with days overdue), tickets and contact details,
+            from the company's systems. Promises and plans are in memory_check, not here."""
+            current_caller()
+            with store.transaction() as tx:
+                return pack.customer_read(tx, customer_id)
+
+        @core.tool("invoice_send")
+        def invoice_send(
+            invoice_id: Annotated[str, Field(description="The invoice id, such as inv-902")],
+            lines: Annotated[list[dict[str, Any]] | None, Field(description="The lines to send, each {item, what, amount}; leave out to send the invoice's own lines")] = None,
+        ) -> dict[str, Any]:
+            """Send an invoice. The server checks linked promises first and refuses a line that breaks one."""
+            caller = current_caller()
+            with store.transaction() as tx:
+                return pack.invoice_send(tx, caller, invoice_id, lines)
+
+        @core.tool("account_hold")
+        def account_hold(
+            customer_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
+            reason: Annotated[str, Field(description="Why, such as 'invoice 881 is 6 days overdue'")],
+            invoice_id: Annotated[str | None, Field(description="The overdue invoice, if there is one")] = None,
+        ) -> dict[str, Any]:
+            """Put a customer's account on hold. The server checks linked plans first; a hold that crosses
+            another team's plan is refused and must go to that team's head."""
+            caller = current_caller()
+            with store.transaction() as tx:
+                return pack.account_hold(tx, caller, customer_id, reason, invoice_id)
+
+        @core.tool("pincode_lookup")
+        def pincode_lookup(
+            pincode: Annotated[str, Field(description="A 6-digit Indian pincode, such as 560034")],
+        ) -> dict[str, Any]:
+            """Look up a pincode's district and state online (India Post), then read the install-area
+            list to say whether Ovenly installs there."""
+            current_caller()
+            found = pack.pincode.lookup(pincode)
+            area = pack.areas.find(found.district)
+            return {
+                "ok": True,
+                **found.as_dict(),
+                "installs": area is not None,
+                "install_area": area,
+                "install_area_file": str(pack.areas.path),
+            }
+
+        @core.tool("install_area_read")
+        def install_area_read() -> dict[str, Any]:
+            """Read Ovenly's install-area list (the local file files/install_areas.json)."""
+            current_caller()
+            items = pack.areas.read()
+            return {"ok": True, "file": str(pack.areas.path), "count": len(items), "areas": items}
+
+        @core.tool("install_area_add")
+        def install_area_add(
+            district: Annotated[str, Field(description="District name as India Post spells it, such as Mysore")],
+            state: Annotated[str, Field(description="State, such as Karnataka")],
+            note: Annotated[str, Field(description="Any note, such as 'installs from March'")] = "",
+            aliases: Annotated[list[str] | None, Field(description="Other spellings, such as ['Mysuru']")] = None,
+        ) -> dict[str, Any]:
+            """Add a district to the install-area list, or update it if it is already listed.
+            Only the installation agent may do this."""
+            caller = current_caller()
+            pack._may_change_areas(caller)
+            entry, created = pack.areas.upsert(district, state, note, aliases)
+            with store.transaction() as tx:
+                pack._file_event(tx, caller, "install_area_add" if created else "install_area_update",
+                                 f"{'Added' if created else 'Updated'} {entry['district']} in the install-area list")
+            return {"ok": True, "area": entry, "created": created, "file": str(pack.areas.path)}
+
+        @core.tool("install_area_remove")
+        def install_area_remove(
+            district: Annotated[str, Field(description="The district to remove, such as Mysore")],
+        ) -> dict[str, Any]:
+            """Remove a district from the install-area list. Only the installation agent may do this."""
+            caller = current_caller()
+            pack._may_change_areas(caller)
+            removed = pack.areas.remove(district)
+            if removed is None:
+                names = ", ".join(a["district"] for a in pack.areas.read())
+                raise Refusal("NOT_FOUND", f"{district} is not on the install-area list; it lists {names}.",
+                              tool="install_area_read", arguments={})
+            with store.transaction() as tx:
+                pack._file_event(tx, caller, "install_area_remove",
+                                 f"Removed {removed['district']} from the install-area list")
+            return {"ok": True, "removed": removed, "file": str(pack.areas.path)}

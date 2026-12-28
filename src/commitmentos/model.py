@@ -28,6 +28,7 @@ KINDS = ("promise", "handling", "decision", "learned", "plan", "note")
 # Statuses a commitment can have. "pending" and "in_force" are live: the check
 # returns them and the rules respect them.
 STATUSES = ("pending", "in_force", "kept", "closed", "declined")
+LIVE_STATUSES_SET = frozenset(("pending", "in_force"))
 
 # What each kind must carry besides "what" (the plain-words summary).
 MUST_CARRY: dict[str, tuple[str, ...]] = {
