@@ -32,11 +32,29 @@ def store(request):
     if request.param == "memory":
         yield MemoryStore()
         return
+    global _USED_NEO4J
+    _USED_NEO4J = True
     s = _neo4j_store()
     s.wipe()
     yield s
     s.wipe()
     s.close()
+
+
+# The Neo4j tests share the demo's database (Community has one), so they wipe
+# it. When they finish, put the demo seed back, so `ovenly serve` still has
+# Ovenly and Nimbus Kitchens to work with.
+_USED_NEO4J = False
+
+
+def _reseed_neo4j_demo() -> None:
+    from commitmentos_accounts.seed import seed
+
+    s = _neo4j_store()
+    try:
+        seed(s)
+    finally:
+        s.close()
 
 
 @pytest.fixture
@@ -71,6 +89,9 @@ def pytest_runtest_logreport(report):
 
 def pytest_sessionfinish(session, exitstatus):
     from pathlib import Path
+
+    if _USED_NEO4J:
+        _reseed_neo4j_demo()
 
     if not _REPORTS or session.config.getoption("collectonly"):
         return

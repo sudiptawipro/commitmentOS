@@ -127,6 +127,8 @@ uv run pytest -q              # in-memory store, no model, no network; writes te
 uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
 
+The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the demo seed back when they finish, so run them before a take, not during one.
+
 The fourteen contract tests from the TDD:
 
 | Test | Proves | File |
