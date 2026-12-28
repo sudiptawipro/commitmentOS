@@ -38,7 +38,8 @@ cp .env.example .env          # change the tokens and the Neo4j password; add GE
 docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474
 uv sync                       # installs the exact pinned versions
 uv run ovenly pincode 560034  # checks the India Post lookup answers from this machine
-uv run ovenly reset           # empty graph, demo seed, default install-area list
+uv run ovenly reset           # blank shared memory over the company's records, default install-area list
+# uv run ovenly reset --examples  also adds the four example commitments the tests use
 uv run ovenly serve           # terminal 1: MCP server on http://127.0.0.1:8765/mcp
 uv run console                # terminal 2: agent console on http://127.0.0.1:8766
 ```
@@ -134,7 +135,7 @@ The bar above the panes runs each of the five stories from the PRD with one pres
 | 4. The customer doesn't say it again | Collections | a call plan written, not at 1:30 PM |
 | 5. Agents don't work against each other's plans | Collections | `CROSSES_PLAN`; an approval request to the Sales head |
 
-"Reset demo data" does the reset alone, so any beat can be run again from a clean start.
+"Reset demo data" gives a blank shared memory: the company's records (Nimbus Kitchens, its orders, invoices and ticket), the teams, heads and agents, and the install-area list stay; every promise, plan, decision, lesson and handling item is created live in the demo. For now each story button starts from four example items instead (Support handling ticket 311, its ₹10,000 goodwill credit, the lunch-rush lesson and Sales's plan on invoice 881), until the stories run in one planned order.
 
 Each pane's model sees only the tools its job needs (`tools` in `panes.json`); the auditor sees all 14, so its refusals show. The server still checks every call.
 
@@ -183,7 +184,7 @@ uv run pytest -q              # in-memory store, no model, no network; writes te
 uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
 
-The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the demo seed back when they finish, so run them before a take, not during one.
+The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the blank demo start back when they finish, so run them before a take, not during one.
 
 The fourteen contract tests from the TDD:
 

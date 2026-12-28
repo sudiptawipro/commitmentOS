@@ -235,7 +235,8 @@ async function runScenario(sc) {
   storyStates[sc.id] = {text: "Putting the demo back to its start", cls: "muted"};
   busy = true; renderStories(sc.id);
   checks.innerHTML = `<li class="muted">${esc(sc.story)}</li>`;
-  const r = await (await fetch("/api/reset", {method: "POST"})).json();
+  // Until the stories run in one planned order, each starts from the four example items.
+  const r = await (await fetch("/api/reset?examples=1", {method: "POST"})).json();
   if (!r.ok) { storyStates[sc.id] = {text: r.message, cls: "bad"}; busy = false; renderStories(sc.id); return; }
   for (const p of Object.values(panes)) { p.runs = []; p.running = false; }
   refreshMemory();
