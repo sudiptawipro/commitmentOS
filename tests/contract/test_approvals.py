@@ -1,0 +1,79 @@
+"""Approvals: only a department head decides, over HTTP, never an agent."""
+
+from __future__ import annotations
+
+HOLD = {"customer_id": "cust-nimbus", "invoice_id": "inv-881", "reason": "Invoice 881 is 6 days overdue"}
+
+
+def _ask_hold(mcp):
+    refused = mcp.call("collections", "account_hold", HOLD)
+    nxt = refused["error"]["next_action"]
+    return mcp.call("collections", nxt["tool"], nxt["arguments"])
+
+
+def test_agent_cannot_approve(mcp):
+    asked = _ask_hold(mcp)
+    approval_id = asked["approval_id"]
+    # No MCP tool approves anything.
+    assert not [t for t in mcp.tools() if "approve" in t and t != "approval_request"]
+    # An agent's token can't sign in to the approvals screen...
+    resp = mcp.sign_in("collections")
+    assert resp.status_code == 403 and resp.json()["error_code"] == "AGENT_CANNOT_APPROVE"
+    # ...and can't decide with its bearer token either.
+    resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"},
+                    headers={"Authorization": "Bearer t-collections"})
+    assert resp.status_code == 403 and resp.json()["error_code"] == "AGENT_CANNOT_APPROVE"
+    # The wrong head can't decide another team's request.
+    assert mcp.sign_in("support_head").status_code == 200
+    resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
+    assert resp.status_code == 403 and resp.json()["error_code"] == "NOT_YOURS"
+    # Still pending, account not held.
+    approvals = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})["approvals"]
+    assert [a["status"] for a in approvals] == ["pending"]
+    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+
+
+def test_sales_head_declines_the_hold(mcp):
+    approval_id = _ask_hold(mcp)["approval_id"]
+    assert mcp.sign_in("sales_head").status_code == 200
+    resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "decline", "note": "The ₹40 lakh order closes this week"})
+    assert resp.status_code == 200 and resp.json()["status"] == "declined"
+    # Decline leaves the plan as it was, and the agent learns the outcome from memory_check.
+    check = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})
+    assert check["plans"][0]["id"] == "c-seed-plan-881" and check["plans"][0]["status"] == "in_force"
+    assert check["approvals"][0]["status"] == "declined"
+    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+    # A decided request can't be decided again.
+    again = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
+    assert again.status_code == 409
+
+
+def test_approve_rechecks_the_version(mcp):
+    approval_id = _ask_hold(mcp)["approval_id"]
+    # Sales changes the plan after the request was made.
+    mcp.call("sales", "commitment_update", {"commitment_id": "c-seed-plan-881", "expected_version": 1,
+                                            "changes": {"what": "Extra two weeks on invoice 881"}})
+    mcp.sign_in("sales_head")
+    resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
+    assert resp.status_code == 200 and resp.json()["status"] == "expired"
+    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
+
+
+def test_approve_carries_out_the_action(mcp):
+    approval_id = _ask_hold(mcp)["approval_id"]
+    mcp.sign_in("sales_head")
+    resp = mcp.http("POST", f"/approvals/{approval_id}/decide", json={"decision": "approve"})
+    assert resp.json()["status"] == "approved"
+    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is True
+
+
+def test_head_agrees_to_a_promise_over_the_limit(mcp):
+    made = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": "Free installation on the 40-oven order", "about": ["ord-nimbus-40"],
+        "value": 15000, "terms": {"waives": "installation", "pincode": "560034"}, "ends_when": "Installation done",
+    })
+    mcp.sign_in("sales_head")
+    resp = mcp.http("POST", f"/approvals/{made['approval']['approval_id']}/decide", json={"decision": "approve"})
+    assert resp.json()["target"]["status"] == "in_force"
+    promise = mcp.call("billing", "memory_check", {"subject_id": "inv-902"})["promises"][0]
+    assert promise["status"] == "in_force" and promise["agreed_by"] == "sales-head"

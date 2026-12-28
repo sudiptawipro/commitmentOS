@@ -1,36 +1,162 @@
 # CommitmentOS
 
-A shared memory for a company's AI agents: promises, who is handling what, decisions with their reasons, what was learned about a customer, and plans in progress. Agents reach it through one MCP server, and the server applies the rules before anything is saved.
+A shared memory for a company's AI agents. When every department has its own agent, each one remembers only its own conversations. CommitmentOS keeps what has to travel between them: promises, who is handling what, decisions with their reasons, what was learned about a customer, and plans in progress. Every agent reaches it through one MCP server, and the server applies the rules before anything is saved.
 
-The demo company is Ovenly, which sells and installs commercial ovens, and its customer Nimbus Kitchens. Every company, person and number here is made up.
+The demo company is Ovenly, which sells and installs commercial ovens, and its customer Nimbus Kitchens, a cloud-kitchen brand. Every company, person and number here is made up.
 
-Work in progress: the build lands in small pull requests, in the order of the feature list.
+## What it shows
+
+| Gap between agents | What CommitmentOS does | Where you see it |
+|---|---|---|
+| 1. A promise made in a conversation lands nowhere | The promise is written down; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Billing pane, Monday invoice run |
+| 2. Nobody knows someone is already on it | The second agent is told who has it and since when, and leaves a note (`ALREADY_HANDLED`) | Account pane, late-delivery email |
+| 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Billing pane, month-end credit review |
+| 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Collections pane |
+| 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Collections pane, then the Approvals tab |
 
 ## Layout
 
 ```
 docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
-src/commitmentos/         core: graph store, commitments, rules, server (no pack imports)
-packs/accounts/           customer-accounts pack: Ovenly's seed data, install-area list, pack tools
+src/commitmentos/         core: graph store, rules, error envelope, MCP server, approvals, screens
+packs/accounts/           customer-accounts pack: Ovenly's seed data, pincode lookup, install-area tools, invoices, holds
+agent/                    agent runner (one loop per pane, own MCP client and token) and the console
 files/install_areas.json  the local file: districts Ovenly installs in
-tests/                    contract tests (in memory by default, -m neo4j for Neo4j)
+tests/                    store, contract and runner tests; output.txt is the last run
+logs/                     one run-<id>.jsonl per agent run
 ```
+
+The core knows nothing about ovens. `tests/test_architecture.py` fails if anything in `src/commitmentos` imports the pack.
 
 ## Setup on a Mac
 
 You need Docker Desktop and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cp .env.example .env          # then change the tokens and the Neo4j password
+git clone https://github.com/sudiptawipro/commitmentOS && cd commitmentOS
+cp .env.example .env          # change the tokens and the Neo4j password; add GEMINI_API_KEY
 docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474
 uv sync                       # installs the exact pinned versions
+uv run ovenly pincode 560034  # checks the India Post lookup answers from this machine
 uv run ovenly reset           # empty graph, demo seed, default install-area list
-uv run ovenly check inv-881   # what is linked to invoice 881
+uv run ovenly serve           # terminal 1: MCP server on http://127.0.0.1:8765/mcp
+uv run console                # terminal 2: agent console on http://127.0.0.1:8766
 ```
+
+If the pincode check fails, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes.
+
+## Tools
+
+Fourteen tools. Each returns `{"ok": true, ...}` or the error envelope below.
+
+| Tool | Part | What it does |
+|---|---|---|
+| whoami | core | The caller's agent id, team and whether it may write |
+| memory_check | core | Every live commitment linked to a customer, order, invoice or ticket |
+| commitment_record | core | Writes a promise, handling item, decision, lesson, plan or note; takes a request_id |
+| commitment_update | core | Changes one, with expected_version |
+| commitment_close | core | Closes one as kept or withdrawn |
+| approval_request | core | Asks the owning team's head; returns the approval id, status pending |
+| show_memory | core, Prefab | Returns one customer's screens as a Prefab app, and their browser link |
+| customer_read | pack | Orders, invoices, tickets and contact details from the seeded systems |
+| invoice_send | pack | Sends an invoice; refuses a line that breaks a live promise |
+| account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan |
+| pincode_lookup | pack, internet | Gets a pincode's district online (India Post), then checks it against the install-area list |
+| install_area_add | pack, local file | Adds a district to files/install_areas.json, or updates it |
+| install_area_read | pack, local file | Reads the list |
+| install_area_remove | pack, local file | Removes a district |
+
+Each agent sends its own bearer token from `.env`; the server maps the token to the agent and its team, so the prompt has no say in who is calling. The auditor can read everything and change nothing. Only the installation agent can change the install-area list.
+
+Every refusal has one shape, and `next_action` says what to do next:
+
+```json
+{"ok": false,
+ "error": {"error_code": "PROMISE_IN_FORCE",
+           "message": "sales-agent promised: Free installation on the 40-oven order (pending). Billing ₹15,000 for installation would break it.",
+           "retryable": false,
+           "next_action": {"instruction": "Don't bill installation. Send the invoice again without that line.",
+                           "tool": "invoice_send",
+                           "arguments": {"invoice_id": "inv-902", "lines": [{"item": "ovens", "what": "40 commercial ovens, balance 50%", "amount": 1200000}]}},
+           "details": {"promise_id": "c-...", "owner": "sales", "made_by": "sales-agent", "status": "pending"}}}
+```
+
+| Code | next_action |
+|---|---|
+| PROMISE_IN_FORCE | Resend without the broken line, with the arguments filled in |
+| CROSSES_PLAN, OWNER_APPROVAL_REQUIRED | Call approval_request |
+| OUTSIDE_INSTALL_AREA | Offer paid installation instead |
+| ALREADY_HANDLED | Leave a note with commitment_record |
+| REASON_REQUIRED | Record again with a reason |
+| VERSION_CONFLICT | Read with memory_check, then apply the change again |
+| PERMISSION_DENIED_READ_ONLY, UNAUTHENTICATED | Stop; don't retry |
+| UPSTREAM_TIMEOUT | Retry once; retryable is true |
+| UPSTREAM_ERROR, VALIDATION_ERROR, NOT_FOUND | Fix the input the message names |
+| INTERNAL_ERROR | Stop and tell the person; nothing was saved |
+
+## Screens and approvals
+
+`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. The console is not an MCP Apps host, so the screens open in a browser tab: Overview, Promises, Being handled, Decisions, Learned, Plans, History and Approvals. Reload the page to see new writes.
+
+Department heads approve or decline in the Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
+
+## The agent console
+
+Seven panes: Sales, Support, Account, Billing, Collections, Installation and Auditor. Each pane runs a real agent loop with its own MCP client and token, and shows each tool call, each refusal and its `next_action` as it happens. Start a pane by typing as its person (the Sales pane has the demo prompt ready) or with its event buttons.
+
+The model is Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`) behind a small adapter in `agent/commitmentos_agent/model.py`. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
+
+## Demo steps
+
+Run `uv run ovenly reset` first, so every take starts from the same place.
+
+1. **One prompt, three requirements.** In the Sales pane, send the ready prompt: *"Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory."* The run calls `pincode_lookup` (online), reads the install-area list (local file), records the free-installation promise (pending, because ₹15,000 needs the Sales head) and calls `show_memory` (Prefab). Open the screen link.
+2. **Gap 1.** Billing pane, "Monday invoice run". `invoice_send` is refused with `PROMISE_IN_FORCE`; the agent follows `next_action` and sends invoice 902 without the installation line.
+3. **Gaps 4 and 5.** Collections pane, "Invoice 881 is overdue". `memory_check` shows "don't call between 12 and 3"; `account_hold` is refused with `CROSSES_PLAN`, and the agent asks the Sales head. Sign in at the Approvals sign-in link with `SALES_HEAD_TOKEN` and decline it in the Approvals tab.
+4. **Local file.** Installation pane, "Stop installing in Mysore". Show `files/install_areas.json` before and after. Then Sales pane, "Ask: free installation in Mysuru": refused with `OUTSIDE_INSTALL_AREA`, and Sales offers paid installation instead.
+5. **Permission.** Auditor pane, "Try to change a record": refused with `PERMISSION_DENIED_READ_ONLY`.
+6. **Gaps 2 and 3, if there is time.** Account pane, "Email from Nimbus: late delivery" (`ALREADY_HANDLED`, leaves a note); Billing pane, "Month-end credit review" (`OWNER_APPROVAL_REQUIRED`).
+7. **Tests.** `uv run pytest -q`.
+
+For a planned timeout take, set `PINCODE_FAULT=timeout` in `.env` and restart the server.
 
 ## Tests
 
 ```bash
-uv run pytest -q              # in-memory store, no Docker, no network
-uv run pytest -q -m neo4j     # the same store tests against Neo4j (start it first)
+uv run pytest -q              # in-memory store, no model, no network; writes tests/output.txt
+uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
+
+The fourteen contract tests from the TDD:
+
+| Test | Proves | File |
+|---|---|---|
+| test_whoami | A token maps to its agent and team | tests/contract/test_contract.py |
+| test_unknown_token | UNAUTHENTICATED | tests/contract/test_contract.py |
+| test_auditor_read_only | Every write tool refuses the auditor | tests/contract/test_contract.py |
+| test_invoice_keeps_promise | invoice_send gets PROMISE_IN_FORCE with next_action | tests/contract/test_contract.py |
+| test_second_handler | ALREADY_HANDLED names who and since | tests/contract/test_contract.py |
+| test_decision_needs_reason | REASON_REQUIRED | tests/contract/test_contract.py |
+| test_other_team_needs_approval | OWNER_APPROVAL_REQUIRED | tests/contract/test_contract.py |
+| test_hold_crosses_plan | account_hold gets CROSSES_PLAN and next_action approval_request | tests/contract/test_contract.py |
+| test_agent_cannot_approve | The approvals route refuses an agent token | tests/contract/test_approvals.py |
+| test_version_conflict | A stale write is refused | tests/contract/test_contract.py |
+| test_create_is_idempotent | The same request_id returns the first result | tests/contract/test_contract.py |
+| test_install_area_crud | Add, read, update and remove a district; then a free-installation promise there gets OUTSIDE_INSTALL_AREA | tests/contract/test_contract.py |
+| test_pincode_timeout | UPSTREAM_TIMEOUT, retryable | tests/contract/test_contract.py |
+| test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
+
+The contract tests call the real MCP server over HTTP inside pytest, with the pincode API faked. The rest of the suite covers the store adapters, the envelope on every refusal, a race between three agents, approvals, the screens and the runner (with a scripted model).
+
+## Assignment checklist
+
+| Requirement | Where |
+|---|---|
+| Own MCP server connected to an agent | `src/commitmentos/server.py`, the console, `logs/run-*.jsonl` |
+| Internet tool | `pincode_lookup` (India Post) |
+| CRUD on a local file | `install_area_add` / `install_area_read` / `install_area_remove` on `files/install_areas.json` |
+| Prefab UI tool | `show_memory`, prefab-ui 0.22.0 on FastMCP 4.2.11 |
+| One prompt uses all three | Demo step 1, one run log |
+| Errors tell the model what to do | The envelope's `next_action`; the runner holds the model to it |
+| At least 3 contract tests without an LLM | 14 from the TDD, plus more; `tests/output.txt` |
+| Video and repo | This repo; the video link goes here |

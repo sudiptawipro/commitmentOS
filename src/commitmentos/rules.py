@@ -1,0 +1,557 @@
+"""The rules, in one service layer that every tool calls.
+
+On every write they run in this order:
+ 1. Who are you          unknown token -> UNAUTHENTICATED (checked by the server)
+ 2. May you write        the auditor -> PERMISSION_DENIED_READ_ONLY
+ 3. Is it yours          another team's commitment -> OWNER_APPROVAL_REQUIRED
+ 4. Does it cross        pack guards: PROMISE_IN_FORCE, CROSSES_PLAN, OUTSIDE_INSTALL_AREA
+ 5. Is someone on it     a second handling item -> ALREADY_HANDLED
+ 6. Is it complete       a decision with no reason -> REASON_REQUIRED
+ 7. Is it current        a stale expected_version -> VERSION_CONFLICT
+ 8. Is it over the limit saved as pending, and an approval is opened
+
+Every write runs in one transaction that also writes its Event.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from commitmentos.commitments import (
+    check,
+    create_commitment,
+    group_by_kind,
+    maker_of,
+    owner_of,
+    public,
+    write_event,
+)
+from commitmentos.errors import Refusal
+from commitmentos.model import CLOSE_OUTCOMES, KINDS, LIVE_STATUSES_SET, MUST_CARRY, new_id, now
+from commitmentos.org import Caller
+from commitmentos.store.base import GraphStore, GraphTx, Node
+
+# A guard sees every commitment about to be written and may raise a Refusal.
+# draft holds kind, what, about, value, terms and the other fields.
+Guard = Callable[[GraphTx, Caller, dict[str, Any]], None]
+
+UPDATABLE = ("what", "value", "terms", "reason", "ends_when", "applies_when", "happens_when")
+
+GROUP_NAMES = {
+    "promise": "promises",
+    "handling": "being_handled",
+    "decision": "decisions",
+    "learned": "learned",
+    "plan": "plans",
+    "note": "notes",
+}
+
+
+def require_writer(caller: Caller) -> None:
+    if caller.read_only:
+        raise Refusal(
+            "PERMISSION_DENIED_READ_ONLY",
+            f"{caller.name} is read-only: it can read everything and change nothing.",
+            details={"agent": caller.agent_id},
+        )
+
+
+def get_or_404(tx: GraphTx, node_id: str, what: str = "record") -> Node:
+    node = tx.get(node_id)
+    if node is None:
+        raise Refusal(
+            "NOT_FOUND",
+            f"There is no {what} with id {node_id!r}.",
+            details={"id": node_id},
+        )
+    return node
+
+
+def head_of(tx: GraphTx, team_id: str) -> Node | None:
+    heads = tx.out(team_id, "HEADED_BY")
+    return heads[0] if heads else None
+
+
+def subject_label(node: Node) -> str:
+    return node["label"]
+
+
+class MemoryService:
+    """The shared memory's operations, with the rules applied."""
+
+    def __init__(self, store: GraphStore) -> None:
+        self.store = store
+        self.guards: list[Guard] = []
+
+    def add_guard(self, guard: Guard) -> None:
+        self.guards.append(guard)
+
+    # -- reads ---------------------------------------------------------------
+
+    def whoami(self, caller: Caller) -> dict[str, Any]:
+        with self.store.transaction() as tx:
+            agent = tx.get(caller.agent_id) or {}
+        return {
+            "ok": True,
+            "agent": caller.agent_id,
+            "name": caller.name,
+            "team": caller.team,
+            "may_write": not caller.read_only,
+            "rights": list(caller.rights),
+            "started_by": agent.get("started_by"),
+        }
+
+    def memory_check(self, caller: Caller, subject_id: str) -> dict[str, Any]:
+        with self.store.transaction() as tx:
+            subject = get_or_404(tx, subject_id, "customer, order, invoice or ticket")
+            items = check(tx, subject_id)
+            approvals = []
+            for item in items:
+                for appr in tx.into(item["id"], "TARGETS"):
+                    approvals.append(self._public_approval(tx, appr, item["id"]))
+        groups = group_by_kind(items)
+        return {
+            "ok": True,
+            "subject": {"id": subject_id, "type": subject_label(subject)},
+            "count": len(items),
+            **{GROUP_NAMES[k]: groups[k] for k in KINDS},
+            "approvals": sorted(approvals, key=lambda a: a["created_at"]),
+            "reminder": "Respect every item here before you act. Write down what you promise, plan or decide.",
+        }
+
+    def _public_approval(self, tx: GraphTx, appr: Node, target_id: str | None = None) -> dict[str, Any]:
+        if target_id is None:
+            targets = tx.out(appr["id"], "TARGETS")
+            target_id = targets[0]["id"] if targets else None
+        assigned = tx.out(appr["id"], "ASSIGNED_TO")
+        decided = tx.out(appr["id"], "DECIDED_BY")
+        out = {
+            "id": appr["id"],
+            "status": appr["status"],
+            "action": appr["action"],
+            "reason": appr.get("reason"),
+            "target_id": target_id,
+            "requested_by": appr.get("requested_by"),
+            "approver": assigned[0]["id"] if assigned else None,
+            "approver_name": assigned[0].get("name") if assigned else None,
+            "created_at": appr["created_at"],
+        }
+        if decided:
+            out["decided_by"] = decided[0]["id"]
+            out["decided_at"] = appr.get("decided_at")
+            out["outcome_note"] = appr.get("outcome_note")
+        return out
+
+    # -- writes --------------------------------------------------------------
+
+    def _replay(self, tx: GraphTx, caller: Caller, request_id: str | None) -> dict[str, Any] | None:
+        if not request_id:
+            return None
+        for label in ("Commitment", "Approval"):
+            for node in tx.find(label, request_id=request_id):
+                if node.get("requested_by", caller.agent_id) != caller.agent_id:
+                    continue
+                if label == "Commitment" and maker_of(tx, node["id"]) != caller.agent_id:
+                    continue
+                result = dict(node.get("result") or {})
+                if result:
+                    result["replayed"] = True
+                    return result
+        return None
+
+    def _open_approval(
+        self,
+        tx: GraphTx,
+        *,
+        target: Node,
+        owner_team: str,
+        action: str,
+        reason: str,
+        requested_by: str,
+        params: dict[str, Any] | None = None,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        head = head_of(tx, owner_team)
+        if head is None:
+            raise Refusal("NOT_FOUND", f"Team {owner_team!r} has no head to ask.")
+        appr = tx.create(
+            "Approval",
+            {
+                "id": new_id("appr"),
+                "status": "pending",
+                "action": action,
+                "params": params or {},
+                "reason": reason,
+                "requested_by": requested_by,
+                "target_version": target.get("version", 1),
+                "request_id": request_id,
+                "created_at": now(),
+                "subject_ids": list(target.get("about_ids", [])),
+            },
+        )
+        tx.link(appr["id"], "TARGETS", target["id"])
+        tx.link(appr["id"], "ASSIGNED_TO", head["id"])
+        write_event(
+            tx,
+            actor=requested_by,
+            action="approval_request",
+            target=target["id"],
+            summary=f"Asked {head.get('name', head['id'])} to agree to {action}: {reason}",
+            subjects=list(target.get("about_ids", [])),
+            details={"approval_id": appr["id"], "action": action},
+        )
+        return {
+            "approval_id": appr["id"],
+            "status": "pending",
+            "approver": head["id"],
+            "approver_name": head.get("name"),
+        }
+
+    def record(
+        self,
+        caller: Caller,
+        *,
+        kind: str,
+        what: str,
+        about: list[str] | None = None,
+        request_id: str | None = None,
+        value: int | None = None,
+        terms: dict[str, Any] | None = None,
+        reason: str | None = None,
+        ends_when: str | None = None,
+        applies_when: str | None = None,
+        happens_when: str | None = None,
+        on: str | None = None,
+    ) -> dict[str, Any]:
+        require_writer(caller)  # rule 2
+        if kind not in KINDS:
+            raise Refusal("VALIDATION_ERROR", f"kind must be one of {', '.join(KINDS)}.", details={"field": "kind"})
+        if not (what or "").strip():
+            raise Refusal("VALIDATION_ERROR", "what is empty: say in plain words what this is.", details={"field": "what"})
+        fields: dict[str, Any] = {
+            "value": value,
+            "terms": terms or None,
+            "reason": (reason or "").strip() or None,
+            "ends_when": ends_when,
+            "applies_when": applies_when,
+            "happens_when": happens_when,
+            "on": on,
+        }
+        args = {"kind": kind, "what": what, "about": about, **{k: v for k, v in fields.items() if v is not None}}
+        with self.store.transaction() as tx:
+            replay = self._replay(tx, caller, request_id)
+            if replay:
+                return replay
+
+            if kind == "note":
+                if not on:
+                    raise Refusal("VALIDATION_ERROR", "A note needs on: the id of the item it is left on.", details={"field": "on"})
+                item = get_or_404(tx, on, "commitment")
+                if item["label"] != "Commitment":
+                    raise Refusal("VALIDATION_ERROR", f"{on} is not a commitment.", details={"field": "on"})
+                about = about or list(item.get("about_ids", []))
+            if not about:
+                raise Refusal(
+                    "VALIDATION_ERROR",
+                    "about is empty: name the customer, order, invoice or ticket this is about.",
+                    details={"field": "about"},
+                )
+            for subject_id in about:
+                get_or_404(tx, subject_id, "customer, order, invoice or ticket")
+            for field in MUST_CARRY[kind]:
+                if field == "reason":
+                    continue  # rule 6 below
+                if not fields.get(field):
+                    raise Refusal(
+                        "VALIDATION_ERROR",
+                        f"A {kind} must carry {field}.",
+                        details={"field": field},
+                    )
+
+            draft = {"kind": kind, "what": what, "about": list(about), **fields}
+            for guard in self.guards:  # rule 4
+                guard(tx, caller, draft)
+
+            if kind == "handling":  # rule 5
+                for subject_id in about:
+                    tx.lock(subject_id)
+                for subject_id in about:
+                    for c in tx.into(subject_id, "ABOUT"):
+                        if c["label"] != "Commitment" or c.get("kind") != "handling":
+                            continue
+                        if c.get("status") not in LIVE_STATUSES_SET:
+                            continue
+                        holder = maker_of(tx, c["id"])
+                        if holder == caller.agent_id:
+                            continue
+                        raise Refusal(
+                            "ALREADY_HANDLED",
+                            f"{holder} has been handling this since {c.get('since', c['created_at'])}: {c['what']}.",
+                            tool="commitment_record",
+                            arguments={
+                                "kind": "note",
+                                "on": c["id"],
+                                "what": f"Note for {holder}: <what you wanted to tell the customer>",
+                            },
+                            details={"handled_by": holder, "since": c.get("since", c["created_at"]), "item_id": c["id"]},
+                        )
+
+            if kind == "decision" and not fields["reason"]:  # rule 6
+                raise Refusal(
+                    "REASON_REQUIRED",
+                    "A decision can't be saved without its reason, or another team may undo it.",
+                    tool="commitment_record",
+                    arguments={**args, "reason": "<why this was decided>"},
+                )
+
+            team = tx.get(caller.team) or {}
+            limit = (team.get("limits") or {}).get(kind)
+            over_limit = limit is not None and value is not None and value >= limit  # rule 8
+            if kind == "handling":
+                fields["since"] = now()
+            node = create_commitment(
+                tx,
+                kind=kind,
+                what=what.strip(),
+                made_by=caller.agent_id,
+                owner=caller.team,
+                about=list(about),
+                status="pending" if over_limit else "in_force",
+                request_id=request_id,
+                fields=fields,
+            )
+            write_event(
+                tx,
+                actor=caller.agent_id,
+                action=f"record_{kind}",
+                target=node["id"],
+                summary=node["what"],
+                subjects=list(about),
+            )
+            result: dict[str, Any] = {"ok": True, "commitment": public(node), "replayed": False}
+            if over_limit:
+                approval = self._open_approval(
+                    tx,
+                    target=node,
+                    owner_team=caller.team,
+                    action="agree",
+                    reason=f"{kind} worth ₹{value:,} is at or above the ₹{limit:,} limit",
+                    requested_by=caller.agent_id,
+                )
+                result["approval"] = approval
+                result["note"] = (
+                    f"Saved as pending until the {approval['approver_name']} agrees. "
+                    "Tell the person it is written down and waiting on that approval."
+                )
+            tx.update(node["id"], {"result": result})
+            return result
+
+    def _load_owned(self, tx: GraphTx, caller: Caller, commitment_id: str) -> tuple[Node, str]:
+        node = get_or_404(tx, commitment_id, "commitment")
+        if node["label"] != "Commitment":
+            raise Refusal("VALIDATION_ERROR", f"{commitment_id} is not a commitment.")
+        owner = owner_of(tx, commitment_id) or ""
+        return node, owner
+
+    def update(
+        self,
+        caller: Caller,
+        *,
+        commitment_id: str,
+        expected_version: int,
+        changes: dict[str, Any],
+        reason: str | None = None,
+    ) -> dict[str, Any]:
+        require_writer(caller)
+        bad = sorted(set(changes) - set(UPDATABLE))
+        if bad or not changes:
+            raise Refusal(
+                "VALIDATION_ERROR",
+                f"changes may hold only {', '.join(UPDATABLE)}" + (f"; not {', '.join(bad)}" if bad else "") + ".",
+                details={"field": "changes"},
+            )
+        with self.store.transaction() as tx:
+            tx.lock(commitment_id) if tx.get(commitment_id) else None
+            node, owner = self._load_owned(tx, caller, commitment_id)
+            if owner != caller.team:  # rule 3
+                raise Refusal(
+                    "OWNER_APPROVAL_REQUIRED",
+                    f"This {node['kind']} belongs to {owner}. Only {owner} can change it, or its head must agree.",
+                    tool="approval_request",
+                    arguments={
+                        "target_id": commitment_id,
+                        "action": "commitment_update",
+                        "reason": reason or "<why it should change>",
+                        "params": {"changes": changes, "expected_version": expected_version},
+                    },
+                    details={"owner": owner, "made_by": maker_of(tx, commitment_id)},
+                )
+            if node.get("status") not in LIVE_STATUSES_SET:
+                raise Refusal("VALIDATION_ERROR", f"This {node['kind']} is {node['status']} and can't be changed.")
+            merged = {**node, **changes}
+            draft = {"kind": node["kind"], "what": merged["what"], "about": node.get("about_ids", []), **{k: merged.get(k) for k in UPDATABLE}}
+            for guard in self.guards:  # rule 4
+                guard(tx, caller, draft)
+            if node["kind"] == "decision" and not (merged.get("reason") or "").strip():  # rule 6
+                raise Refusal(
+                    "REASON_REQUIRED",
+                    "A decision can't lose its reason.",
+                    tool="commitment_update",
+                    arguments={"commitment_id": commitment_id, "expected_version": expected_version,
+                               "changes": {**changes, "reason": "<why this was decided>"}},
+                )
+            if node["version"] != expected_version:  # rule 7
+                about = node.get("about_ids") or []
+                raise Refusal(
+                    "VERSION_CONFLICT",
+                    f"This {node['kind']} is at version {node['version']}, not {expected_version}; someone changed it since you read it.",
+                    tool="memory_check",
+                    arguments={"subject_id": about[0]} if about else {},
+                    details={"current_version": node["version"]},
+                )
+            team = tx.get(caller.team) or {}
+            limit = (team.get("limits") or {}).get(node["kind"])
+            value = merged.get("value")
+            raised = (
+                limit is not None
+                and value is not None
+                and value >= limit
+                and (node.get("value") or 0) < value
+            )
+            props = {k: v for k, v in changes.items()}
+            props["version"] = node["version"] + 1
+            props["updated_at"] = now()
+            if raised:
+                props["status"] = "pending"
+            updated = tx.update(commitment_id, props)
+            write_event(
+                tx,
+                actor=caller.agent_id,
+                action="commitment_update",
+                target=commitment_id,
+                summary=f"Changed {', '.join(sorted(changes))}" + (f": {reason}" if reason else ""),
+                subjects=list(node.get("about_ids", [])),
+                details={"changes": changes, "from_version": node["version"]},
+            )
+            result: dict[str, Any] = {"ok": True, "commitment": public(updated)}
+            if raised:
+                result["approval"] = self._open_approval(
+                    tx, target=updated, owner_team=caller.team, action="agree",
+                    reason=f"value raised to ₹{value:,}, at or above the ₹{limit:,} limit",
+                    requested_by=caller.agent_id,
+                )
+            return result
+
+    def close(
+        self,
+        caller: Caller,
+        *,
+        commitment_id: str,
+        outcome: str,
+        reason: str,
+        expected_version: int | None = None,
+    ) -> dict[str, Any]:
+        require_writer(caller)
+        if outcome not in CLOSE_OUTCOMES:
+            raise Refusal("VALIDATION_ERROR", "outcome must be kept or withdrawn.", details={"field": "outcome"})
+        if not (reason or "").strip():
+            raise Refusal("VALIDATION_ERROR", "Say why it is being closed in reason.", details={"field": "reason"})
+        with self.store.transaction() as tx:
+            tx.lock(commitment_id) if tx.get(commitment_id) else None
+            node, owner = self._load_owned(tx, caller, commitment_id)
+            if owner != caller.team:  # rule 3
+                agreed = tx.out(commitment_id, "AGREED_BY")
+                raise Refusal(
+                    "OWNER_APPROVAL_REQUIRED",
+                    f"This {node['kind']} belongs to {owner}"
+                    + (f" and {agreed[0].get('name', agreed[0]['id'])} agreed to it" if agreed else "")
+                    + (f". Its reason: {node['reason']}" if node.get("reason") else "")
+                    + f". Only {owner} can close it, or its head must agree.",
+                    tool="approval_request",
+                    arguments={
+                        "target_id": commitment_id,
+                        "action": "commitment_close",
+                        "reason": reason,
+                        "params": {"outcome": outcome},
+                    },
+                    details={"owner": owner, "made_by": maker_of(tx, commitment_id),
+                             "reason_on_record": node.get("reason")},
+                )
+            if node.get("status") not in LIVE_STATUSES_SET:
+                raise Refusal("VALIDATION_ERROR", f"This {node['kind']} is already {node['status']}.")
+            if expected_version is not None and node["version"] != expected_version:  # rule 7
+                about = node.get("about_ids") or []
+                raise Refusal(
+                    "VERSION_CONFLICT",
+                    f"This {node['kind']} is at version {node['version']}, not {expected_version}.",
+                    tool="memory_check",
+                    arguments={"subject_id": about[0]} if about else {},
+                    details={"current_version": node["version"]},
+                )
+            updated = tx.update(
+                commitment_id,
+                {"status": CLOSE_OUTCOMES[outcome], "version": node["version"] + 1,
+                 "updated_at": now(), "closed_reason": reason},
+            )
+            write_event(
+                tx, actor=caller.agent_id, action=f"commitment_close_{outcome}", target=commitment_id,
+                summary=f"Closed as {outcome}: {reason}", subjects=list(node.get("about_ids", [])),
+            )
+            return {"ok": True, "commitment": public(updated)}
+
+    def approval_request(
+        self,
+        caller: Caller,
+        *,
+        target_id: str,
+        action: str,
+        reason: str,
+        params: dict[str, Any] | None = None,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        require_writer(caller)
+        if not (reason or "").strip() or reason.strip().startswith("<"):
+            raise Refusal("VALIDATION_ERROR", "Say in reason why this should happen; the head reads it.", details={"field": "reason"})
+        if not (action or "").strip():
+            raise Refusal("VALIDATION_ERROR", "Name the action you want agreed, such as account_hold.", details={"field": "action"})
+        with self.store.transaction() as tx:
+            replay = self._replay(tx, caller, request_id)
+            if replay:
+                return replay
+            target = get_or_404(tx, target_id, "commitment")
+            if target["label"] != "Commitment":
+                raise Refusal("VALIDATION_ERROR", f"{target_id} is not a commitment; ask about the promise or plan itself.")
+            owner = owner_of(tx, target_id) or ""
+            for existing in tx.into(target_id, "TARGETS"):
+                if (
+                    existing["status"] == "pending"
+                    and existing["action"] == action
+                    and existing.get("requested_by") == caller.agent_id
+                ):
+                    out = {"ok": True, **self._public_approval(tx, existing, target_id), "replayed": True}
+                    out["approval_id"] = existing["id"]
+                    return out
+            opened = self._open_approval(
+                tx, target=target, owner_team=owner, action=action, reason=reason.strip(),
+                requested_by=caller.agent_id, params=params, request_id=request_id,
+            )
+            result = {
+                "ok": True,
+                **opened,
+                "target_id": target_id,
+                "replayed": False,
+                "instruction": (
+                    f"Wait for the {opened['approver_name']}. Don't do {action} yourself; "
+                    "if it is approved, the server carries it out. Tell the person it is waiting on that decision."
+                ),
+            }
+            tx.update(opened["approval_id"], {"result": result})
+            return result
+
+
+def live(node: Node) -> bool:
+    return node.get("status") in LIVE_STATUSES_SET
+
+
+__all__ = ["Guard", "MemoryService", "get_or_404", "head_of", "live", "require_writer"]

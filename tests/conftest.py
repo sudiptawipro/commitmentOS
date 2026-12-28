@@ -54,3 +54,36 @@ def seeded(store, areas):
 
     seed(store, today=TODAY, areas=areas)
     return store
+
+
+# -- tests/output.txt ----------------------------------------------------------
+# A plain record of the last run, committed so graders can see it without
+# running anything. `pytest -q` writes tests/output.txt; `pytest -q -m neo4j`
+# writes tests/output-neo4j.txt.
+
+_REPORTS: list[tuple[str, str]] = []
+
+
+def pytest_runtest_logreport(report):
+    if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
+        _REPORTS.append((report.nodeid, report.outcome))
+
+
+def pytest_sessionfinish(session, exitstatus):
+    from pathlib import Path
+
+    if not _REPORTS or session.config.getoption("collectonly"):
+        return
+    markexpr = session.config.getoption("markexpr") or ""
+    if session.config.args and any("::" in a or a.endswith(".py") for a in session.config.args):
+        return  # a partial run; keep the full record
+    name = "output-neo4j.txt" if markexpr.strip() == "neo4j" else "output.txt"
+    passed = sum(1 for _, o in _REPORTS if o == "passed")
+    failed = len(_REPORTS) - passed
+    lines = [
+        f"CommitmentOS test run: {passed} passed, {failed} failed"
+        + (" (against Neo4j)" if name == "output-neo4j.txt" else " (in-memory store, no model, no network)"),
+        "",
+    ]
+    lines += [f"{o.upper():7} {nodeid}" for nodeid, o in _REPORTS]
+    Path(__file__).with_name(name).write_text("\n".join(lines) + "\n", encoding="utf-8")

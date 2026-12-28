@@ -1,0 +1,135 @@
+"""Contract-test harness: the real MCP server over HTTP, in this process.
+
+No model and no network: the pincode lookup is faked, and the HTTP calls go
+straight into the server's ASGI app.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import anyio
+import anyio.from_thread
+import httpx2
+import pytest
+from fastmcp import Client
+from fastmcp.client.transports import StreamableHttpTransport
+
+from commitmentos_accounts.app import build_server
+from commitmentos_accounts.pincode import PincodeClient
+from tests.conftest import TODAY
+
+TOKENS = {
+    "SALES_TOKEN": "t-sales",
+    "SUPPORT_TOKEN": "t-support",
+    "ACCOUNT_TOKEN": "t-account",
+    "BILLING_TOKEN": "t-billing",
+    "COLLECTIONS_TOKEN": "t-collections",
+    "INSTALL_TOKEN": "t-install",
+    "AUDITOR_TOKEN": "t-auditor",
+    "SALES_HEAD_TOKEN": "t-sales-head",
+    "SUPPORT_HEAD_TOKEN": "t-support-head",
+}
+
+
+class FakeIndiaPost:
+    """Answers like api.postalpincode.in for a few pincodes; can be told to time out."""
+
+    def __init__(self) -> None:
+        self.timeout = False
+        self.calls: list[str] = []
+
+    def __call__(self, url: str, timeout: float) -> Any:
+        import httpx
+
+        self.calls.append(url)
+        if self.timeout:
+            raise httpx.ReadTimeout("timed out")
+        pin = url.rsplit("/", 1)[-1]
+        table = {
+            "560034": ("Koramangala VI Bk", "Bangalore", "Karnataka"),
+            "570001": ("Mysore H.O.", "Mysuru", "Karnataka"),
+            "600001": ("Chennai G.P.O.", "Chennai", "Tamil Nadu"),
+        }
+        if pin not in table:
+            return [{"Status": "Error", "PostOffice": None}]
+        name, district, state = table[pin]
+        return [{"Status": "Success", "PostOffice": [{"Name": name, "District": district, "State": state}]}]
+
+
+class Harness:
+    def __init__(self, core, portal) -> None:
+        self.core = core
+        self.portal = portal
+        self.app = core.http_app()
+        self.cookies: dict[str, str] = {}
+
+    def call(self, who: str, tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
+        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+
+        async def run() -> dict[str, Any]:
+            def factory(**kw: Any) -> httpx2.AsyncClient:
+                kw.pop("follow_redirects", None)
+                return httpx2.AsyncClient(
+                    transport=httpx2.ASGITransport(app=self.app), base_url="http://localhost", **kw
+                )
+
+            transport = StreamableHttpTransport(
+                "http://localhost/mcp", headers={"Authorization": f"Bearer {token}"},
+                httpx_client_factory=factory,
+            )
+            async with Client(transport) as client:
+                result = await client.call_tool(tool, args or {}, raise_on_error=False)
+            if result.structured_content is not None:
+                return result.structured_content
+            return json.loads(result.content[0].text)
+
+        return self.portal.call(run)
+
+    def http(self, method: str, path: str, **kwargs: Any) -> Any:
+        """A plain HTTP request to the server, keeping cookies between calls."""
+
+        async def run() -> Any:
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=self.app), base_url="http://localhost", cookies=self.cookies,
+            ) as client:
+                resp = await client.request(method, path, **kwargs)
+                self.cookies.update(resp.cookies)
+                return resp
+
+        return self.portal.call(run)
+
+    def sign_in(self, who: str) -> Any:
+        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+        return self.http("POST", "/approvals/sign-in", json={"token": token})
+
+    def tools(self) -> list[str]:
+        async def run() -> list[str]:
+            def factory(**kw: Any) -> httpx2.AsyncClient:
+                kw.pop("follow_redirects", None)
+                return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=self.app), base_url="http://localhost", **kw)
+
+            transport = StreamableHttpTransport("http://localhost/mcp", httpx_client_factory=factory)
+            async with Client(transport) as client:
+                return sorted(t.name for t in await client.list_tools())
+
+        return self.portal.call(run)
+
+
+@pytest.fixture
+def india_post():
+    return FakeIndiaPost()
+
+
+@pytest.fixture
+def mcp(seeded, areas, india_post):
+    core = build_server(
+        seeded, tokens=TOKENS, areas=areas,
+        pincode=PincodeClient(source="india_post", fault="", fetch=india_post),
+        today=lambda: TODAY,
+    )
+    with anyio.from_thread.start_blocking_portal() as portal:
+        h = Harness(core, portal)
+        with portal.wrap_async_context_manager(h.app.router.lifespan_context(h.app)):
+            yield h
