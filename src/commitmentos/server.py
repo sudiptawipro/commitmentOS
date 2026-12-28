@@ -28,10 +28,11 @@ from pydantic import Field
 
 from commitmentos.approvals import COOKIE, Approvals
 from commitmentos.errors import Refusal, envelope
+from commitmentos.insights import customer_data, insights_data, record_refusal
 from commitmentos.model import KINDS
 from commitmentos.org import Caller, Identities
 from commitmentos.rules import MemoryService, get_or_404
-from commitmentos.screens import build_memory_app, memory_view
+from commitmentos.screens import build_memory_app
 from commitmentos.store.base import GraphStore
 
 log = logging.getLogger("commitmentos")
@@ -135,7 +136,9 @@ class CommitmentServer:
                 try:
                     return self._run_with_retries(fn, args, kwargs)
                 except Refusal as refusal:
-                    return refusal_result(refusal.envelope())
+                    env = refusal.envelope()
+                    record_refusal(self.store, caller, name or fn.__name__, kwargs, env)
+                    return refusal_result(env)
                 except Exception:  # noqa: BLE001
                     log.exception("tool %s failed", name or fn.__name__)
                     return refusal_result(
@@ -278,7 +281,7 @@ class CommitmentServer:
     def memory_app(self, subject_id: str, approver: Any = None) -> tuple[Any, dict[str, Any]]:
         with self.store.transaction() as tx:
             get_or_404(tx, subject_id, "customer, order, invoice or ticket")
-            view = memory_view(tx, subject_id)
+            view = customer_data(tx, subject_id, self.affects)
         return build_memory_app(view, self.screen_path(subject_id), approver), view
 
     def _register_screen_routes(self) -> None:
@@ -309,6 +312,32 @@ class CommitmentServer:
             counts = await run_in_threadpool(count)
             return JSONResponse({"ok": True, "store": core.store.name, **counts})
 
+        @self.mcp.custom_route("/data/customer/{subject_id}", methods=["GET"])
+        async def customer_json(request: Request) -> Response:
+            """One customer's memory told several ways, for the screens and the console. Read only."""
+            from starlette.responses import JSONResponse
+
+            def read() -> dict[str, Any]:
+                with core.store.transaction() as tx:
+                    return customer_data(tx, request.path_params["subject_id"], core.affects)
+
+            try:
+                data = await run_in_threadpool(read)
+            except KeyError:
+                return JSONResponse({"ok": False, "message": "No such customer, order, invoice or ticket."}, status_code=404)
+            return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+        @self.mcp.custom_route("/data/insights", methods=["GET"])
+        async def insights_json(request: Request) -> Response:
+            """Patterns across every agent. Read only."""
+            from starlette.responses import JSONResponse
+
+            def read() -> dict[str, Any]:
+                with core.store.transaction() as tx:
+                    return insights_data(tx)
+
+            return JSONResponse(await run_in_threadpool(read), headers={"Cache-Control": "no-store"})
+
         @self.mcp.custom_route("/admin/reset", methods=["POST"])
         async def admin_reset(request: Request) -> Response:
             """Put the demo back to its start, for the console's one-click scenarios.
@@ -331,6 +360,8 @@ class CommitmentServer:
     # -- running -------------------------------------------------------------
 
     reset_fn: Callable[[], None] | None = None
+    # A pack may say which teams an item matters to, for the screens' "Before you act".
+    affects: Callable[[dict[str, Any]], set[str] | None] | None = None
 
     def on_reset(self, fn: Callable[[], None]) -> None:
         """A pack says how to put its demo back to its start (used by /admin/reset)."""

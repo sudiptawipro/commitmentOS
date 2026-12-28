@@ -18,7 +18,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from commitmentos_agent.model import GeminiModel, Model, models_from_env
@@ -93,6 +93,50 @@ class Console:
         threading.Thread(target=work, daemon=True).start()
         return key
 
+    async def server_json(self, path: str) -> dict[str, Any]:
+        """Read one of the server's read-only views (/data/...)."""
+        import httpx
+
+        try:
+            async with httpx.AsyncClient(timeout=10) as http:
+                resp = await http.get(f"{self.server_base()}{path}")
+            return resp.json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
+
+    def log_dir(self) -> Path:
+        return Path(getattr(self.runner, "log_dir", "logs"))
+
+    def run_logs(self, limit: int = 30) -> list[dict[str, Any]]:
+        """The newest runs from logs/, newest first, each summed up for the insights page."""
+        from commitmentos_agent.timings import summarize
+
+        out = []
+        for path in sorted(self.log_dir().glob("run-*.jsonl"))[-limit:][::-1]:
+            try:
+                events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            except (OSError, json.JSONDecodeError):
+                continue
+            if not events:
+                continue
+            row = summarize(path)
+            first, last = events[0], events[-1]
+            refused = [e["result"]["error"]["error_code"] for e in events if e.get("kind") == "tool_result"
+                       and (e.get("result") or {}).get("ok") is False and (e["result"].get("error") or {}).get("error_code")]
+            out.append({"run": first.get("run"), "pane": first.get("pane"), "at": first.get("t"),
+                        "message": first.get("message"), "reply": last.get("reply") if last.get("kind") == "final" else None,
+                        "finished": row["finished"], "refused": refused, "total_s": row["total_s"],
+                        "tool_calls": row["tool_calls"], "model_calls": row["model_calls"]})
+        return out
+
+    def run_log(self, run_id: str) -> list[dict[str, Any]] | None:
+        if not run_id.replace("-", "").isalnum():
+            return None
+        path = self.log_dir() / f"run-{run_id}.jsonl"
+        if not path.exists():
+            return None
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
     async def whoami(self, token: str) -> dict[str, Any]:
         try:
             async with Client(StreamableHttpTransport(self.server_url, headers={"Authorization": f"Bearer {token}"})) as c:
@@ -126,6 +170,38 @@ class Console:
                 "scenarios": console.config.get("scenarios", []),
             })
 
+        async def static(request: Request) -> Response:
+            name = request.path_params["name"]
+            types = {"js": "text/javascript", "css": "text/css"}
+            ext = name.rsplit(".", 1)[-1]
+            if ext not in types or "/" in name or name.startswith("."):
+                return Response(status_code=404)
+            file = resources.files("commitmentos_agent").joinpath(f"static/{name}")
+            if not file.is_file():
+                return Response(status_code=404)
+            return Response(file.read_text(encoding="utf-8"), media_type=types[ext], headers={"Cache-Control": "no-store"})
+
+        async def insights_page(request: Request) -> HTMLResponse:
+            page = resources.files("commitmentos_agent").joinpath("static/insights.html").read_text(encoding="utf-8")
+            return HTMLResponse(page)
+
+        async def memory(request: Request) -> JSONResponse:
+            subject = request.query_params.get("subject", "cust-nimbus")
+            if not subject.replace("-", "").isalnum():
+                return JSONResponse({"ok": False}, status_code=400)
+            return JSONResponse(await console.server_json(f"/data/customer/{subject}"))
+
+        async def insights(request: Request) -> JSONResponse:
+            data = await console.server_json("/data/insights")
+            data["runs"] = console.run_logs()
+            return JSONResponse(data)
+
+        async def runlog(request: Request) -> JSONResponse:
+            events = console.run_log(request.path_params["run_id"])
+            if events is None:
+                return JSONResponse({"ok": False, "message": "No such run."}, status_code=404)
+            return JSONResponse({"ok": True, "events": events})
+
         async def reset(request: Request) -> JSONResponse:
             out = await console.reset()
             return JSONResponse(out, status_code=200 if out.get("ok") else 400)
@@ -156,5 +232,10 @@ class Console:
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
             Route("/api/reset", reset, methods=["POST"]),
+            Route("/insights", insights_page),
+            Route("/static/{name}", static),
+            Route("/api/memory", memory),
+            Route("/api/insights", insights),
+            Route("/api/runlog/{run_id}", runlog),
             Route("/api/runs/{key}", poll),
         ])

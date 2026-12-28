@@ -4,201 +4,206 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ovenly agent console</title>
-<style>
-  :root {
-    --bg: #faf9f5;
-    --panel: #ffffff;
-    --ink: #1f1e1d;
-    --muted: #6b6a65;
-    --line: #e8e6dc;
-    --soft: #f0eee6;
-    --clay: #d97757;
-    --clay-dark: #b85c3f;
-    --ok: #4d7c5a;
-    --warn: #a8641c;
-    --bad: #b5453a;
-    --serif: "Tiempos Headline", "Iowan Old Style", Georgia, "Times New Roman", serif;
-    --sans: "Styrene A", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); }
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-           padding: 1.1rem 1.5rem .9rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  h1 { font: 500 1.55rem/1.2 var(--serif); margin: 0; letter-spacing: -.01em; }
-  header p { margin: .2rem 0 0; color: var(--muted); }
-  header nav { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
-  a.btn, button { font: 500 13px var(--sans); border-radius: 8px; border: 1px solid var(--line);
-                  background: var(--panel); color: var(--ink); padding: .45rem .8rem; cursor: pointer;
-                  text-decoration: none; }
-  a.btn:hover, button:hover { border-color: #cfccbf; }
-  button.primary { background: var(--clay); border-color: var(--clay); color: #fff; }
-  button.primary:hover { background: var(--clay-dark); }
-  button:disabled { opacity: .55; cursor: default; }
-  .model { color: var(--muted); font-size: 12px; }
-  .model.off { color: var(--bad); }
-  .scenarios { padding: .8rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--soft); }
-  .scenarios h2 { font: 500 1.05rem var(--serif); margin: 0 0 .5rem; }
-  .scenarios .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-  .scenarios .story { margin: .55rem 0 0; color: var(--muted); }
-  .scenarios ul { list-style: none; margin: .4rem 0 0; padding: 0; }
-  .scenarios li { margin: .15rem 0; }
-  .pill { display: inline-block; font: 600 10px var(--sans); letter-spacing: .05em; text-transform: uppercase;
-          border-radius: 999px; padding: .1rem .5rem; margin-right: .4rem; border: 1px solid var(--line); }
-  .pill.met { color: var(--ok); border-color: #b9d1bf; background: #eef5ef; }
-  .pill.unmet { color: var(--bad); border-color: #e3bdb8; background: #fbefed; }
-  .pill.wait { color: var(--muted); }
-  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1rem; padding: 1rem 1.5rem 2rem; }
-  .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex;
-          flex-direction: column; min-height: 420px; overflow: hidden; }
-  .pane-head { padding: .8rem .9rem .6rem; border-bottom: 1px solid var(--line); }
-  .pane-head h2 { font: 500 1.08rem/1.25 var(--serif); margin: 0; }
-  .who { color: var(--muted); font-size: 12px; margin-top: .15rem; }
-  .who b { color: var(--ink); font-weight: 500; }
-  .events { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .55rem; }
-  .events button { font-size: 12px; padding: .3rem .6rem; background: var(--soft); border-color: var(--soft); }
-  .log { flex: 1; overflow-y: auto; padding: .6rem .9rem; display: flex; flex-direction: column; gap: .4rem;
-         max-height: 460px; }
-  .empty { color: var(--muted); font-size: 12.5px; margin: auto 0; text-align: center; }
-  .msg { padding: .5rem .65rem; border-radius: 10px; white-space: pre-wrap; }
-  .msg.you { background: var(--soft); align-self: flex-end; max-width: 92%; }
-  .msg.agent { border: 1px solid var(--line); background: #fffdf9; }
-  .step { font: 12px/1.4 var(--mono); color: var(--muted); padding-left: .5rem; border-left: 2px solid var(--line);
-          word-break: break-word; }
-  .step .tool { color: var(--ink); font-weight: 600; }
-  .step.ok { border-left-color: var(--ok); }
-  .step.refused { border-left-color: var(--bad); color: var(--ink); }
-  .step.refused .code { color: var(--bad); font-weight: 600; }
-  .step.next { border-left-color: var(--clay); color: var(--clay-dark); }
-  .step.retry { border-left-color: var(--warn); color: var(--warn); }
-  .label { font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: .35rem; }
-  form { display: flex; gap: .5rem; padding: .6rem .9rem .8rem; border-top: 1px solid var(--line); align-items: flex-end; }
-  textarea { flex: 1; resize: vertical; min-height: 2.4rem; max-height: 10rem; font: 13.5px/1.4 var(--sans);
-             border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; background: var(--bg); color: var(--ink); }
-  textarea:focus { outline: 2px solid #ecc9b9; border-color: var(--clay); }
-  .busy { color: var(--clay-dark); font-size: 12px; }
-  .ms { color: var(--muted); font: 11px var(--mono, ui-monospace, monospace); margin-left: .35rem; }
-  .step.think { border-left-color: var(--line); color: var(--muted); }
-  .step.total { border-left-color: var(--line); color: var(--muted); }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
-<header>
-  <div>
+<header class="top">
+  <div class="brand">
     <h1>Ovenly agent console</h1>
-    <p>Seven department agents, one shared memory. Each pane uses its own agent's token.</p>
+    <span class="muted">Seven department agents, one shared memory</span>
   </div>
   <nav>
-    <span id="model" class="model"></span>
+    <span id="model" class="chip"></span>
     <a class="btn" id="screens" target="_blank" rel="noopener">Shared memory</a>
-    <a class="btn" id="approvals" target="_blank" rel="noopener">Approvals sign-in</a>
+    <a class="btn" href="/insights" target="_blank" rel="noopener">Insights</a>
+    <a class="btn primary" id="approvals" target="_blank" rel="noopener">Approvals</a>
   </nav>
 </header>
-<section class="scenarios" id="scenarios" hidden>
-  <h2>Run a story</h2>
-  <div class="row" id="scenario-buttons"><button type="button" id="reset-demo">Reset demo data</button></div>
-  <p class="story" id="scenario-story"></p>
-  <ul id="scenario-result"></ul>
-</section>
-<main id="panes"></main>
-<script>
-const $ = (sel, el = document) => el.querySelector(sel);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const secs = ms => ms == null ? "" : (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
-const took = ms => ms == null ? "" : `<span class="ms">${secs(ms)}</span>`;
-const brief = v => { const s = JSON.stringify(v ?? {}); return s.length > 220 ? s.slice(0, 217) + "..." : s; };
 
-function stepHtml(e) {
-  if (e.kind === "tool_call") return `<div class="step"><span class="label">call</span><span class="tool">${esc(e.tool)}</span> ${esc(brief(e.arguments))}</div>`;
-  if (e.kind === "tool_rejected") return `<div class="step refused"><span class="label">not sent</span><span class="code">${esc(e.result.error.error_code)}</span> ${esc(e.result.error.message)}</div>`;
-  if (e.kind === "tool_result") {
-    const r = e.result || {};
-    if (r.ok === false) {
-      const err = r.error || {};
-      const nxt = err.next_action || {};
-      let h = `<div class="step refused"><span class="label">refused</span><span class="code">${esc(err.error_code)}</span> ${esc(err.message)}</div>`;
-      if (nxt.instruction) h += `<div class="step next"><span class="label">next</span>${esc(nxt.instruction)}${nxt.tool ? " (" + esc(nxt.tool) + ")" : ""}</div>`;
-      return h;
-    }
-    let extra = "";
-    if (r.screen_url) extra = ` <a href="${esc(r.screen_url)}" target="_blank" rel="noopener">open screens</a>`;
-    if (r.approval) extra = ` waiting on ${esc(r.approval.approver_name)}`;
-    if (r.approval_id && r.status === "pending") extra = ` waiting on ${esc(r.approver_name)}`;
-    if (r.replayed) extra += " (replayed)";
-    return `<div class="step ok"><span class="label">ok</span>${esc(e.tool)}${extra}${took(e.ms)}</div>`;
-  }
-  if (e.kind === "parallel_reads") return `<div class="step think"><span class="label">together</span>${e.tools.length} lookups ran at once${took(e.ms)}</div>`;
-  if (e.kind === "model_slow") return `<div class="step retry"><span class="label">model slow</span>no answer in ${e.timeout_seconds}s, retrying in ${e.after_seconds}s</div>`;
-  if (e.kind === "final" && e.timing) {
-    const t = e.timing;
-    return `<div class="step total"><span class="label">time</span>${secs(t.total_ms)} in all: model ${secs(t.model_ms)} over ${t.model_calls} ${t.model_calls === 1 ? "call" : "calls"}, tools ${secs(t.tool_ms)}</div>`;
-  }
-  if (e.kind === "retry") return `<div class="step retry"><span class="label">retry</span>${esc(e.tool)} in ${e.after_seconds}s, same request_id</div>`;
-  if (e.kind === "model_busy") return `<div class="step retry"><span class="label">model busy</span>retrying in ${e.after_seconds}s</div>`;
-  if (e.kind === "model_fallback") return `<div class="step retry"><span class="label">switched model</span>now using ${esc(e.model)}</div>`;
-  if (e.kind === "next_action_reminder") return `<div class="step next"><span class="label">reminder</span>Follow next_action before replying</div>`;
-  if (e.kind === "cap_reached") return `<div class="step retry"><span class="label">stopped</span>run limit reached</div>`;
-  return "";
+<section class="stories" id="stories" hidden>
+  <div class="row-between">
+    <h2>Run a story</h2>
+    <button type="button" id="reset-demo">Reset demo data</button>
+  </div>
+  <div class="story-grid" id="story-grid"></div>
+  <ul class="checks" id="checks"></ul>
+</section>
+
+<main class="layout">
+  <aside class="roster">
+    <h3 class="label">Agents</h3>
+    <div id="roster"></div>
+  </aside>
+
+  <section class="focus" id="focus"></section>
+
+  <aside class="rail">
+    <div class="card" id="waiting">
+      <h3 class="h3">Waiting on a head</h3>
+      <div id="waiting-list" class="muted">Nothing yet.</div>
+    </div>
+    <div class="card">
+      <h3 class="h3" id="now-title">Nimbus Kitchens, now</h3>
+      <div class="counts" id="counts"></div>
+      <h4 class="label">Latest</h4>
+      <ul class="latest" id="latest"></ul>
+    </div>
+  </aside>
+</main>
+
+<script src="/static/steps.js"></script>
+<script>
+{
+const $ = (s, el = document) => el.querySelector(s);
+const {steps, stepsHtml, totals, esc, secs} = window.CosSteps;
+const KIND_BG = {promise: "k-promise", handling: "k-handling", decision: "k-decision", learned: "k-learned", plan: "k-plan", note: "k-note"};
+const KIND_WORD = {promise: "Promises", handling: "Being handled", decision: "Decisions", learned: "Learned", plan: "Plans", note: "Notes"};
+const panes = {};
+const order = [];
+const storyStates = {};
+let focused = null;
+let busy = false;
+let cfg = null;
+
+function statusOf(p) {
+  if (p.running) return ["Working", "s-working"];
+  const last = p.runs[p.runs.length - 1];
+  if (!last) return ["Idle", "s-idle"];
+  if (last.error) return ["Didn't finish", "s-stopped"];
+  const rows = steps(last.events);
+  if (rows.some(r => r.tone === "wait")) return ["Waiting on a head", "s-waiting"];
+  if (rows.some(r => r.tone === "refused")) return ["Stopped, then done", "s-done"];
+  return ["Done", "s-done"];
+}
+
+function lastLine(p) {
+  const last = p.runs[p.runs.length - 1];
+  if (!last) return p.who.ok === false ? ((p.who.error || {}).message || "Not connected") : "No runs yet";
+  if (p.running) { const rows = steps(last.events); return rows.length ? rows[rows.length - 1].title : "Starting"; }
+  if (last.error) return last.error;
+  const first = (last.reply || "").split(/(?<=[.!?])\s/)[0];
+  return first.length > 110 ? first.slice(0, 107) + "..." : first;
+}
+
+function renderRoster() {
+  $("#roster").innerHTML = order.map(id => {
+    const p = panes[id];
+    const [word, cls] = statusOf(p);
+    const team = p.who && p.who.team ? (window.CosSteps.TEAM[p.who.team] || p.who.team) : "";
+    return `<button type="button" class="agent${id === focused ? " on" : ""}" data-id="${esc(id)}">
+      <span class="row-between"><span class="agent-name">${esc(p.spec.title)}</span><span class="pill ${cls}">${esc(word)}</span></span>
+      <span class="muted small">${esc(team)}${team ? " · " : ""}${esc(p.spec.started_by || "")}</span>
+      <span class="small">${esc(lastLine(p))}</span>
+    </button>`;
+  }).join("");
+  for (const b of document.querySelectorAll(".agent")) b.onclick = () => focus(b.dataset.id);
+  setBusy(busy);
 }
 
 function linkify(text) {
   return esc(text).replace(/(https?:\/\/[^\s)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 }
 
-async function send(pane, message) {
-  const log = $(".log", pane.el);
-  $(".empty", log)?.remove();
-  log.insertAdjacentHTML("beforeend", `<div class="msg you">${esc(message)}</div>`);
-  const busy = document.createElement("div");
-  busy.className = "busy"; busy.textContent = "Working...";
-  log.appendChild(busy);
-  pane.el.querySelectorAll("button").forEach(b => b.disabled = true);
-  const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
-                                       body: JSON.stringify({pane: pane.id, message})});
+function runHtml(run) {
+  const rows = steps(run.events);
+  const t = totals(run.events);
+  const runId = (run.events.find(e => e.run) || {}).run;
+  let h = `<div class="you">${esc(run.message)}</div><ol class="steps">${stepsHtml(rows)}</ol>`;
+  if (run.error) h += `<div class="reply bad">${esc(run.error)}</div>`;
+  else if (run.reply != null) h += `<div class="reply">${linkify(run.reply)}</div>`;
+  if (t) {
+    const why = runId && run.done ? ` · <a href="/insights#run-${esc(runId)}" target="_blank" rel="noopener">why it acted this way</a>` : "";
+    h += `<p class="muted small">${secs(t.total_ms)} in all: model ${secs(t.model_ms)} over ${t.model_calls} ${t.model_calls === 1 ? "call" : "calls"}, tools ${secs(t.tool_ms)}${why}</p>`;
+  }
+  return `<div class="run">${h}</div>`;
+}
+
+function renderFocus() {
+  const p = panes[focused];
+  if (!p) return;
+  const who = p.who || {};
+  const team = who.team ? (window.CosSteps.TEAM[who.team] || who.team) : "";
+  const right = who.ok ? (who.may_write ? (who.rights && who.rights.length ? "may change the install-area list" : "") : "read only") : "";
+  const started = (p.spec.started_by || "").replace(/^./, c => c.toLowerCase());
+  const events = (p.spec.events || []).map((ev, i) => `<button type="button" class="event" data-i="${i}" title="${esc(ev.message)}">${esc(ev.label)}</button>`).join("");
+  const runs = p.runs.length ? p.runs.map(runHtml).join("")
+    : `<p class="empty">Type as the ${esc((p.spec.person || "person").toLowerCase())}, or start it from an event above.</p>`;
+  $("#focus").innerHTML = `
+    <div class="focus-head">
+      <div><h2>${esc(p.spec.title)}</h2><span class="muted">${esc(team)}${team ? " · " : ""}started when ${esc(started)}${right ? " · " + esc(right) : ""}</span></div>
+      <div class="events">${events}</div>
+    </div>
+    <div class="log" id="log">${runs}</div>
+    <form id="ask"><label class="sr" for="msg">Message to the ${esc(p.spec.title)}</label><textarea id="msg" rows="2" placeholder="${esc(p.spec.placeholder || "")}">${esc(p.draft ?? p.spec.prompt ?? "")}</textarea><button class="primary" type="submit">Send</button></form>`;
+  for (const b of document.querySelectorAll(".event")) b.onclick = () => send(focused, p.spec.events[+b.dataset.i].message);
+  $("#ask").onsubmit = ev => { ev.preventDefault(); const v = $("#msg").value.trim(); if (v) { p.draft = ""; send(focused, v); } };
+  $("#msg").oninput = ev => { p.draft = ev.target.value; };
+  setBusy(busy);
+  const log = $("#log"); log.scrollTop = log.scrollHeight;
+}
+
+function renderFocusRuns() {
+  const p = panes[focused]; const log = $("#log");
+  if (!p || !log) return;
+  log.innerHTML = p.runs.map(runHtml).join("");
+  log.scrollTop = log.scrollHeight;
+}
+
+function focus(id) { focused = id; renderRoster(); renderFocus(); }
+
+function setBusy(on) {
+  busy = on;
+  document.querySelectorAll("button").forEach(b => { b.disabled = on; });
+}
+
+async function send(paneId, message) {
+  const p = panes[paneId];
+  const run = {message, events: [], reply: null, error: null, done: false};
+  p.runs.push(run); p.running = true;
+  busy = true; focus(paneId);
+  const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pane: paneId, message})});
   const started = await res.json();
-  if (!started.ok) { busy.textContent = started.message || "Couldn't start."; pane.el.querySelectorAll("button").forEach(b => b.disabled = false); return {events: [], error: started.message}; }
-  const all = [];
+  if (!started.ok) { run.error = started.message || "Couldn't start."; run.done = true; p.running = false; busy = false; focus(paneId); return run; }
   let after = 0;
-  let thinking = null;  // the live line while the model works on its next step
   while (true) {
     await new Promise(r => setTimeout(r, 400));
     const st = await (await fetch(`/api/runs/${started.run}?after=${after}`)).json();
-    all.push(...st.events);
-    for (const e of st.events) {
-      if (e.kind === "model_call_start") {
-        thinking = document.createElement("div");
-        thinking.className = "step think"; thinking.dataset.start = Date.now(); thinking.dataset.model = e.model || "model";
-        busy.before(thinking);
-        continue;
-      }
-      if (e.kind === "model_choice" && thinking) {
-        const u = e.usage || {};
-        const tok = u.tokens_in ? ` · ${u.tokens_in} in, ${u.tokens_out || 0} out${u.tokens_thinking ? ", " + u.tokens_thinking + " thinking" : ""}` : "";
-        thinking.innerHTML = `<span class="label">model</span>${esc(e.model || thinking.dataset.model)} answered${took(e.ms)}<span class="ms">${esc(tok)}</span>`;
-        thinking = null;
-        continue;
-      }
-      const h = stepHtml(e); if (h) busy.insertAdjacentHTML("beforebegin", h);
-    }
-    if (thinking) thinking.innerHTML = `<span class="label">model</span>${esc(thinking.dataset.model)} is working<span class="ms">${((Date.now() - thinking.dataset.start) / 1000).toFixed(0)} s</span>`;
-    after += st.events.length;
-    log.scrollTop = log.scrollHeight;
-    if (st.done) {
-      busy.remove();
-      if (thinking) thinking.innerHTML = `<span class="label">model</span>${esc(thinking.dataset.model)} gave no answer`;
-      if (st.error) log.insertAdjacentHTML("beforeend", `<div class="msg agent" style="color:var(--bad)">${esc(st.error)}</div>`);
-      else log.insertAdjacentHTML("beforeend", `<div class="msg agent">${linkify(st.reply || "(no reply)")}</div>`);
-      log.scrollTop = log.scrollHeight;
-      pane.el.querySelectorAll("button").forEach(b => b.disabled = false);
-      return {events: all, reply: st.reply, error: st.error};
-    }
+    run.events.push(...st.events); after += st.events.length;
+    if (st.done) { run.reply = st.reply; run.error = st.error; run.done = true; p.running = false; }
+    if (focused === paneId) renderFocusRuns();
+    renderRoster();
+    if (st.done) break;
   }
+  busy = false; renderRoster(); renderFocus(); refreshMemory();
+  return run;
 }
 
-const panes = {};
+async function refreshMemory() {
+  try {
+    const d = await (await fetch("/api/memory?subject=cust-nimbus")).json();
+    if (!d.ok) return;
+    $("#now-title").textContent = `${d.subject.name || "Nimbus Kitchens"}, now`;
+    $("#counts").innerHTML = ["promise", "handling", "decision", "learned", "plan"].map(k =>
+      `<div class="count ${KIND_BG[k]}"><b>${d.counts[k] || 0}</b><span>${KIND_WORD[k]}</span></div>`).join("");
+    $("#latest").innerHTML = (d.timeline || []).slice(-4).reverse().map(t => {
+      const what = t.what.length > 120 ? t.what.slice(0, 117) + "..." : t.what;
+      return `<li class="${t.kind === "refusal" ? "bad" : ""}">${esc(t.who)} ${esc(what)}</li>`;
+    }).join("") || "<li>Nothing yet.</li>";
+    const waiting = (d.approvals || []).filter(a => a.status === "pending");
+    $("#approvals").textContent = waiting.length ? `Approvals · ${waiting.length} waiting` : "Approvals";
+    $("#waiting-list").innerHTML = waiting.length ? waiting.map(a => {
+      const value = a.target && a.target.value ? ` · ₹${a.target.value.toLocaleString("en-IN")}` : "";
+      const asked = (d.names || {})[a.requested_by] || a.requested_by;
+      const wait = a.waiting_minutes == null ? "" : ` · waiting ${a.waiting_minutes < 1 ? "under a minute" : a.waiting_minutes + " min"}`;
+      return `<div class="wait"><b>${esc(a.target.what)}</b><span class="small">${esc(asked)} asked the ${esc(a.approver_name)}${esc(value)}${esc(wait)}</span>
+        <a class="btn primary" href="${esc(cfg.approvals_url)}" target="_blank" rel="noopener">Open as ${esc(a.approver_name)}</a></div>`;
+    }).join("") : `<span class="muted">Nothing is waiting.</span>`;
+  } catch (e) { /* the server may be restarting */ }
+}
 
 function check(expect, runs) {
-  // runs: {paneId: [events from every step on that pane]}
   const ev = runs[expect.pane] || [];
   const results = ev.filter(e => e.kind === "tool_result");
   const calls = ev.filter(e => e.kind === "tool_call");
@@ -213,105 +218,75 @@ function check(expect, runs) {
   return false;
 }
 
-function setBusy(on) {
-  document.querySelectorAll("button").forEach(b => b.disabled = on);
-}
-
-async function resetDemo() {
-  const out = await (await fetch("/api/reset", {method: "POST"})).json();
-  return out;
-}
-
-function clearPanes() {
-  for (const p of Object.values(panes)) {
-    $(".log", p.el).innerHTML = `<div class="empty">Back to the start.</div>`;
-  }
+function renderStories(activeId) {
+  $("#story-grid").innerHTML = (cfg.scenarios || []).map((sc, i) => {
+    const st = storyStates[sc.id];
+    const who = [...new Set(sc.steps.map(s => (panes[s.pane] ? panes[s.pane].spec.title : s.pane)))].join(", then ");
+    return `<button type="button" class="story${sc.id === activeId ? " on" : ""}" data-id="${esc(sc.id)}" title="${esc(sc.story)}">
+      <span class="muted small">Story ${i + 1}</span><span class="story-title">${esc(sc.title.replace(/^\d+\.\s*/, ""))}</span>
+      <span class="small ${st && st.cls ? st.cls : "muted"}">${esc(st ? st.text : who)}</span></button>`;
+  }).join("");
+  for (const b of document.querySelectorAll(".story")) b.onclick = () => runScenario(cfg.scenarios.find(s => s.id === b.dataset.id));
+  setBusy(busy);
 }
 
 async function runScenario(sc) {
-  const story = $("#scenario-story"), list = $("#scenario-result");
-  story.textContent = sc.story;
-  list.innerHTML = `<li><span class="pill wait">reset</span>Putting the demo back to its start...</li>`;
-  setBusy(true);
-  const r = await resetDemo();
-  if (!r.ok) { list.innerHTML = `<li><span class="pill unmet">stopped</span>${esc(r.message)}</li>`; setBusy(false); return; }
-  clearPanes();
-  list.innerHTML = sc.expect.map(x => `<li><span class="pill wait">waiting</span>${esc(x.says)}</li>`).join("");
+  const checks = $("#checks");
+  storyStates[sc.id] = {text: "Putting the demo back to its start", cls: "muted"};
+  busy = true; renderStories(sc.id);
+  checks.innerHTML = `<li class="muted">${esc(sc.story)}</li>`;
+  const r = await (await fetch("/api/reset", {method: "POST"})).json();
+  if (!r.ok) { storyStates[sc.id] = {text: r.message, cls: "bad"}; busy = false; renderStories(sc.id); return; }
+  for (const p of Object.values(panes)) { p.runs = []; p.running = false; }
+  refreshMemory();
+  checks.innerHTML = `<li class="muted">${esc(sc.story)}</li>` + sc.expect.map(x => `<li><span class="pill s-idle">Waiting</span>${esc(x.says)}</li>`).join("");
   const runs = {};
+  let n = 0;
   for (const step of sc.steps) {
-    const pane = panes[step.pane];
-    if (!pane) continue;
-    pane.el.scrollIntoView({behavior: "smooth", block: "nearest"});
-    const out = await send(pane, step.message);
-    setBusy(true);
+    n += 1;
+    storyStates[sc.id] = {text: `Step ${n} of ${sc.steps.length}: ${panes[step.pane] ? panes[step.pane].spec.title : step.pane}`, cls: "muted"};
+    renderStories(sc.id);
+    const out = await send(step.pane, step.message);
+    busy = true;
     (runs[step.pane] = runs[step.pane] || []).push(...(out.events || []));
     if (out.error) break;
   }
-  list.innerHTML = sc.expect.map(x => {
-    const ok = check(x, runs);
-    return `<li><span class="pill ${ok ? "met" : "unmet"}">${ok ? "met" : "not met"}</span>${esc(x.says)}</li>`;
-  }).join("");
-  setBusy(false);
+  const results = sc.expect.map(x => ({x, ok: check(x, runs)}));
+  const met = results.filter(x => x.ok).length;
+  storyStates[sc.id] = {text: `${met} of ${results.length} met`, cls: met === results.length ? "good" : "bad"};
+  busy = false; renderStories(sc.id); renderRoster(); renderFocus();
+  checks.innerHTML = `<li class="muted">${esc(sc.story)}</li>` + results.map(({x, ok}) =>
+    `<li><span class="pill ${ok ? "s-done" : "s-stopped"}">${ok ? "Met" : "Not met"}</span>${esc(x.says)}</li>`).join("");
 }
 
 async function boot() {
-  const cfg = await (await fetch("/api/config")).json();
+  cfg = await (await fetch("/api/config")).json();
   $("#screens").href = cfg.screens_url;
   $("#approvals").href = cfg.approvals_url;
   const m = $("#model");
-  m.textContent = cfg.model_ready
-    ? `Model: ${cfg.model} · Backup: ${cfg.backup_model || "none"}`
+  m.textContent = cfg.model_ready ? `${cfg.model} · backup ${cfg.backup_model || "none"}`
     : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");
-  if (!cfg.model_ready) m.classList.add("off");
-  const root = $("#panes");
-  for (const p of cfg.panes) {
-    const who = p.whoami || {};
-    const el = document.createElement("section");
-    el.className = "pane";
-    const by = who.started_by || p.started_by || "";
-    const startedBy = who.ok ? (by ? `Started by: <b>${esc(by)}</b>` : "") : `<span style="color:var(--bad)">${esc((who.error || {}).message || "not connected")}</span>`;
-    const right = who.ok ? (who.may_write ? (who.rights && who.rights.length ? "May change the install-area list" : "") : "Read-only") : "";
-    const rights = right ? (startedBy ? " · " : "") + right : "";
-    el.innerHTML = `
-      <div class="pane-head">
-        <h2>${esc(p.title)}</h2>
-        <div class="who">${startedBy}${esc(rights)}</div>
-        <div class="events"></div>
-      </div>
-      <div class="log"><div class="empty">Type as the ${esc(p.person.toLowerCase())}, or start it from an event.</div></div>
-      <form><textarea rows="2" placeholder="${esc(p.placeholder)}">${esc(p.prompt || "")}</textarea><button class="primary" type="submit">Send</button></form>`;
-    const pane = {id: p.id, el};
-    panes[p.id] = pane;
-    for (const ev of p.events || []) {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = ev.label; b.title = ev.message;
-      b.onclick = () => send(pane, ev.message);
-      $(".events", el).appendChild(b);
-    }
-    $("form", el).onsubmit = ev => { ev.preventDefault(); const t = $("textarea", el); const v = t.value.trim(); if (v) { t.value = ""; send(pane, v); } };
-    root.appendChild(el);
-  }
-  const scs = cfg.scenarios || [];
-  if (scs.length) {
-    $("#scenarios").hidden = false;
-    const row = $("#scenario-buttons");
-    for (const sc of scs) {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = sc.title; b.title = sc.story;
-      b.onclick = () => runScenario(sc);
-      row.insertBefore(b, $("#reset-demo"));
-    }
+  if (!cfg.model_ready) m.classList.add("bad");
+  for (const spec of cfg.panes) { panes[spec.id] = {spec, who: spec.whoami || {}, runs: [], running: false}; order.push(spec.id); }
+  focused = order[0];
+  renderRoster(); renderFocus();
+  if ((cfg.scenarios || []).length) {
+    $("#stories").hidden = false;
+    renderStories(null);
     $("#reset-demo").onclick = async () => {
       setBusy(true);
-      const r = await resetDemo();
-      $("#scenario-story").textContent = "";
-      $("#scenario-result").innerHTML = `<li><span class="pill ${r.ok ? "met" : "unmet"}">${r.ok ? "done" : "stopped"}</span>${esc(r.message)}</li>`;
-      if (r.ok) clearPanes();
-      setBusy(false);
+      const r = await (await fetch("/api/reset", {method: "POST"})).json();
+      $("#checks").innerHTML = `<li><span class="pill ${r.ok ? "s-done" : "s-stopped"}">${r.ok ? "Done" : "Stopped"}</span>${esc(r.message)}</li>`;
+      if (r.ok) { for (const p of Object.values(panes)) p.runs = []; }
+      setBusy(false); renderRoster(); renderFocus(); refreshMemory();
     };
   }
+  refreshMemory();
+  setInterval(() => { if (!busy) refreshMemory(); }, 5000);
+  setInterval(() => { const p = panes[focused]; if (p && p.running) renderFocusRuns(); }, 1000);
 }
 boot();
+}
 </script>
 </body>
 </html>

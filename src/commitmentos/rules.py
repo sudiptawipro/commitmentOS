@@ -374,7 +374,8 @@ class MemoryService:
                             continue
                         raise Refusal(
                             "ALREADY_HANDLED",
-                            f"{holder} has been handling this since {c.get('since', c['created_at'])}: {c['what']}.",
+                            f"The {(tx.get(holder) or {}).get('name', holder)} has been handling this since "
+                            f"{c.get('since', c['created_at'])}: {c['what']}.",
                             tool="commitment_record",
                             arguments={
                                 "kind": "note",

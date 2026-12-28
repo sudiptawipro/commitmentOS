@@ -33,6 +33,11 @@ from commitmentos_accounts.pincode import PincodeClient
 INSTALL_RIGHT = "install_areas"
 
 
+def _agent_name(tx: GraphTx, agent_id: str | None) -> str:
+    node = tx.get(agent_id) if agent_id else None
+    return node.get("name", agent_id) if node else (agent_id or "another agent")
+
+
 # What a waived charge is worth when no invoice line names it yet.
 STANDARD_CHARGES = {"installation": 15000}
 
@@ -51,6 +56,22 @@ class AccountsPack:
         self.today = today
 
     # -- guard on commitment_record ------------------------------------------
+
+    def affects(self, item: dict[str, Any]) -> set[str] | None:
+        """Which teams an item matters to, for "Before you act" on the screens."""
+        kind, terms = item.get("kind"), item.get("terms") or {}
+        about = " ".join(item.get("about") or [])
+        if kind == "promise" and terms.get("waives"):
+            return {"finance", "installation", "collections"}
+        if kind == "plan" and "inv-" in about:
+            return {"collections", "finance"}
+        if kind == "handling":
+            return {"account", "sales", "support", "collections"}
+        if kind == "learned":
+            return {"sales", "support", "account", "collections", "installation"}
+        if kind == "decision" and terms.get("credit"):
+            return {"finance", "collections", "account"}
+        return None
 
     def waived_value(self, tx: GraphTx, draft: dict[str, Any]) -> int | None:
         """A promise that waives a charge is worth that charge, read from the invoices it touches.
@@ -189,7 +210,7 @@ class AccountsPack:
             agreed = f", agreed by {item['agreed_by']}" if item.get("agreed_by") else f" ({item['status']})"
             raise Refusal(
                 "PROMISE_IN_FORCE",
-                f"{item['made_by']} promised: {item['what']}{agreed}. "
+                f"The {_agent_name(tx, item['made_by'])} promised: {item['what']}{agreed}. "
                 f"Billing ₹{sum(int(b['amount']) for b in broken):,} for {waived} would break it.",
                 instruction=f"Don't bill {waived}. Send the invoice again without that line.",
                 tool="invoice_send",
@@ -296,6 +317,7 @@ class AccountsPack:
             reset(store, today=pack.today(), areas=pack.areas)
 
         core.on_reset(reset_demo)
+        core.affects = self.affects
 
         @core.tool("customer_read", read_only=True)
         def customer_read(

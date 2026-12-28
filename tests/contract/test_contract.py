@@ -83,7 +83,7 @@ def test_second_handler(mcp):
     )
     assert err["details"]["handled_by"] == "support-agent"
     assert err["details"]["since"]
-    assert "support-agent" in err["message"]
+    assert "Support agent" in err["message"]
     nxt = err["next_action"]
     assert nxt["tool"] == "commitment_record" and nxt["arguments"]["kind"] == "note"
     assert nxt["arguments"]["on"] == "c-seed-handling-311"

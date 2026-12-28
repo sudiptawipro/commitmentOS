@@ -40,3 +40,11 @@ def test_link_view_shows_records_and_live_items(mcp):
     _, after = mcp.core.memory_app("cust-nimbus")
     assert after["chart"].count("-.->") == before + 1
     assert "WhatsApp" in after["chart"]
+
+
+def test_memory_screen_tells_each_team_what_to_respect(mcp):
+    page = mcp.http("GET", "/screens/customer/cust-nimbus").text
+    for words in ("Before you act", "Timeline", "How it connects", "Don't work against Sales's plan",
+                  "Heard from Nimbus ops desk"):
+        assert words in page
+    assert "#D97757" in page  # Claude's clay accent, light and dark
