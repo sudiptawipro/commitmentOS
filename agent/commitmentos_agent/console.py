@@ -38,8 +38,15 @@ class Console:
         self.model_factory = model_factory or (lambda: GeminiModel())
         self.runner = runner or Runner(self.server_url, self.model_factory, log_dir=os.environ.get("LOG_DIR", "logs"))
         self.runs: dict[str, dict[str, Any]] = {}
+        self.history: list[str] = []  # run keys since the last reset, oldest first
+        # Heads signed in from this console, per browser session: {session: {person_id: head}}.
+        # Each head keeps the server's own approver cookie, so deciding goes through the
+        # server's approval rules exactly as on the Approvals page.
+        self.heads: dict[str, dict[str, dict[str, Any]]] = {}
+        self.http_client: Any = None  # tests pass an httpx.AsyncClient factory that talks to the server in-process
         self._lock = threading.Lock()
         self._seq = 0
+
 
     def pane(self, pane_id: str) -> Pane:
         spec = next((p for p in self.config["panes"] if p["id"] == pane_id), None)
@@ -52,27 +59,42 @@ class Console:
         url = self.server_url.rstrip("/")
         return url[: -len("/mcp")] if url.endswith("/mcp") else url
 
-    async def reset(self, examples: bool = False) -> dict[str, Any]:
-        """Ask the server to put the demo back to its start (needs ADMIN_TOKEN in .env)."""
+    def _reset_now(self, examples: bool = False) -> dict[str, Any]:
+        """Ask the server for a blank shared memory (needs ADMIN_TOKEN in .env).
+
+        Only the console's Start over button (POST /api/reset) comes here; loading or
+        reloading the page never does."""
         import httpx
 
         token = os.environ.get("ADMIN_TOKEN", "")
         if not token:
             return {"ok": False, "message": "Set ADMIN_TOKEN in .env, then restart the server and the console."}
         try:
-            async with httpx.AsyncClient(timeout=30) as http:
-                resp = await http.post(f"{self.server_base()}/admin/reset" + ("?examples=1" if examples else ""),
-                                       headers={"Authorization": f"Bearer {token}"})
-            return resp.json()
+            with httpx.Client(timeout=30) as http:
+                resp = http.post(f"{self.server_base()}/admin/reset" + ("?examples=1" if examples else ""),
+                                 headers={"Authorization": f"Bearer {token}"})
+            out = resp.json()
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "message": f"The server didn't answer the reset: {type(exc).__name__}"}
+        if out.get("ok"):
+            with self._lock:
+                self.history = []
+        return out
 
-    def start_run(self, pane_id: str, message: str, model: Model | None = None) -> str:
+    async def reset(self, examples: bool = False) -> dict[str, Any]:
+        import anyio
+
+        return await anyio.to_thread.run_sync(lambda: self._reset_now(examples))
+
+    def start_run(self, pane_id: str, message: str, model: Model | None = None, wait: bool = False) -> str:
+        """Start one agent run. Every run is kept here, so a reloaded page shows it again."""
         pane = self.pane(pane_id)
         with self._lock:
             self._seq += 1
             key = f"r{self._seq}"
-            self.runs[key] = {"pane": pane_id, "events": [], "done": False, "reply": None, "error": None}
+            self.runs[key] = {"key": key, "pane": pane_id, "message": message, "events": [], "done": False,
+                              "reply": None, "error": None}
+            self.history.append(key)
         state = self.runs[key]
 
         def emit(event: dict[str, Any]) -> None:
@@ -91,8 +113,66 @@ class Console:
             finally:
                 state["done"] = True
 
-        threading.Thread(target=work, daemon=True).start()
+        if wait:
+            work()
+        else:
+            threading.Thread(target=work, daemon=True).start()
         return key
+
+    async def head_sign_in(self, session: str, token: str) -> dict[str, Any]:
+        import httpx
+
+        try:
+            async with (self.http_client or httpx.AsyncClient)(timeout=10) as http:
+                resp = await http.post(f"{self.server_base()}/approvals/sign-in", json={"token": token})
+            out = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
+        cookie = resp.cookies.get("cos_approver")
+        if not out.get("ok") or not cookie or not out.get("approver"):
+            err = out.get("error") or {}
+            return {"ok": False, "message": err.get("message") or out.get("message") or "That token didn't sign in."}
+        head = out["approver"] | {"cookie": cookie}
+        with self._lock:
+            self.heads.setdefault(session, {})[head["id"]] = head
+        return {"ok": True, "head": {k: v for k, v in head.items() if k != "cookie"}}
+
+    def signed_in_heads(self, session: str) -> list[dict[str, Any]]:
+        with self._lock:
+            return [{k: v for k, v in h.items() if k != "cookie"} for h in self.heads.get(session, {}).values()]
+
+    def head_sign_out(self, session: str) -> None:
+        with self._lock:
+            self.heads.pop(session, None)
+
+    async def decide(self, session: str, approval_id: str, approver: str, decision: str, note: str = "") -> dict[str, Any]:
+        import httpx
+
+        head = self.heads.get(session, {}).get(approver)
+        if head is None:
+            return {"ok": False, "message": "Sign in as this head first."}
+        if not approval_id.replace("_", "").replace("-", "").isalnum():
+            return {"ok": False, "message": "Unknown approval."}
+        try:
+            async with (self.http_client or httpx.AsyncClient)(timeout=15, cookies={"cos_approver": head["cookie"]}) as http:
+                resp = await http.post(f"{self.server_base()}/approvals/{approval_id}/decide",
+                                       json={"decision": decision, "note": note})
+            out = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
+        if out.get("ok") is False:
+            err = out.get("error") or out
+            if err.get("error_code") == "SIGN_IN_REQUIRED":  # the server restarted: sign in again
+                with self._lock:
+                    self.heads.get(session, {}).pop(approver, None)
+                return {"ok": False, "message": "The server restarted, so please sign in again."}
+            return {"ok": False, "message": err.get("message") or "That didn't go through."}
+        return {"ok": True, "result": out}
+
+    def state(self) -> dict[str, Any]:
+        with self._lock:
+            runs = [dict(self.runs[k], events=list(self.runs[k]["events"])) for k in self.history if k in self.runs]
+            return {"ok": True, "runs": runs}
 
     async def server_json(self, path: str) -> dict[str, Any]:
         """Read one of the server's read-only views (/data/...)."""
@@ -168,7 +248,7 @@ class Console:
                 "model": main_model,
                 "backup_model": backup_model,
                 "model_ready": model_ready,
-                "demo": console.config.get("demo", []),
+                "beats": console.config.get("beats", []),
             })
 
         async def static(request: Request) -> Response:
@@ -207,6 +287,45 @@ class Console:
             out = await console.reset(examples=request.query_params.get("examples") == "1")
             return JSONResponse(out, status_code=200 if out.get("ok") else 400)
 
+        async def state(request: Request) -> JSONResponse:
+            return JSONResponse(console.state())
+
+        def session_of(request: Request) -> str:
+            sid = request.cookies.get("cos_console", "")
+            return sid if sid.replace("-", "").replace("_", "").isalnum() else ""
+
+        def with_session(request: Request, resp: JSONResponse) -> JSONResponse:
+            if not session_of(request):
+                import secrets
+
+                resp.set_cookie("cos_console", secrets.token_urlsafe(18), httponly=True, samesite="strict")
+            return resp
+
+        async def heads(request: Request) -> JSONResponse:
+            return with_session(request, JSONResponse({"ok": True, "heads": console.signed_in_heads(session_of(request))}))
+
+        async def heads_sign_in(request: Request) -> JSONResponse:
+            import secrets
+
+            body = await request.json()
+            sid = session_of(request) or secrets.token_urlsafe(18)
+            out = await console.head_sign_in(sid, str(body.get("token", "")))
+            resp = JSONResponse(out, status_code=200 if out.get("ok") else 400)
+            if not session_of(request):
+                resp.set_cookie("cos_console", sid, httponly=True, samesite="strict")
+            return resp
+
+        async def heads_sign_out(request: Request) -> JSONResponse:
+            console.head_sign_out(session_of(request))
+            return JSONResponse({"ok": True})
+
+        async def decide(request: Request) -> JSONResponse:
+            body = await request.json()
+            out = await console.decide(session_of(request), request.path_params["approval_id"],
+                                       str(body.get("approver", "")), str(body.get("decision", "")),
+                                       str(body.get("note", "") or ""))
+            return JSONResponse(out, status_code=200 if out.get("ok") else 400)
+
         async def run(request: Request) -> JSONResponse:
             body = await request.json()
             message = str(body.get("message", "")).strip()
@@ -233,6 +352,11 @@ class Console:
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
             Route("/api/reset", reset, methods=["POST"]),
+            Route("/api/state", state),
+            Route("/api/heads", heads),
+            Route("/api/heads/sign-in", heads_sign_in, methods=["POST"]),
+            Route("/api/heads/sign-out", heads_sign_out, methods=["POST"]),
+            Route("/api/approvals/{approval_id}/decide", decide, methods=["POST"]),
             Route("/insights", insights_page),
             Route("/static/{name}", static),
             Route("/api/memory", memory),

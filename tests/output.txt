@@ -1,9 +1,11 @@
-CommitmentOS test run: 67 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 71 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
-PASSED  tests/agent/test_demo.py::test_the_ten_demo_steps_run_in_order_from_a_blank_start[memory]
-PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_demo_pane
+PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
+PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats
+PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[memory]
+PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]
@@ -31,6 +33,7 @@ PASSED  tests/contract/test_approvals.py::test_admin_reset_puts_the_demo_back_an
 PASSED  tests/contract/test_approvals.py::test_a_promise_sent_with_value_0_still_goes_to_approval[memory]
 PASSED  tests/contract/test_approvals.py::test_billing_may_not_record_a_promise[memory]
 PASSED  tests/contract/test_approvals.py::test_a_missing_field_says_which_and_gives_an_example[memory]
+PASSED  tests/contract/test_approvals.py::test_a_head_decides_inside_the_console[memory]
 PASSED  tests/contract/test_concurrency.py::test_one_handler_wins_a_race[memory]
 PASSED  tests/contract/test_contract.py::test_whoami[memory]
 PASSED  tests/contract/test_contract.py::test_unknown_token[memory]
@@ -59,6 +62,7 @@ PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[me
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[memory]
 PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[memory]
 PASSED  tests/contract/test_screens.py::test_memory_screen_tells_each_team_what_to_respect[memory]
+PASSED  tests/contract/test_screens.py::test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval[memory]
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

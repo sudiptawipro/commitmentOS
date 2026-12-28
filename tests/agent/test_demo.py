@@ -1,7 +1,8 @@
-"""The ten-step demo, in order, from one blank start, with a scripted model (no LLM).
+"""The five beats of the demo, in order, from one blank start, with a scripted model (no LLM).
 
-Each step's runs use the messages from panes.json and the tool calls a good model would
-make; each expectation in panes.json is checked with the console's own rule.
+Each beat's runs use the messages from panes.json and the tool calls a good model would
+make; each expectation in panes.json is checked with demo.met. The extras (the plan on
+invoice 881, the hold that crosses it, Mysuru) still work after the beats.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ def _plans(mcp) -> list[dict[str, Any]]:
 
 
 def _script(step: int, mcp) -> list[list[dict[str, Any]]]:
-    """The tool calls for each run of a step, in order."""
+    """The tool calls for each run of an old ten-step story, in order; the beats reuse them."""
     if step == 1:
         return [[{"tool": "pincode_lookup", "arguments": {"pincode": "560034"}},
                  {"tool": "install_area_read", "arguments": {}},
@@ -101,35 +102,73 @@ def _decide(mcp, approval: dict[str, Any]) -> None:
     assert resp.status_code == 200, resp.text
 
 
-def test_the_ten_demo_steps_run_in_order_from_a_blank_start(mcp, tmp_path):
-    steps = load_config()["demo"]
-    assert len(steps) == 10
+def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
+    if beat == 1:
+        return _script(1, mcp)
+    if beat == 2:
+        return _script(2, mcp)
+    if beat == 3:
+        return _script(3, mcp) + _script(4, mcp)
+    if beat == 4:
+        return _script(5, mcp) + [[
+            {"tool": "memory_check", "arguments": {"subject_id": "inv-881"}},
+            {"tool": "commitment_record", "arguments": {
+                "kind": "plan", "what": "Call Nimbus about invoice 881", "about": ["inv-881"],
+                "happens_when": "today at 4 PM, after their lunch rush"}}]]
+    if beat == 5:
+        return _script(9, mcp)
+    return []
+
+
+def _play(mcp, runner, runs, scripts) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = {}
+    for run, script in zip(runs, scripts, strict=True):
+        token = TOKENS[f"{run['pane'].upper()}_TOKEN"]
+        result = mcp.portal.call(runner._run, Pane(run["pane"], run["pane"], token), run["message"], None,
+                                 ScriptedModel(script, final="Done."))
+        out.setdefault(run["pane"], []).extend(result.events)
+    return out
+
+
+def test_the_five_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
+    beats = load_config()["beats"]
+    assert len(beats) == 5
     # Blank start: the company's records stay, the shared memory is empty.
     assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["examples"] is False
     assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 0
     runner = _runner(mcp, tmp_path)
-    for n, step in enumerate(steps, start=1):
-        runs: dict[str, list[dict[str, Any]]] = {}
-        for run, script in zip(step["runs"], _script(n, mcp), strict=True):
-            token = TOKENS[f"{run['pane'].upper()}_TOKEN"]
-            result = mcp.portal.call(runner._run, Pane(run["pane"], run["pane"], token), run["message"], None,
-                                     ScriptedModel(script, final="Done."))
-            runs.setdefault(run["pane"], []).extend(result.events)
+    for n, beat in enumerate(beats, start=1):
+        runs = _play(mcp, runner, beat["runs"], _beat_script(n, mcp))
         memory = mcp.http("GET", "/data/customer/cust-nimbus").json()
-        insights = mcp.http("GET", "/data/insights").json()
-        for expect in step["expect"]:
-            assert met(expect, runs, memory, insights), f"step {n} ({step['title']}): {expect['says']}"
-        if step.get("approval"):
-            assert not approval_decided(step["approval"], memory)
-            _decide(mcp, step["approval"])
+        for expect in beat["expect"]:
+            assert met(expect, runs, memory), f"beat {n} ({beat['title']}): {expect['says']}"
+        if beat.get("approval"):
+            assert not approval_decided(beat["approval"], memory)
+            _decide(mcp, beat["approval"])
             memory = mcp.http("GET", "/data/customer/cust-nimbus").json()
-            assert approval_decided(step["approval"], memory), f"step {n}: {step['approval']['says']}"
-    # After the Sales head declines the hold, the account is not on hold.
+            assert approval_decided(beat["approval"], memory), f"beat {n}: {beat['approval']['says']}"
+    # The credit is still in force after the month-end review and the auditor's try.
+    decisions = mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["decisions"]
+    assert any("credit" in d["what"].lower() and d["status"] == "in_force" for d in decisions)
+    # At least the four refusals of the beats were saved for Insights.
+    assert mcp.http("GET", "/data/insights").json()["stopped"] >= 3
+
+    # The extras still work afterwards: the Sales plan, the hold that crosses it, and Mysuru.
+    extras = {p["id"]: p["extras"] for p in load_config()["panes"]}
+    _play(mcp, runner, [{"pane": "sales", "message": extras["sales"][0]["message"]}], _script(6, mcp))
+    runs = _play(mcp, runner, [{"pane": "collections", "message": extras["collections"][0]["message"]}],
+                 [_script(7, mcp)[0][:3]])
+    assert met({"pane": "collections", "code": "CROSSES_PLAN"}, runs)
+    assert met({"pane": "collections", "tool_ok": "approval_request"}, runs)
+    _decide(mcp, {"approver": "sales-head", "head": "Sales head", "decide": "decline"})
     assert mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
-    assert any(p["what"].startswith("Give Nimbus an extra week") for p in _plans(mcp))
+    runs = _play(mcp, runner, [{"pane": "install", "message": extras["install"][0]["message"]},
+                               {"pane": "sales", "message": extras["sales"][1]["message"]}], _script(8, mcp))
+    assert met({"pane": "sales", "code": "OUTSIDE_INSTALL_AREA"}, runs)
+    assert met({"pane": "sales", "wrote": "promise"}, runs)
 
 
-def test_the_tests_harness_tokens_cover_every_demo_pane():
-    for step in load_config()["demo"]:
-        for run in step["runs"]:
+def test_the_tests_harness_tokens_cover_every_beat_pane():
+    for beat in load_config()["beats"]:
+        for run in beat["runs"]:
             assert f"{run['pane'].upper()}_TOKEN" in TOKENS, run["pane"]

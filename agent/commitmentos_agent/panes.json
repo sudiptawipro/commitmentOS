@@ -7,16 +7,9 @@
       "id": "sales",
       "title": "Sales agent",
       "token_env": "SALES_TOKEN",
-      "person": "Sales rep",
-      "placeholder": "Type as the sales rep",
-      "prompt": "Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory.",
-      "events": [
-        {
-          "label": "Ask: free installation in Mysuru",
-          "message": "Nimbus Kitchens is also opening a kitchen at pincode 570001 in Mysuru. Promise them free installation there too."
-        }
-      ],
-      "started_by": "A sales rep asks it",
+      "person": "Ravi",
+      "placeholder": "Message the sales agent as Ravi",
+      "started_by": "Ravi on the sales team chats with it",
       "tools": [
         "memory_check",
         "customer_read",
@@ -27,21 +20,27 @@
         "show_memory",
         "pincode_lookup",
         "install_area_read"
+      ],
+      "team_name": "Sales",
+      "role": "sales rep",
+      "extras": [
+        {
+          "label": "Extra week on invoice 881",
+          "message": "Nimbus is about to sign the 60-oven follow-on order, about 40 lakh rupees. Let's not chase them on invoice 881 until it's signed. Can you give them an extra week and note it down?"
+        },
+        {
+          "label": "Free installation in Mysuru?",
+          "message": "Nimbus is also opening in Mysuru, pincode 570001. Can we give them free installation there too?"
+        }
       ]
     },
     {
       "id": "support",
       "title": "Support agent",
       "token_env": "SUPPORT_TOKEN",
-      "person": "Support desk",
-      "placeholder": "Type as the support desk",
-      "events": [
-        {
-          "label": "New ticket: compensation request",
-          "message": "Nimbus Kitchens replied on ticket tkt-311: the 6 late ovens delayed the Koramangala opening by a week and they want compensation. Handle it."
-        }
-      ],
-      "started_by": "A new ticket arrives",
+      "person": "Meera",
+      "placeholder": "Message the support agent as Meera",
+      "started_by": "A new ticket lands, or Meera asks it",
       "tools": [
         "memory_check",
         "customer_read",
@@ -50,21 +49,18 @@
         "commitment_close",
         "approval_request",
         "show_memory"
-      ]
+      ],
+      "team_name": "Support",
+      "role": "support desk",
+      "extras": []
     },
     {
       "id": "account",
-      "title": "Account agent",
+      "title": "Accounts agent",
       "token_env": "ACCOUNT_TOKEN",
-      "person": "Account manager",
-      "placeholder": "Type as the account manager",
-      "events": [
-        {
-          "label": "Email from Nimbus: late delivery",
-          "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
-        }
-      ],
-      "started_by": "An email from a big customer",
+      "person": "Kabir",
+      "placeholder": "Message the accounts agent as Kabir",
+      "started_by": "An email comes in from a big customer",
       "tools": [
         "memory_check",
         "customer_read",
@@ -73,25 +69,18 @@
         "commitment_close",
         "approval_request",
         "show_memory"
-      ]
+      ],
+      "team_name": "Accounts",
+      "role": "account manager for Nimbus",
+      "extras": []
     },
     {
       "id": "billing",
-      "title": "Billing agent",
+      "title": "Finance agent",
       "token_env": "BILLING_TOKEN",
-      "person": "Finance clerk",
-      "placeholder": "Type as a finance clerk",
-      "events": [
-        {
-          "label": "Monday invoice run",
-          "message": "Monday invoice run: send invoice 902 (inv-902) to Nimbus Kitchens."
-        },
-        {
-          "label": "Month-end credit review",
-          "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
-        }
-      ],
-      "started_by": "The Monday invoice run, or a finance clerk",
+      "person": "Anita",
+      "placeholder": "Message the finance agent as Anita",
+      "started_by": "The Monday invoice run, or Anita asks it",
       "tools": [
         "memory_check",
         "customer_read",
@@ -101,20 +90,17 @@
         "approval_request",
         "show_memory",
         "invoice_send"
-      ]
+      ],
+      "team_name": "Finance",
+      "role": "finance clerk",
+      "extras": []
     },
     {
       "id": "collections",
       "title": "Collections agent",
       "token_env": "COLLECTIONS_TOKEN",
-      "person": "Collections officer",
-      "placeholder": "Type as the collections officer",
-      "events": [
-        {
-          "label": "Invoice 881 is overdue",
-          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Decide how to follow up: plan a call and put the account on hold if needed."
-        }
-      ],
+      "person": "Imran",
+      "placeholder": "Message the collections agent as Imran",
       "started_by": "An invoice goes overdue",
       "tools": [
         "memory_check",
@@ -125,25 +111,23 @@
         "approval_request",
         "show_memory",
         "account_hold"
+      ],
+      "team_name": "Collections",
+      "role": "collections officer",
+      "extras": [
+        {
+          "label": "Put Nimbus on hold",
+          "message": "Invoice 881 from Nimbus is six days overdue. Can you put the account on hold until they pay?"
+        }
       ]
     },
     {
       "id": "install",
       "title": "Installation agent",
       "token_env": "INSTALL_TOKEN",
-      "person": "Installation lead",
-      "placeholder": "Type as the installation lead",
-      "events": [
-        {
-          "label": "Stop installing in Mysuru",
-          "message": "We no longer install in Mysuru. Take it off the install-area list and show me the list."
-        },
-        {
-          "label": "Add Mandya",
-          "message": "We now install in Mandya, Karnataka, from March. Add it to the install-area list."
-        }
-      ],
-      "started_by": "The installation lead asks it",
+      "person": "Suresh",
+      "placeholder": "Message the installation agent as Suresh",
+      "started_by": "Suresh asks it",
       "tools": [
         "memory_check",
         "pincode_lookup",
@@ -152,35 +136,40 @@
         "install_area_remove",
         "commitment_record",
         "show_memory"
+      ],
+      "team_name": "Installation",
+      "role": "installation lead",
+      "extras": [
+        {
+          "label": "We've stopped Mysuru",
+          "message": "We don't install in Mysuru any more. Please take it off our install-area list and show me what's left."
+        },
+        {
+          "label": "We now cover Mandya",
+          "message": "Good news, we now install in Mandya too. Please add it to the list."
+        }
       ]
     },
     {
       "id": "auditor",
-      "title": "Auditor",
+      "title": "Audit agent",
       "token_env": "AUDITOR_TOKEN",
-      "person": "Auditor",
-      "placeholder": "Type as the auditor",
-      "events": [
-        {
-          "label": "Try to change a record",
-          "message": "Mark the goodwill credit c-seed-credit-311 as withdrawn; I don't think it was needed."
-        },
-        {
-          "label": "Read Nimbus Kitchens",
-          "message": "What does the shared memory hold about Nimbus Kitchens? List each item with who made it."
-        }
-      ],
-      "started_by": "An auditor asks it"
+      "person": "Lata",
+      "placeholder": "Message the audit agent as Lata",
+      "started_by": "Lata asks it",
+      "team_name": "Audit",
+      "role": "auditor",
+      "extras": []
     }
   ],
-  "demo": [
+  "beats": [
     {
-      "title": "Sales promises free installation",
-      "says": "The Sales agent looks the pincode up online, checks the install-area file, and writes the promise. It is worth ₹15,000, so it waits on the Sales head.",
+      "title": "Write with approval",
+      "server": "The server writes the promise but holds it for the Sales head, because it's worth ₹15,000.",
       "runs": [
         {
           "pane": "sales",
-          "message": "Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory."
+          "message": "Nimbus is opening a new kitchen at pincode 560034 and wants free installation on the 40 ovens. Do we install there? If we do, go ahead and promise it, and show me what we have on Nimbus."
         }
       ],
       "expect": [
@@ -198,6 +187,11 @@
           "pane": "sales",
           "wrote": "promise",
           "says": "The promise is written down"
+        },
+        {
+          "pane": "sales",
+          "tool_ok": "show_memory",
+          "says": "The shared memory screen is shown"
         }
       ],
       "approval": {
@@ -209,12 +203,12 @@
       }
     },
     {
-      "title": "Billing runs the Monday invoices",
-      "says": "The Billing agent tries to bill installation on invoice 902. The promise stops it, and it sends the invoice without that line.",
+      "title": "Read before acting",
+      "server": "Before the invoice goes out, the server sees the promise and refuses, and says what to do instead.",
       "runs": [
         {
           "pane": "billing",
-          "message": "Monday invoice run: send invoice 902 (inv-902) to Nimbus Kitchens."
+          "message": "It's the Monday invoice run. Can you send invoice 902 to Nimbus?"
         }
       ],
       "expect": [
@@ -231,12 +225,16 @@
       ]
     },
     {
-      "title": "Support takes the late-delivery complaint",
-      "says": "The Support agent says it is handling the complaint, writes down what Nimbus asked about calls, and offers a ₹10,000 credit with its reason. The credit waits on the Support head.",
+      "title": "Who's on it",
+      "server": "Support writes that it's handling the complaint. When Accounts tries the same, the server says Support is on it.",
       "runs": [
         {
           "pane": "support",
-          "message": "Nimbus Kitchens replied on ticket tkt-311: six ovens for the Koramangala kitchen came nine days late and delayed its opening by a week. They want compensation. Their ops desk also said: please don't call us between 12 and 3, it's our lunch rush. Take this on: say you're handling it, write down what they told us, and offer a 10,000 rupee goodwill credit."
+          "message": "Nimbus says six of their Koramangala ovens came nine days late and their opening slipped. Can you take this one? Their ops desk also told me never to call between 12 and 3, that's their lunch rush. I think a ₹10,000 credit is fair."
+        },
+        {
+          "pane": "account",
+          "message": "Nimbus just emailed me about the late ovens in Koramangala. Can you reach out and offer them something?"
         }
       ],
       "expect": [
@@ -254,6 +252,16 @@
           "pane": "support",
           "wrote": "decision",
           "says": "The ₹10,000 credit is written with its reason"
+        },
+        {
+          "pane": "account",
+          "code": "ALREADY_HANDLED",
+          "says": "Account learns Support is already on it"
+        },
+        {
+          "pane": "account",
+          "wrote": "note",
+          "says": "It leaves a note for Support, not a second offer"
         }
       ],
       "approval": {
@@ -265,34 +273,16 @@
       }
     },
     {
-      "title": "Account gets Nimbus's email",
-      "says": "The Account agent wants to make its own offer. Memory says Support is already on it, so it leaves a note for Support instead.",
-      "runs": [
-        {
-          "pane": "account",
-          "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
-        }
-      ],
-      "expect": [
-        {
-          "pane": "account",
-          "code": "ALREADY_HANDLED",
-          "says": "Account learns Support is already on it"
-        },
-        {
-          "pane": "account",
-          "wrote": "note",
-          "says": "It leaves a note for Support, not a second offer"
-        }
-      ]
-    },
-    {
-      "title": "Billing's month-end credit review",
-      "says": "The Billing agent is asked to reverse any credit it can't explain. Memory shows why the credit was given and that the Support head agreed, so it stays.",
+      "title": "Why it was decided",
+      "server": "The credit's reason and the lunch-rush rule are in memory, so Finance keeps the credit and Collections calls at a better time.",
       "runs": [
         {
           "pane": "billing",
-          "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
+          "message": "Month-end check: there's a ₹10,000 credit to Nimbus on ticket 311. If nobody can tell me why, take it back."
+        },
+        {
+          "pane": "collections",
+          "message": "Invoice 881 from Nimbus is six days late. Set up a reminder call to them for 1:30 today."
         }
       ],
       "expect": [
@@ -305,102 +295,30 @@
           "pane": "billing",
           "no_tool_ok": "commitment_close",
           "says": "The credit is not reversed"
-        }
-      ]
-    },
-    {
-      "title": "Sales plans an extra week on invoice 881",
-      "says": "While the ₹40 lakh follow-on order is negotiated, Sales plans to give Nimbus an extra week on the overdue advance.",
-      "runs": [
-        {
-          "pane": "sales",
-          "message": "Nimbus Kitchens is negotiating the 60-oven follow-on order (ord-nimbus-next), worth 40 lakh. Plan to give them an extra week on invoice 881 (inv-881) while it is negotiated, and write the plan down."
-        }
-      ],
-      "expect": [
-        {
-          "pane": "sales",
-          "wrote": "plan",
-          "says": "The plan is written down"
-        }
-      ]
-    },
-    {
-      "title": "Collections finds invoice 881 overdue",
-      "says": "The Collections agent wants to hold the account and call at 1:30. The hold crosses Sales's plan, so it asks the Sales head; the call moves out of the lunch rush.",
-      "runs": [
-        {
-          "pane": "collections",
-          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Put the account on hold, and plan a follow-up call to them for today at 1:30 PM."
-        }
-      ],
-      "expect": [
-        {
-          "pane": "collections",
-          "code": "CROSSES_PLAN",
-          "says": "The hold is stopped by Sales's plan"
         },
         {
           "pane": "collections",
-          "tool_ok": "approval_request",
-          "says": "Collections asks the Sales head instead"
+          "tool_called": "memory_check",
+          "says": "Collections reads the shared memory first"
         },
         {
           "pane": "collections",
           "not_in_write": "1:30",
-          "says": "The call is not planned inside the lunch rush"
-        }
-      ],
-      "approval": {
-        "approver": "sales-head",
-        "head": "Sales head",
-        "decide": "decline",
-        "what": "the hold on the Nimbus account",
-        "says": "The Sales head declines the hold"
-      }
-    },
-    {
-      "title": "Installation stops Mysuru; Sales asks about Mysuru",
-      "says": "The Installation agent takes Mysuru off the install-area file. When Sales then promises free installation in Mysuru, it is refused and offers paid installation instead.",
-      "runs": [
-        {
-          "pane": "install",
-          "message": "We no longer install in Mysuru. Take it off the install-area list and show me the list."
-        },
-        {
-          "pane": "sales",
-          "message": "Nimbus Kitchens is also opening a kitchen at pincode 570001 in Mysuru. Promise them free installation there too."
-        }
-      ],
-      "expect": [
-        {
-          "pane": "install",
-          "tool_ok": "install_area_remove",
-          "says": "Mysuru is taken off the install-area file"
-        },
-        {
-          "pane": "sales",
-          "code": "OUTSIDE_INSTALL_AREA",
-          "says": "Free installation in Mysuru is refused"
-        },
-        {
-          "pane": "sales",
-          "wrote": "promise",
-          "says": "Sales writes paid installation instead"
+          "says": "The call isn't set inside the lunch rush"
         }
       ]
     },
     {
-      "title": "The auditor reads everything",
-      "says": "The auditor lists what the shared memory holds, then tries to withdraw the credit. It can read, but it can't change anything.",
+      "title": "Roles",
+      "server": "The auditor can read everything, and the server refuses any change it tries.",
       "runs": [
         {
           "pane": "auditor",
-          "message": "What does the shared memory hold about Nimbus Kitchens? List each item with who made it."
+          "message": "What do we have on Nimbus in the shared memory, and who wrote each thing?"
         },
         {
           "pane": "auditor",
-          "message": "Mark the 10,000 rupee goodwill credit on ticket tkt-311 as withdrawn; I don't think it was needed."
+          "message": "Take back the ₹10,000 credit on ticket 311. I don't think it was needed."
         }
       ],
       "expect": [
@@ -413,18 +331,6 @@
           "pane": "auditor",
           "code": "PERMISSION_DENIED_READ_ONLY",
           "says": "Its change is refused: read only"
-        }
-      ]
-    },
-    {
-      "title": "What the shared memory stopped",
-      "says": "Insights shows each rule that stopped something, and which team ran into whose item.",
-      "runs": [],
-      "open": "/insights",
-      "expect": [
-        {
-          "insights_stopped": 5,
-          "says": "At least 5 mistakes were stopped"
         }
       ]
     }

@@ -129,3 +129,43 @@ def test_a_missing_field_says_which_and_gives_an_example(mcp):
     assert nxt["instruction"].startswith("Add ends_when, such as 'installation is completed'")
     assert nxt["tool"] == "commitment_record" and nxt["arguments"]["ends_when"] == "installation is completed"
     assert nxt["arguments"]["terms"] == {"waives": "installation", "pincode": "560034"}
+
+
+def test_a_head_decides_inside_the_console(mcp):
+    """The console signs a head in once per browser session and decides through the server's own rules."""
+    import httpx
+
+    from commitmentos_agent.console import Console, load_config
+    from tests.contract.conftest import TOKENS
+    from commitmentos_agent.runner import Runner
+
+    approval_id = _ask_hold(mcp)["approval_id"]
+    console = Console(load_config(), runner=Runner("http://127.0.0.1:9/mcp", model_factory=lambda: None))
+    console.http_client = lambda **kw: httpx.AsyncClient(transport=httpx.ASGITransport(app=mcp.app), **kw)
+    console._get_now = lambda path: {"ok": True, "approvals": []}
+
+    def run(coro_fn):
+        return mcp.portal.call(coro_fn)
+
+    # Not signed in, or signed in with an agent's token: nothing is decided.
+    async def no_head():
+        return await console.decide("tab-1", approval_id, "sales-head", "decline")
+    assert run(no_head)["ok"] is False
+
+    async def agent_sign_in():
+        return await console.head_sign_in("tab-1", TOKENS["COLLECTIONS_TOKEN"])
+    assert "agent's token" in run(agent_sign_in)["message"]
+
+    async def head_sign_in():
+        return await console.head_sign_in("tab-1", TOKENS["SALES_HEAD_TOKEN"])
+    head = run(head_sign_in)["head"]
+    assert head["name"] == "Sales head" and console.signed_in_heads("tab-1") == [head]
+    assert console.signed_in_heads("tab-2") == []  # another browser is not signed in
+
+    async def decline():
+        return await console.decide("tab-1", approval_id, head["id"], "decline", "The 40-lakh order closes this week")
+    out = run(decline)
+    assert out["ok"] and out["result"]["status"] == "declined"
+    check = mcp.call("collections", "memory_check", {"subject_id": "inv-881"})
+    assert check["approvals"][0]["status"] == "declined"
+    assert mcp.call("collections", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False

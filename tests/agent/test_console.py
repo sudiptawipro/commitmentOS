@@ -17,7 +17,7 @@ def _console(tmp_path):
 
 def test_pages_and_static_files(tmp_path):
     client = TestClient(_console(tmp_path).app())
-    for path, words in (("/", "The demo"), ("/insights", "Patterns across agents"),
+    for path, words in (("/", "Inbox"), ("/insights", "Patterns across agents"),
                         ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
         resp = client.get(path)
         assert resp.status_code == 200 and words in resp.text, path
@@ -44,3 +44,73 @@ def test_run_logs_are_summed_up_for_insights(tmp_path):
     assert client.get("/api/runlog/20261228-120000-abc123").json()["events"][0]["message"] == "Send invoice 902"
     assert client.get("/api/runlog/..%2Fsecret").status_code == 404
     assert client.get("/api/runlog/nope").status_code == 404
+
+
+class _FakeRunner:
+    """Stands in for the agent: every run calls one tool that succeeds."""
+
+    log_dir = "logs"
+
+    def run(self, pane, message, emit=None, model=None):
+        from types import SimpleNamespace
+
+        for event in ({"kind": "run_start", "run": f"fake-{pane.id}", "pane": pane.id, "message": message},
+                      {"kind": "tool_call", "tool": "memory_check", "arguments": {}},
+                      {"kind": "tool_result", "tool": "memory_check", "ms": 3, "result": {"ok": True}},
+                      {"kind": "final", "reply": f"{pane.title} done."}):
+            if emit:
+                emit(event)
+        return SimpleNamespace(reply=f"{pane.title} done.", log_path="")
+
+
+def _wait_runs(client, timeout=5.0):
+    import time
+
+    end = time.time() + timeout
+    while time.time() < end:
+        st = client.get("/api/state").json()
+        if all(r["done"] for r in st["runs"]):
+            return st
+        time.sleep(0.02)
+    raise AssertionError("the run did not finish")
+
+
+def test_a_reload_keeps_every_chat_and_never_resets_the_memory():
+    console = Console(load_config(), runner=_FakeRunner())
+    resets: list[bool] = []
+    console._reset_now = lambda examples=False: (resets.append(examples), setattr(console, "history", []), {"ok": True})[-1]
+    beats = load_config()["beats"]
+
+    page = TestClient(console.app())
+    assert page.get("/").status_code == 200 and page.get("/api/config").json()["beats"] == beats
+    for run in beats[0]["runs"] + beats[1]["runs"]:
+        assert page.post("/api/run", json=run).json()["ok"]
+        _wait_runs(page)
+    before = page.get("/api/state").json()["runs"]
+    assert [(r["pane"], r["reply"]) for r in before] == [("sales", "Sales agent done."), ("billing", "Finance agent done.")]
+
+    # The browser reloads: a new page, the same console. Loading never resets.
+    reloaded = TestClient(console.app())
+    reloaded.get("/")
+    reloaded.get("/api/config")
+    after = reloaded.get("/api/state").json()["runs"]
+    assert resets == []
+    assert [(r["pane"], r["message"], r["reply"]) for r in after] == [(r["pane"], r["message"], r["reply"]) for r in before]
+
+    # Only Start over resets, and it clears the chats too.
+    assert reloaded.post("/api/reset").json()["ok"]
+    assert resets == [False] and reloaded.get("/api/state").json()["runs"] == []
+
+
+def test_every_pane_reads_like_a_person_and_offers_its_beats():
+    config = load_config()
+    panes = {p["id"]: p for p in config["panes"]}
+    assert [b["title"] for b in config["beats"]] == [
+        "Write with approval", "Read before acting", "Who's on it", "Why it was decided", "Roles"]
+    for beat in config["beats"]:
+        for run in beat["runs"]:
+            assert run["pane"] in panes
+            # People talk like colleagues: no record ids or error codes in what they type.
+            assert not any(code in run["message"] for code in ("inv-", "tkt-", "cust-", "_"))
+    for p in panes.values():
+        assert p["person"] and p["role"] and p["team_name"]

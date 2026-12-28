@@ -3,356 +3,351 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ovenly agent console</title>
+<title>Ovenly team chats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/theme.css">
 </head>
-<body>
+<body class="chats">
 <header class="top">
   <div class="brand">
-    <h1>Ovenly agent console</h1>
-    <span class="muted">Seven department agents, one shared memory</span>
+    <h1>Ovenly</h1>
+    <span class="muted">Each team works with its own agent. All seven share one memory, over MCP.</span>
   </div>
   <nav>
     <span id="model" class="chip"></span>
-    <a class="btn" id="screens" target="_blank" rel="noopener">Shared memory</a>
+    <a class="btn" href="#inbox" id="inbox-link">Inbox</a>
+    <a class="btn" id="screens" target="_blank" rel="noopener">Memory screen</a>
     <a class="btn" href="/insights" target="_blank" rel="noopener">Insights</a>
-    <a class="btn primary" id="approvals" target="_blank" rel="noopener">Approvals</a>
+    <button type="button" id="start-over">Start over</button>
   </nav>
 </header>
 
-<section class="stories" id="demo" hidden>
-  <div class="row-between">
-    <div class="demo-head"><h2>The demo</h2><span class="muted" id="demo-count"></span></div>
-    <div class="demo-buttons">
-      <button type="button" id="restart">Restart demo</button>
-      <button type="button" class="primary" id="next">Start the demo</button>
-    </div>
-  </div>
-  <ol class="step-strip" id="strip"></ol>
-  <div class="step-card" id="step-card"></div>
-</section>
+<div class="workspace">
+  <main class="teams" id="teams"></main>
 
-<main class="layout">
-  <aside class="roster">
-    <h3 class="label">Agents</h3>
-    <div id="roster"></div>
-  </aside>
-
-  <section class="focus" id="focus"></section>
-
-  <aside class="rail">
-    <div class="card" id="waiting">
-      <h3 class="h3">Waiting on a head</h3>
-      <div id="waiting-list" class="muted">Nothing yet.</div>
-    </div>
-    <div class="card">
-      <h3 class="h3" id="now-title">Nimbus Kitchens, now</h3>
-      <div class="counts" id="counts"></div>
-      <h4 class="label">Latest</h4>
+  <aside class="side">
+    <section class="card" id="inbox">
+      <div class="row-between"><h3 class="h3">Inbox</h3><span id="heads" class="muted small"></span></div>
+      <p class="muted small">Requests that need a department head. Agents can't approve.</p>
+      <div id="inbox-list"></div>
+    </section>
+    <section class="card">
+      <div class="row-between"><h3 class="h3" id="mem-title">Shared memory</h3><span class="muted small" id="mem-when"></span></div>
+      <p class="muted small">What every agent sees before it acts on Nimbus Kitchens.</p>
+      <ul class="mem" id="mem-list"></ul>
+      <h4 class="label">What just happened</h4>
       <ul class="latest" id="latest"></ul>
-    </div>
+    </section>
   </aside>
-</main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="/static/steps.js"></script>
 <script>
 {
 const $ = (s, el = document) => el.querySelector(s);
-const {steps, stepsHtml, totals, esc, secs} = window.CosSteps;
-const KIND_BG = {promise: "k-promise", handling: "k-handling", decision: "k-decision", learned: "k-learned", plan: "k-plan", note: "k-note"};
-const KIND_WORD = {promise: "Promises", handling: "Being handled", decision: "Decisions", learned: "Learned", plan: "Plans", note: "Notes"};
+const {steps, esc, secs, RULES, KIND} = window.CosSteps;
+const STATUS = {pending: "waiting on a head", in_force: "in force", kept: "kept", closed: "closed", declined: "declined", approved: "approved"};
 const panes = {};
 const order = [];
-let focused = null;
-let busy = false;
 let cfg = null;
+let mem = null;
+let heads = [];
+const shown = new WeakMap();
 
-function statusOf(p) {
-  if (p.running) return ["Working", "s-working"];
-  const last = p.runs[p.runs.length - 1];
-  if (!last) return ["Idle", "s-idle"];
-  if (last.error) return ["Didn't finish", "s-stopped"];
-  const rows = steps(last.events);
-  if (rows.some(r => r.tone === "wait")) return ["Waiting on a head", "s-waiting"];
-  if (rows.some(r => r.tone === "refused")) return ["Stopped, then done", "s-done"];
-  return ["Done", "s-done"];
-}
-
-function lastLine(p) {
-  const last = p.runs[p.runs.length - 1];
-  if (!last) return p.who.ok === false ? ((p.who.error || {}).message || "Not connected") : "No runs yet";
-  if (p.running) { const rows = steps(last.events); return rows.length ? rows[rows.length - 1].title : "Starting"; }
-  if (last.error) return last.error;
-  const first = (last.reply || "").split(/(?<=[.!?])\s/)[0];
-  return first.length > 110 ? first.slice(0, 107) + "..." : first;
-}
-
-function renderRoster() {
-  $("#roster").innerHTML = order.map(id => {
-    const p = panes[id];
-    const [word, cls] = statusOf(p);
-    const team = p.who && p.who.team ? (window.CosSteps.TEAM[p.who.team] || p.who.team) : "";
-    return `<button type="button" class="agent${id === focused ? " on" : ""}" data-id="${esc(id)}">
-      <span class="row-between"><span class="agent-name">${esc(p.spec.title)}</span><span class="pill ${cls}">${esc(word)}</span></span>
-      <span class="muted small">${esc(team)}${team ? " · " : ""}${esc(p.spec.started_by || "")}</span>
-      <span class="small">${esc(lastLine(p))}</span>
-    </button>`;
-  }).join("");
-  for (const b of document.querySelectorAll(".agent")) b.onclick = () => focus(b.dataset.id);
-  setBusy(busy);
+function setHtml(el, html) {
+  // Leave an element alone when nothing changed, so a half-typed message, token or note stays put.
+  if (el && shown.get(el) !== html) { el.innerHTML = html; shown.set(el, html); return true; }
+  return false;
 }
 
 function linkify(text) {
   return esc(text).replace(/(https?:\/\/[^\s)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 }
 
-function runHtml(run) {
+function pretty(v) {
+  const s = JSON.stringify(v ?? {}, null, 2);
+  return s.length > 1800 ? s.slice(0, 1800) + "\n..." : s;
+}
+
+// Under each answer: the MCP calls the agent made, what it sent, and what the server said.
+function mcpHtml(run) {
+  const calls = [];
+  for (const e of run.events) {
+    if (e.kind === "tool_call") calls.push({tool: e.tool, args: e.arguments, result: null, ms: null});
+    else if (e.kind === "tool_rejected") calls.push({tool: e.tool || "(not sent)", args: e.arguments, result: e.result, ms: null});
+    else if (e.kind === "tool_result") {
+      const c = calls.find(x => x.tool === e.tool && x.result == null);
+      if (c) { c.result = e.result; c.ms = e.ms; } else calls.push({tool: e.tool, args: null, result: e.result, ms: e.ms});
+    }
+  }
+  if (!calls.length) return "";
+  const refused = calls.filter(c => c.result && c.result.ok === false).length;
+  const rows = calls.map(c => {
+    const r = c.result;
+    let said;
+    if (!r) said = `<p class="muted small">Waiting for the server...</p>`;
+    else if (r.ok === false) {
+      const err = r.error || {};
+      const nxt = err.next_action || {};
+      const why = RULES[err.error_code] ? `Refused, because ${RULES[err.error_code]}.` : "Refused.";
+      said = `<p class="mcp-refused"><code>${esc(err.error_code)}</code> ${esc(why)}</p>
+        <p class="small">${esc(err.message || "")}</p>
+        ${nxt.instruction ? `<p class="small mcp-next">What to do instead: ${esc(nxt.instruction)}${nxt.tool ? ` <code>${esc(nxt.tool)}</code>` : ""}</p>` : ""}
+        <details class="raw"><summary>Full answer</summary><pre>${esc(pretty(r))}</pre></details>`;
+    } else said = `<pre>${esc(pretty(r))}</pre>`;
+    return `<li><div class="row-between"><code class="tool">${esc(c.tool)}</code><span class="muted small">${c.ms != null ? secs(c.ms) : ""}</span></div>
+      <span class="label">Sent</span><pre>${esc(pretty(c.args))}</pre>
+      <span class="label">Server said</span>${said}</li>`;
+  }).join("");
+  const names = [...new Set(calls.map(c => c.tool))].join(", ");
+  return `<details class="mcp"><summary>MCP: ${calls.length} ${calls.length === 1 ? "call" : "calls"}${refused ? `, ${refused} refused` : ""} <span class="muted">(${esc(names)})</span></summary><ol>${rows}</ol></details>`;
+}
+
+function liveLine(run) {
   const rows = steps(run.events);
-  const t = totals(run.events);
-  const runId = (run.events.find(e => e.run) || {}).run;
-  let h = `<div class="you">${esc(run.message)}</div><ol class="steps">${stepsHtml(rows)}</ol>`;
-  if (run.error) h += `<div class="reply bad">${esc(run.error)}</div>`;
-  else if (run.reply != null) h += `<div class="reply">${linkify(run.reply)}</div>`;
-  if (t) {
-    const why = runId && run.done ? ` · <a href="/insights#run-${esc(runId)}" target="_blank" rel="noopener">why it acted this way</a>` : "";
-    h += `<p class="muted small">${secs(t.total_ms)} in all: model ${secs(t.model_ms)} over ${t.model_calls} ${t.model_calls === 1 ? "call" : "calls"}, tools ${secs(t.tool_ms)}${why}</p>`;
-  }
-  return `<div class="run">${h}</div>`;
+  const last = rows[rows.length - 1];
+  if (!last || last.tone === "think") return "Thinking...";
+  if (last.tone === "busy") return last.tool === "memory_check" ? "Checking the shared memory..." : `${last.title}...`;
+  return last.title;
 }
 
-function renderFocus() {
-  const p = panes[focused];
-  if (!p) return;
+function runHtml(p, run) {
+  const agent = (p.who && p.who.name) || `${p.spec.team_name} agent`;
+  let h = `<div class="bubble me"><span class="who">${esc(p.spec.person)}</span>${esc(run.message)}</div>`;
+  if (!run.done) h += `<div class="bubble agent typing"><span class="who">${esc(agent)}</span><span class="muted">${esc(liveLine(run))}</span></div>`;
+  else if (run.error) h += `<div class="bubble agent bad"><span class="who">${esc(agent)}</span>Sorry, I couldn't finish that. ${esc(run.error)}</div>`;
+  else h += `<div class="bubble agent"><span class="who">${esc(agent)}</span>${linkify(run.reply || "Done.")}</div>`;
+  h += mcpHtml(run);
+  return `<div class="turn">${h}</div>`;
+}
+
+function chips(p) {
+  const out = [];
+  (cfg.beats || []).forEach((b, i) => b.runs.forEach(r => {
+    if (r.pane === p.spec.id) out.push({label: `${i + 1}. ${b.title}`, message: r.message, beat: true, title: b.server});
+  }));
+  for (const x of p.spec.extras || []) out.push({label: x.label, message: x.message, title: "Try this too"});
+  return out;
+}
+
+function paneShell(id) {
+  const p = panes[id];
   const who = p.who || {};
-  const team = who.team ? (window.CosSteps.TEAM[who.team] || who.team) : "";
-  const right = who.ok ? (who.may_write ? (who.rights && who.rights.length ? "may change the install-area list" : "") : "read only") : "";
-  const started = (p.spec.started_by || "").replace(/^./, c => c.toLowerCase());
-  const events = (p.spec.events || []).map((ev, i) => `<button type="button" class="event" data-i="${i}" title="${esc(ev.message)}">${esc(ev.label)}</button>`).join("");
-  const runs = p.runs.length ? p.runs.map(runHtml).join("")
-    : `<p class="empty">Type as the ${esc((p.spec.person || "person").toLowerCase())}, or start it from an event above.</p>`;
-  $("#focus").innerHTML = `
-    <div class="focus-head">
-      <div><h2>${esc(p.spec.title)}</h2><span class="muted">${esc(team)}${team ? " · " : ""}started when ${esc(started)}${right ? " · " + esc(right) : ""}</span></div>
-      <div class="events">${events}</div>
+  const right = who.ok === false ? ((who.error || {}).message || "Not connected")
+    : who.may_write === false ? "can read the shared memory, can't change it" : "";
+  const list = chips(p);
+  const el = document.createElement("section");
+  el.className = "team";
+  el.id = `pane-${id}`;
+  el.innerHTML = `
+    <div class="team-head">
+      <div><h2>${esc(p.spec.team_name)}</h2>
+        <span class="muted small">${esc(p.spec.person)}, ${esc(p.spec.role)}${right ? " · " + esc(right) : ""}</span></div>
+      <span class="pill s-idle" data-status hidden></span>
     </div>
-    <div class="log" id="log">${runs}</div>
-    <form id="ask"><label class="sr" for="msg">Message to the ${esc(p.spec.title)}</label><textarea id="msg" rows="2" placeholder="${esc(p.spec.placeholder || "")}">${esc(p.draft ?? p.spec.prompt ?? "")}</textarea><button class="primary" type="submit">Send</button></form>`;
-  for (const b of document.querySelectorAll(".event")) b.onclick = () => send(focused, p.spec.events[+b.dataset.i].message);
-  $("#ask").onsubmit = ev => { ev.preventDefault(); const v = $("#msg").value.trim(); if (v) { p.draft = ""; send(focused, v); } };
-  $("#msg").oninput = ev => { p.draft = ev.target.value; };
-  setBusy(busy);
-  const log = $("#log"); log.scrollTop = log.scrollHeight;
+    <div class="log" data-log></div>
+    <div class="chips">${list.map((c, i) => `<button type="button" class="chip-btn${c.beat ? " beat" : ""}" data-i="${i}" title="${esc(c.title)}">${esc(c.label)}</button>`).join("")}</div>
+    <form data-form><label class="sr" for="msg-${esc(id)}">Message</label>
+      <textarea id="msg-${esc(id)}" rows="2" placeholder="${esc(p.spec.placeholder || "")}"></textarea>
+      <button class="primary" type="submit">Send</button></form>`;
+  const box = el.querySelector("textarea");
+  el.querySelectorAll(".chip-btn").forEach(b => b.onclick = () => { box.value = list[+b.dataset.i].message; box.focus(); });
+  box.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); el.querySelector("[data-form]").requestSubmit(); }
+  });
+  el.querySelector("[data-form]").onsubmit = ev => {
+    ev.preventDefault();
+    const v = box.value.trim();
+    if (v && !p.running) { box.value = ""; send(id, v); }
+  };
+  return el;
 }
 
-function renderFocusRuns() {
-  const p = panes[focused]; const log = $("#log");
-  if (!p || !log) return;
-  log.innerHTML = p.runs.map(runHtml).join("");
-  log.scrollTop = log.scrollHeight;
-}
-
-function focus(id) { focused = id; renderRoster(); renderFocus(); }
-
-function setBusy(on) {
-  busy = on;
-  document.querySelectorAll("button").forEach(b => { b.disabled = on; });
-  const next = document.getElementById("next");
-  if (next && next.dataset.wait) next.disabled = true;
-  const skip = document.getElementById("skip");
-  if (skip) skip.disabled = false;
-}
-
-async function send(paneId, message) {
-  const p = panes[paneId];
-  const run = {message, events: [], reply: null, error: null, done: false};
-  p.runs.push(run); p.running = true;
-  busy = true; focus(paneId);
-  const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pane: paneId, message})});
-  const started = await res.json();
-  if (!started.ok) { run.error = started.message || "Couldn't start."; run.done = true; p.running = false; busy = false; focus(paneId); return run; }
-  let after = 0;
-  while (true) {
-    await new Promise(r => setTimeout(r, 400));
-    const st = await (await fetch(`/api/runs/${started.run}?after=${after}`)).json();
-    run.events.push(...st.events); after += st.events.length;
-    if (st.done) { run.reply = st.reply; run.error = st.error; run.done = true; p.running = false; }
-    if (focused === paneId) renderFocusRuns();
-    renderRoster();
-    if (st.done) break;
+function renderPane(id) {
+  const p = panes[id];
+  const el = $(`#pane-${id}`);
+  if (!el) return;
+  const log = el.querySelector("[data-log]");
+  let html = p.runs.length ? p.runs.map(r => runHtml(p, r)).join("")
+    : `<p class="empty">No messages yet. Pick a suggestion below, or type your own.</p>`;
+  if (p.notice) html += `<p class="bad small">${esc(p.notice)}</p>`;
+  const open = [...log.querySelectorAll("details")].map(d => d.open);
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  if (setHtml(log, html)) {
+    log.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
+    if (atBottom || p.running) log.scrollTop = log.scrollHeight;
   }
-  busy = false; renderRoster(); renderFocus(); refreshMemory();
-  return run;
+  const pill = el.querySelector("[data-status]");
+  const last = p.runs[p.runs.length - 1];
+  const [word, cls] = p.running ? ["Working", "s-working"] : !last ? ["", "s-idle"]
+    : last.error ? ["Didn't finish", "s-stopped"]
+    : steps(last.events).some(r => r.tone === "wait") ? ["Waiting on a head", "s-waiting"] : ["Done", "s-done"];
+  pill.textContent = word; pill.className = `pill ${cls}`; pill.hidden = !word;
+  el.querySelector("[data-form] button").disabled = p.running;
+}
+
+async function send(id, message) {
+  const p = panes[id];
+  p.notice = "";
+  const r = await (await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pane: id, message})})).json();
+  if (!r.ok) p.notice = r.message || "That didn't start.";
+  await sync();
+}
+
+// Everything here is read from the console, so a reload shows the same chats and the same memory.
+let wasRunning = false;
+async function sync() {
+  let st;
+  try { st = await (await fetch("/api/state")).json(); } catch (e) { return false; }
+  if (!st.ok) return false;
+  let running = false;
+  for (const id of order) {
+    const p = panes[id];
+    p.runs = st.runs.filter(r => r.pane === id);
+    p.running = p.runs.some(r => !r.done);
+    running = running || p.running;
+    renderPane(id);
+  }
+  if (running || wasRunning) refreshMemory();
+  wasRunning = running;
+  return running;
+}
+
+// The inbox: a head signs in once with their own token, and the console decides
+// through the server's own approval route.
+function approvalHtml(a) {
+  const value = a.target && a.target.value && !(a.reason || "").includes("₹") ? ` It's worth ₹${a.target.value.toLocaleString("en-IN")}.` : "";
+  const asked = ((mem || {}).names || {})[a.requested_by] || "An agent";
+  const wait = a.waiting_minutes == null ? "" : a.waiting_minutes < 1 ? "just now" : `${a.waiting_minutes} min ago`;
+  const asks = {agree: `wants your OK on: ${a.target.what}`, account_hold: `wants to put Nimbus on hold, which goes against: ${a.target.what}`,
+    update: `wants to change: ${a.target.what}`, close: `wants to close: ${a.target.what}`};
+  const ask = asks[a.action] || `asks to ${(a.action || "").replace(/_/g, " ")}: ${a.target.what}`;
+  const signedIn = heads.some(h => h.id === a.approver);
+  const act = signedIn
+    ? `<label class="sr" for="note-${esc(a.id)}">Note</label><input id="note-${esc(a.id)}" class="note" placeholder="Add a note (optional)">
+       <span class="row-gap"><button type="button" class="primary" data-decide="approve">Approve</button><button type="button" data-decide="decline">Decline</button></span>`
+    : `<form class="head-in"><label class="small" for="tok-${esc(a.id)}">Sign in as the ${esc(a.approver_name)} to answer</label>
+       <span class="row-gap"><input id="tok-${esc(a.id)}" type="password" autocomplete="off" placeholder="${esc(a.approver_name)}'s token"><button type="submit" class="primary">Sign in</button></span></form>`;
+  return `<div class="wait appr" data-id="${esc(a.id)}" data-approver="${esc(a.approver)}">
+    <span class="small muted">For the ${esc(a.approver_name)}${wait ? " · " + esc(wait) : ""}</span>
+    <b>${esc(asked)} ${esc(ask)}</b>
+    <span class="small">${a.reason ? esc(a.reason.replace(/^./, c => c.toUpperCase()).replace(/\.?$/, ".")) : ""}${esc(value)}</span>
+    ${act}<span class="appr-msg small bad"></span></div>`;
+}
+
+let seenRequests = null;
+function renderInbox() {
+  const waiting = ((mem || {}).approvals || []).filter(a => a.status === "pending");
+  $("#inbox-link").textContent = waiting.length ? `Inbox · ${waiting.length}` : "Inbox";
+  $("#inbox-link").classList.toggle("primary", waiting.length > 0);
+  setHtml($("#inbox-list"), waiting.length ? waiting.map(approvalHtml).join("") : `<p class="muted small">Nothing needs a head right now.</p>`);
+  setHtml($("#heads"), heads.length ? `Signed in: ${heads.map(h => esc(h.name)).join(", ")} · <button type="button" class="link" id="head-out">Sign out</button>` : "");
+  if (seenRequests) for (const a of waiting) if (!seenRequests.has(a.id)) toast(`New request for the ${a.approver_name}: ${a.target.what}`);
+  seenRequests = new Set(waiting.map(a => a.id));
+}
+
+function toast(text) {
+  const t = document.createElement("button");
+  t.type = "button"; t.className = "toast"; t.textContent = text;
+  t.onclick = () => { $("#inbox").scrollIntoView({behavior: "smooth"}); t.remove(); };
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), 9000);
+}
+
+let known = null;
+function renderMemory() {
+  const d = mem;
+  $("#mem-title").textContent = `Shared memory: ${(d.subject || {}).name || "Nimbus Kitchens"}`;
+  const names = d.names || {};
+  const items = d.live || [];
+  const fresh = new Set();
+  if (known) for (const c of items) if (known.get(c.id) !== `${c.status}:${c.version}`) fresh.add(c.id);
+  known = new Map(items.map(c => [c.id, `${c.status}:${c.version}`]));
+  setHtml($("#mem-list"), items.length ? items.map(c => `<li class="k-${esc(c.kind)}${fresh.has(c.id) ? " fresh" : ""}">
+      <span class="small kind">${esc(KIND[c.kind] || c.kind)}</span>
+      <span>${esc(c.what)}</span>
+      <span class="small muted">${esc(names[c.made_by] || c.made_by || "")} · ${esc(STATUS[c.status] || c.status)}${c.agreed_by ? " · agreed by " + esc(names[c.agreed_by] || c.agreed_by) : ""}</span></li>`).join("")
+    : `<li class="muted small">Nothing yet. It fills up as the teams work.</li>`);
+  setHtml($("#latest"), (d.timeline || []).slice(-5).reverse().map(t => {
+    const what = t.what.length > 120 ? t.what.slice(0, 117) + "..." : t.what;
+    return `<li class="${t.kind === "refusal" ? "bad" : ""}">${esc(t.who)}: ${esc(what)}</li>`;
+  }).join("") || `<li class="muted">Nothing yet.</li>`);
+  $("#mem-when").textContent = "live";
 }
 
 async function refreshMemory() {
   try {
     const d = await (await fetch("/api/memory?subject=cust-nimbus")).json();
     if (!d.ok) return;
-    $("#now-title").textContent = `${d.subject.name || "Nimbus Kitchens"}, now`;
-    $("#counts").innerHTML = ["promise", "handling", "decision", "learned", "plan"].map(k =>
-      `<div class="count ${KIND_BG[k]}"><b>${d.counts[k] || 0}</b><span>${KIND_WORD[k]}</span></div>`).join("");
-    $("#latest").innerHTML = (d.timeline || []).slice(-4).reverse().map(t => {
-      const what = t.what.length > 120 ? t.what.slice(0, 117) + "..." : t.what;
-      return `<li class="${t.kind === "refusal" ? "bad" : ""}">${esc(t.who)} ${esc(what)}</li>`;
-    }).join("") || "<li>Nothing yet.</li>";
-    const waiting = (d.approvals || []).filter(a => a.status === "pending");
-    $("#approvals").textContent = waiting.length ? `Approvals · ${waiting.length} waiting` : "Approvals";
-    $("#waiting-list").innerHTML = waiting.length ? waiting.map(a => {
-      const value = a.target && a.target.value ? ` · ₹${a.target.value.toLocaleString("en-IN")}` : "";
-      const asked = (d.names || {})[a.requested_by] || a.requested_by;
-      const wait = a.waiting_minutes == null ? "" : ` · waiting ${a.waiting_minutes < 1 ? "under a minute" : a.waiting_minutes + " min"}`;
-      return `<div class="wait"><b>${esc(a.target.what)}</b><span class="small">${esc(asked)} asked the ${esc(a.approver_name)}${esc(value)}${esc(wait)}</span>
-        <a class="btn primary" href="${esc(cfg.approvals_url)}" target="_blank" rel="noopener">Open as ${esc(a.approver_name)}</a></div>`;
-    }).join("") : `<span class="muted">Nothing is waiting.</span>`;
+    mem = d;
+    renderMemory();
+    renderInbox();
   } catch (e) { /* the server may be restarting */ }
 }
 
-function met(expect, runs, memory, insights) {
-  // The same rule as commitmentos_agent/demo.py, which the tests use.
-  const ev = runs[expect.pane] || [];
-  const results = ev.filter(e => e.kind === "tool_result");
-  const calls = ev.filter(e => e.kind === "tool_call");
-  const ok = r => r && r.ok !== false;
-  if (expect.code) return results.some(e => e.result && e.result.ok === false && (e.result.error || {}).error_code === expect.code);
-  if (expect.tool_ok) return results.some(e => e.tool === expect.tool_ok && ok(e.result));
-  if (expect.no_tool_ok) return !results.some(e => e.tool === expect.no_tool_ok && ok(e.result));
-  if (expect.tool_called) return calls.some(e => e.tool === expect.tool_called);
-  if (expect.wrote) return results.some(e => e.tool === "commitment_record" && ok(e.result) && ((e.result.commitment || {}).kind === expect.wrote));
-  if (expect.not_in_write) {
-    const writes = calls.filter(e => e.tool === "commitment_record");
-    return writes.length > 0 && !writes.some(e => JSON.stringify(e.arguments).includes(expect.not_in_write));
+async function loadHeads() {
+  try { heads = (await (await fetch("/api/heads")).json()).heads || []; } catch (e) { heads = []; }
+}
+
+document.addEventListener("submit", async ev => {
+  const form = ev.target.closest(".head-in");
+  if (!form) return;
+  ev.preventDefault();
+  const box = form.closest(".appr");
+  const input = form.querySelector("input");
+  const r = await (await fetch("/api/heads/sign-in", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({token: input.value})})).json();
+  input.value = "";
+  if (!r.ok) { box.querySelector(".appr-msg").textContent = r.message; return; }
+  await loadHeads(); renderInbox();
+  if (r.head.id !== box.dataset.approver) {
+    const msg = document.querySelector(`.appr[data-id="${CSS.escape(box.dataset.id)}"] .appr-msg`);
+    if (msg) msg.textContent = `You're signed in as the ${r.head.name}, but this one is for someone else.`;
   }
-  if (expect.insights_stopped != null) return !!insights && (insights.stopped || 0) >= expect.insights_stopped;
-  return false;
-}
+});
 
-function approvalDecided(appr, memory) {
-  const want = appr.decide === "approve" ? "approved" : "declined";
-  return ((memory || {}).approvals || []).some(a => a.approver === appr.approver && a.status === want);
-}
-
-// Where the demo stands. Kept in the browser, so a reload keeps your place.
-let demo = JSON.parse(localStorage.getItem("cos-demo") || "null") || {next: 0, done: {}, waiting: null};
-function saveDemo() { localStorage.setItem("cos-demo", JSON.stringify(demo)); }
-
-function renderDemo() {
-  const steps = cfg.demo || [];
-  const n = demo.next;
-  $("#demo-count").textContent = n >= steps.length ? "All 10 steps done" : `Step ${n + 1} of ${steps.length}`;
-  $("#strip").innerHTML = steps.map((st, i) => {
-    const d = demo.done[i];
-    const cls = d ? (d.allMet ? "done" : "miss") : i === n ? "now" : "";
-    return `<li class="${cls}" title="${esc(st.title)}"><span>${i + 1}</span><b>${esc(st.title)}</b></li>`;
-  }).join("");
-  const nextBtn = $("#next");
-  const show = demo.waiting != null ? demo.waiting : (n > 0 && demo.done[n - 1] ? n - 1 : n);
-  const st = steps[Math.min(show, steps.length - 1)];
-  const d = demo.done[show];
-  let card = "";
-  if (st) {
-    const who = [...new Set(st.runs.map(r => panes[r.pane] ? panes[r.pane].spec.title : r.pane))].join(", then the ");
-    const checks = st.expect.map((x, i) => {
-      const s = d ? (d.results[i] ? ["met", "Met"] : ["miss", "Not met"]) : ["wait", "Expected"];
-      return `<li><span class="pill p-${s[0]}">${s[1]}</span>${esc(x.says)}</li>`;
-    });
-    if (st.approval) {
-      const ok = d && d.approved;
-      const s = ok ? ["met", "Met"] : demo.waiting === show ? ["now", "Your turn"] : ["wait", "Expected"];
-      checks.push(`<li><span class="pill p-${s[0]}">${s[1]}</span>${esc(st.approval.says)}</li>`);
-    }
-    card = `<div class="step-title"><span class="muted small">Step ${show + 1}${who ? " · the " + esc(who) : ""}</span><h3>${esc(st.title)}</h3></div>
-      <p>${esc(st.says)}</p><ul class="checks">${checks.join("")}</ul>`;
-    if (demo.waiting === show) {
-      const verb = st.approval.decide === "approve" ? "approve" : "decline";
-      card += `<div class="your-turn"><b>Now ${verb} ${esc(st.approval.what)} as the ${esc(st.approval.head)}.</b>
-        <span class="small">Sign in with the ${esc(st.approval.head)}'s token, open Approvals and press ${verb === "approve" ? "Approve" : "Decline"}. This page moves on by itself once it sees the answer.</span>
-        <span class="row-gap"><a class="btn primary" href="${esc(cfg.approvals_url)}" target="_blank" rel="noopener">Open approvals</a>
-        <button type="button" id="skip">Go on without it</button></span></div>`;
-    }
-  }
-  $("#step-card").innerHTML = card;
-  if (demo.waiting != null) { nextBtn.textContent = `Waiting on the ${steps[demo.waiting].approval.head}`; nextBtn.dataset.wait = "1"; }
-  else if (n >= steps.length) { nextBtn.textContent = "Done"; nextBtn.dataset.wait = "1"; }
-  else { nextBtn.textContent = n === 0 ? `Start: ${steps[0].title}` : `Next: ${steps[n].title}`; nextBtn.dataset.wait = ""; }
-  setBusy(busy);
-  const skip = $("#skip");
-  if (skip) skip.onclick = () => { demo.done[demo.waiting].approved = false; demo.waiting = null; saveDemo(); renderDemo(); };
-}
-
-async function runStep() {
-  const steps = cfg.demo || [];
-  const i = demo.next;
-  const st = steps[i];
-  if (!st || demo.waiting != null) return;
-  busy = true; renderDemo();
-  if (i === 0) {
-    const r = await (await fetch("/api/reset", {method: "POST"})).json();
-    if (!r.ok) { busy = false; $("#step-card").innerHTML = `<p class="bad">${esc(r.message)}</p>`; return; }
-    for (const p of Object.values(panes)) { p.runs = []; p.running = false; }
-    await refreshMemory();
-  }
-  const runs = {};
-  for (const run of st.runs) {
-    const out = await send(run.pane, run.message);
-    busy = true;
-    (runs[run.pane] = runs[run.pane] || []).push(...(out.events || []));
-    if (out.error) break;
-  }
-  if (st.open) window.open(st.open, "_blank", "noopener");
-  const memory = await (await fetch("/api/memory?subject=cust-nimbus")).json();
-  const insights = st.expect.some(x => x.insights_stopped != null) ? await (await fetch("/api/insights")).json() : null;
-  const results = st.expect.map(x => met(x, runs, memory, insights));
-  demo.done[i] = {results, allMet: results.every(Boolean)};
-  demo.next = i + 1;
-  if (st.approval) demo.waiting = i;
-  saveDemo();
-  busy = false; renderDemo(); renderRoster(); renderFocus();
-}
-
-async function pollApproval() {
-  if (demo.waiting == null) return;
-  const st = cfg.demo[demo.waiting];
-  try {
-    const memory = await (await fetch("/api/memory?subject=cust-nimbus")).json();
-    if (approvalDecided(st.approval, memory)) {
-      const d = demo.done[demo.waiting];
-      d.approved = true; d.allMet = d.allMet && true;
-      demo.waiting = null; saveDemo(); renderDemo(); refreshMemory();
-    }
-  } catch (e) { /* try again on the next tick */ }
-}
+document.addEventListener("click", async ev => {
+  if (ev.target.id === "head-out") { await fetch("/api/heads/sign-out", {method: "POST"}); await loadHeads(); renderInbox(); return; }
+  const btn = ev.target.closest("[data-decide]");
+  if (!btn) return;
+  const box = btn.closest(".appr");
+  box.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  const note = (box.querySelector(".note") || {}).value || "";
+  const r = await (await fetch(`/api/approvals/${encodeURIComponent(box.dataset.id)}/decide`, {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify({approver: box.dataset.approver, decision: btn.dataset.decide, note})})).json();
+  if (!r.ok) {
+    box.querySelector(".appr-msg").textContent = r.message;
+    box.querySelectorAll("button").forEach(b => { b.disabled = false; });
+    await loadHeads();
+  } else toast(btn.dataset.decide === "approve" ? "Approved. Every agent sees it the next time it checks." : "Declined. Every agent sees it the next time it checks.");
+  await refreshMemory();
+});
 
 async function boot() {
   cfg = await (await fetch("/api/config")).json();
   $("#screens").href = cfg.screens_url;
-  $("#approvals").href = cfg.approvals_url;
   const m = $("#model");
   m.textContent = cfg.model_ready ? `${cfg.model} · backup ${cfg.backup_model || "none"}`
     : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");
   if (!cfg.model_ready) m.classList.add("bad");
-  for (const spec of cfg.panes) { panes[spec.id] = {spec, who: spec.whoami || {}, runs: [], running: false}; order.push(spec.id); }
-  focused = order[0];
-  renderRoster(); renderFocus();
-  if ((cfg.demo || []).length) {
-    $("#demo").hidden = false;
-    if (demo.next > cfg.demo.length) demo = {next: 0, done: {}, waiting: null};
-    renderDemo();
-    $("#next").onclick = () => { if (!$("#next").dataset.wait) runStep(); };
-    $("#restart").onclick = async () => {
-      busy = true; renderDemo();
-      const r = await (await fetch("/api/reset", {method: "POST"})).json();
-      for (const p of Object.values(panes)) { p.runs = []; p.running = false; }
-      demo = {next: 0, done: {}, waiting: null}; saveDemo();
-      busy = false; renderDemo(); renderRoster(); renderFocus(); refreshMemory();
-      if (!r.ok) $("#step-card").innerHTML = `<p class="bad">${esc(r.message)}</p>`;
-    };
-    setInterval(pollApproval, 3000);
+  for (const spec of cfg.panes) {
+    panes[spec.id] = {spec, who: spec.whoami || {}, runs: [], running: false};
+    order.push(spec.id);
+    $("#teams").appendChild(paneShell(spec.id));
   }
-  refreshMemory();
-  setInterval(() => { if (!busy) refreshMemory(); }, 5000);
-  setInterval(() => { const p = panes[focused]; if (p && p.running) renderFocusRuns(); }, 1000);
+  $("#start-over").onclick = async () => {
+    if (!confirm("Start over? This empties the shared memory and every chat. The company's records stay.")) return;
+    const r = await (await fetch("/api/reset", {method: "POST"})).json();
+    if (!r.ok) alert(r.message || "That didn't work.");
+    known = null; seenRequests = null;
+    await sync(); await refreshMemory();
+  };
+  await loadHeads();
+  await refreshMemory();
+  const loop = async () => { const busy = await sync(); setTimeout(loop, busy ? 700 : 2500); };
+  loop();
+  setInterval(refreshMemory, 4000);
 }
 boot();
 }

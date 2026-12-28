@@ -143,7 +143,8 @@ def link_chart(tx: GraphTx, subject_id: str, live: list[dict[str, Any]], approva
     for a in approvals:
         if a["status"] != "pending" or a["target"]["id"] not in live_ids:
             continue
-        lines.append(f'  {_mid(a["id"])}{{{{"Waiting on {_mtext(a["approver_name"], 24)}<br/><small>{_mtext(a["action"].replace("_", " "), 24)}</small>"}}}}:::approval')
+        # No braces: the Prefab renderer reads {{ ... }} in any text as a template and drops it.
+        lines.append(f'  {_mid(a["id"])}[["Waiting on {_mtext(a["approver_name"], 24)}<br/><small>{_mtext(a["action"].replace("_", " "), 24)}</small>"]]:::approval')
         lines.append(f"  {_mid(a['id'])} ==> {_mid(a['target']['id'])}")
     lines += [
         "  classDef record fill:#f5f4ee,stroke:#b8b5a8,color:#1f1e1d",
