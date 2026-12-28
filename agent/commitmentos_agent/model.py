@@ -23,6 +23,7 @@ class ToolCall:
 class ModelTurn:
     text: str | None
     tool_calls: list[ToolCall] = field(default_factory=list)
+    usage: dict[str, int] = field(default_factory=dict)  # tokens in, out and thinking, when the model says
 
 
 @dataclass
@@ -49,6 +50,28 @@ def models_from_env() -> tuple[str | None, str | None]:
     main = os.environ.get("GEMINI_MODEL", "").strip() or None
     fallback = os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or None
     return main, fallback
+
+
+DEFAULT_TIMEOUT_SECONDS = 30.0  # MODEL_TIMEOUT_SECONDS in .env overrides it
+
+
+def timeout_from_env() -> float:
+    """MODEL_TIMEOUT_SECONDS: how long one model call may take before it counts as slow and is retried."""
+    raw = os.environ.get("MODEL_TIMEOUT_SECONDS", "").strip()
+    try:
+        value = float(raw) if raw else DEFAULT_TIMEOUT_SECONDS
+    except ValueError:
+        value = DEFAULT_TIMEOUT_SECONDS
+    return value if value > 0 else DEFAULT_TIMEOUT_SECONDS
+
+
+def thinking_from_env() -> str | None:
+    """GEMINI_THINKING_LEVEL: minimal, low, medium or high. Empty leaves the model's own default."""
+    return os.environ.get("GEMINI_THINKING_LEVEL", "").strip().lower() or None
+
+
+class ModelTimeout(TimeoutError):
+    """One model call took longer than MODEL_TIMEOUT_SECONDS."""
 
 
 def _clean_schema(schema: dict[str, Any]) -> dict[str, Any]:
@@ -78,9 +101,17 @@ class GeminiModel:
             raise RuntimeError("Set GEMINI_MODEL in .env, for example GEMINI_MODEL=gemini-3.5-flash.")
         # The backup for when the main model stays busy; none unless GEMINI_FALLBACK_MODEL is set.
         self.fallback_name = fallback
-        self._client = genai.Client(api_key=key)
+        from google.genai import types
+
+        self.timeout = timeout_from_env()
+        self.thinking = thinking_from_env()
+        # The SDK gives up after the timeout; the runner then retries or falls back.
+        self._client = genai.Client(
+            api_key=key, http_options=types.HttpOptions(timeout=int(self.timeout * 1000))
+        )
         self._contents: list[Any] = []
         self._config: Any = None
+        self._turn = 0  # a call the runner gave up on must not add its late answer
 
     def use_fallback(self) -> bool:
         """Switch to the fallback model, keeping the conversation. False if none is set."""
@@ -103,14 +134,34 @@ class GeminiModel:
             tools=[types.Tool(function_declarations=decls)],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             temperature=0,
+            thinking_config=types.ThinkingConfig(thinking_level=self.thinking) if self.thinking else None,
         )
         self._contents = [types.Content(role="user", parts=[types.Part.from_text(text=user_message)])]
 
+    def abandon(self) -> None:
+        """The runner stopped waiting for the call in flight; drop its answer if it comes."""
+        self._turn += 1
+
     def next_turn(self) -> ModelTurn:
-        resp = self._client.models.generate_content(model=self.name, contents=self._contents, config=self._config)
+        self._turn += 1
+        mine = self._turn
+        try:
+            resp = self._client.models.generate_content(model=self.name, contents=self._contents, config=self._config)
+        except Exception as exc:
+            if _timed_out(exc):
+                raise ModelTimeout(f"{self.name} took longer than {self.timeout:g} s") from exc
+            raise
+        if mine != self._turn:
+            raise ModelTimeout(f"{self.name} answered after the runner stopped waiting")
+        meta = getattr(resp, "usage_metadata", None)
+        usage = {k: v for k, v in {
+            "tokens_in": getattr(meta, "prompt_token_count", None),
+            "tokens_out": getattr(meta, "candidates_token_count", None),
+            "tokens_thinking": getattr(meta, "thoughts_token_count", None),
+        }.items() if isinstance(v, int)}
         candidate = resp.candidates[0] if resp.candidates else None
         if candidate is None or candidate.content is None:
-            return ModelTurn(text="(The model returned nothing.)")
+            return ModelTurn(text="(The model returned nothing.)", usage=usage)
         # Keep the model's turn as it came, so its thought signatures go back with it.
         self._contents.append(candidate.content)
         calls, texts = [], []
@@ -119,7 +170,7 @@ class GeminiModel:
                 calls.append(ToolCall(part.function_call.name, dict(part.function_call.args or {}), part.function_call.id))
             elif part.text and not part.thought:
                 texts.append(part.text)
-        return ModelTurn(text="\n".join(texts).strip() or None, tool_calls=calls)
+        return ModelTurn(text="\n".join(texts).strip() or None, tool_calls=calls, usage=usage)
 
     def add_tool_results(self, results: list[tuple[ToolCall, dict[str, Any]]]) -> None:
         from google.genai import types
@@ -134,6 +185,19 @@ class GeminiModel:
         from google.genai import types
 
         self._contents.append(types.Content(role="user", parts=[types.Part.from_text(text=text)]))
+
+
+def _timed_out(exc: BaseException) -> bool:
+    """True when an SDK or network error means the call ran out of time."""
+    seen: BaseException | None = exc
+    while seen is not None:
+        if isinstance(seen, TimeoutError) or "Timeout" in type(seen).__name__:
+            return True
+        text = str(seen)
+        if "timed out" in text.lower() or "DEADLINE_EXCEEDED" in text:
+            return True
+        seen = seen.__cause__ or seen.__context__
+    return False
 
 
 class ScriptedModel:

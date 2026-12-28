@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 console = "commitmentos_agent.cli:main"
+timings = "commitmentos_agent.timings:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -66,6 +66,9 @@
              border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; background: var(--bg); color: var(--ink); }
   textarea:focus { outline: 2px solid #ecc9b9; border-color: var(--clay); }
   .busy { color: var(--clay-dark); font-size: 12px; }
+  .ms { color: var(--muted); font: 11px var(--mono, ui-monospace, monospace); margin-left: .35rem; }
+  .step.think { border-left-color: var(--line); color: var(--muted); }
+  .step.total { border-left-color: var(--line); color: var(--muted); }
 </style>
 </head>
 <body>
@@ -84,6 +87,8 @@
 <script>
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const secs = ms => ms == null ? "" : (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+const took = ms => ms == null ? "" : `<span class="ms">${secs(ms)}</span>`;
 const brief = v => { const s = JSON.stringify(v ?? {}); return s.length > 220 ? s.slice(0, 217) + "..." : s; };
 
 function stepHtml(e) {
@@ -103,7 +108,13 @@ function stepHtml(e) {
     if (r.approval) extra = ` waiting on ${esc(r.approval.approver_name)}`;
     if (r.approval_id && r.status === "pending") extra = ` waiting on ${esc(r.approver_name)}`;
     if (r.replayed) extra += " (replayed)";
-    return `<div class="step ok"><span class="label">ok</span>${esc(e.tool)}${extra}</div>`;
+    return `<div class="step ok"><span class="label">ok</span>${esc(e.tool)}${extra}${took(e.ms)}</div>`;
+  }
+  if (e.kind === "parallel_reads") return `<div class="step think"><span class="label">together</span>${e.tools.length} lookups ran at once${took(e.ms)}</div>`;
+  if (e.kind === "model_slow") return `<div class="step retry"><span class="label">model slow</span>no answer in ${e.timeout_seconds}s, retrying in ${e.after_seconds}s</div>`;
+  if (e.kind === "final" && e.timing) {
+    const t = e.timing;
+    return `<div class="step total"><span class="label">time</span>${secs(t.total_ms)} in all: model ${secs(t.model_ms)} over ${t.model_calls} ${t.model_calls === 1 ? "call" : "calls"}, tools ${secs(t.tool_ms)}</div>`;
   }
   if (e.kind === "retry") return `<div class="step retry"><span class="label">retry</span>${esc(e.tool)} in ${e.after_seconds}s, same request_id</div>`;
   if (e.kind === "model_busy") return `<div class="step retry"><span class="label">model busy</span>retrying in ${e.after_seconds}s</div>`;
@@ -130,14 +141,32 @@ async function send(pane, message) {
   const started = await res.json();
   if (!started.ok) { busy.textContent = started.message || "Couldn't start."; pane.el.querySelectorAll("button").forEach(b => b.disabled = false); return; }
   let after = 0;
+  let thinking = null;  // the live line while the model works on its next step
   while (true) {
     await new Promise(r => setTimeout(r, 400));
     const st = await (await fetch(`/api/runs/${started.run}?after=${after}`)).json();
-    for (const e of st.events) { const h = stepHtml(e); if (h) busy.insertAdjacentHTML("beforebegin", h); }
+    for (const e of st.events) {
+      if (e.kind === "model_call_start") {
+        thinking = document.createElement("div");
+        thinking.className = "step think"; thinking.dataset.start = Date.now(); thinking.dataset.model = e.model || "model";
+        busy.before(thinking);
+        continue;
+      }
+      if (e.kind === "model_choice" && thinking) {
+        const u = e.usage || {};
+        const tok = u.tokens_in ? ` · ${u.tokens_in} in, ${u.tokens_out || 0} out${u.tokens_thinking ? ", " + u.tokens_thinking + " thinking" : ""}` : "";
+        thinking.innerHTML = `<span class="label">model</span>${esc(e.model || thinking.dataset.model)} answered${took(e.ms)}<span class="ms">${esc(tok)}</span>`;
+        thinking = null;
+        continue;
+      }
+      const h = stepHtml(e); if (h) busy.insertAdjacentHTML("beforebegin", h);
+    }
+    if (thinking) thinking.innerHTML = `<span class="label">model</span>${esc(thinking.dataset.model)} is working<span class="ms">${((Date.now() - thinking.dataset.start) / 1000).toFixed(0)} s</span>`;
     after += st.events.length;
     log.scrollTop = log.scrollHeight;
     if (st.done) {
       busy.remove();
+      if (thinking) thinking.innerHTML = `<span class="label">model</span>${esc(thinking.dataset.model)} gave no answer`;
       if (st.error) log.insertAdjacentHTML("beforeend", `<div class="msg agent" style="color:var(--bad)">${esc(st.error)}</div>`);
       else log.insertAdjacentHTML("beforeend", `<div class="msg agent">${linkify(st.reply || "(no reply)")}</div>`);
       log.scrollTop = log.scrollHeight;

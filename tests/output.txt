@@ -1,4 +1,4 @@
-CommitmentOS test run: 42 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 49 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
@@ -9,6 +9,13 @@ PASSED  tests/agent/test_runner.py::test_busy_model_is_retried[memory]
 PASSED  tests/agent/test_runner.py::test_busy_model_falls_back[memory]
 PASSED  tests/agent/test_runner.py::test_busy_model_without_fallback_gives_a_plain_error[memory]
 PASSED  tests/agent/test_runner.py::test_model_settings_come_from_env
+PASSED  tests/agent/test_runner.py::test_hung_model_call_times_out_and_is_retried[memory]
+PASSED  tests/agent/test_runner.py::test_model_timeout_comes_from_env
+PASSED  tests/agent/test_runner.py::test_reads_in_one_turn_run_together_and_keep_their_order[memory]
+PASSED  tests/agent/test_runner.py::test_a_write_in_the_turn_keeps_calls_in_order[memory]
+PASSED  tests/agent/test_runner.py::test_every_step_is_timed_and_timings_sums_them[memory]
+PASSED  tests/agent/test_runner.py::test_read_tools_are_marked_read_only[memory]
+PASSED  tests/agent/test_runner.py::test_memory_check_names_its_record[memory]
 PASSED  tests/contract/test_approvals.py::test_agent_cannot_approve[memory]
 PASSED  tests/contract/test_approvals.py::test_sales_head_declines_the_hold[memory]
 PASSED  tests/contract/test_approvals.py::test_approve_rechecks_the_version[memory]
