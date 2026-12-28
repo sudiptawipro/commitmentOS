@@ -77,3 +77,17 @@ def test_head_agrees_to_a_promise_over_the_limit(mcp):
     assert resp.json()["target"]["status"] == "in_force"
     promise = mcp.call("billing", "memory_check", {"subject_id": "inv-902"})["promises"][0]
     assert promise["status"] == "in_force" and promise["agreed_by"] == "sales-head"
+
+
+def test_admin_reset_puts_the_demo_back_and_needs_the_admin_token(mcp):
+    mcp.call("support", "commitment_record", {"kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"],
+                                              "heard_from": "Nimbus ops desk", "applies_when": "Before messaging"})
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 5
+    for token in (None, "t-sales", "t-sales-head"):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        assert mcp.http("POST", "/admin/reset", headers=headers).status_code == 401
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 5
+    resp = mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"})
+    assert resp.status_code == 200 and resp.json()["ok"] is True
+    assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 4
+    assert "admin" not in " ".join(mcp.tools())

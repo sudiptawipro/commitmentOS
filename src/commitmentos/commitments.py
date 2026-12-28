@@ -23,6 +23,7 @@ _PUBLIC_FIELDS = (
     "reason",
     "ends_when",
     "applies_when",
+    "heard_from",
     "happens_when",
     "since",
     "on",

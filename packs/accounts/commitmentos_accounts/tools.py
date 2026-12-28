@@ -136,7 +136,8 @@ class AccountsPack:
             raise Refusal("VALIDATION_ERROR", f"{invoice_id} is not an invoice.")
         tx.lock(invoice_id)
         if inv.get("status") == "sent":
-            return {"ok": True, "invoice": self._invoice_view(inv), "already_sent": True}
+            return {"ok": True, "invoice": self._invoice_view(inv), "already_sent": True,
+                    "note": "This invoice was sent earlier. Nothing to send or write down; tell the person."}
         to_send = lines if lines is not None else list(inv.get("lines") or [])
         known = {line.get("item") for line in inv.get("lines") or []}
         for line in to_send:
@@ -257,6 +258,13 @@ class AccountsPack:
         core.approvals.add_action("account_hold", self._hold_applier)
         store = core.store
         pack = self
+
+        def reset_demo() -> None:
+            from commitmentos_accounts.seed import reset
+
+            reset(store, today=pack.today(), areas=pack.areas)
+
+        core.on_reset(reset_demo)
 
         @core.tool("customer_read", read_only=True)
         def customer_read(

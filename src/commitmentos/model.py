@@ -35,7 +35,7 @@ MUST_CARRY: dict[str, tuple[str, ...]] = {
     "promise": ("ends_when",),
     "handling": (),  # "since" is set by the server
     "decision": ("reason",),
-    "learned": ("applies_when",),
+    "learned": ("applies_when", "heard_from"),
     "plan": ("happens_when",),
     "note": ("on",),
 }

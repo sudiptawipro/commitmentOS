@@ -15,6 +15,7 @@ Every write runs in one transaction that also writes its Event.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -129,6 +130,22 @@ class MemoryService:
             "reminder": "Respect every item here before you act. Write down what you promise, plan or decide.",
         }
 
+    def _check_heard_from(self, tx: GraphTx, heard_from: str) -> None:
+        """A lesson is what a person told us. An agent's own run notes are not lessons."""
+        said_by = heard_from.lower()
+        words = set(re.findall(r"[a-z]+", said_by))
+        machine = {"agent", "agents", "run", "runs", "system", "bot", "tool", "memory", "script", "automated",
+                   "automatic", "commitmentos"}
+        names = {str(a.get(k, "")).lower() for a in tx.find("Agent") for k in ("id", "name") if a.get(k)}
+        if words & machine or any(n and n in said_by for n in names):
+            raise Refusal(
+                "VALIDATION_ERROR",
+                f"A lesson is something a customer or colleague told us; {heard_from!r} is not a person.",
+                instruction="Don't write this lesson. Write learned only when a person told you something; "
+                            "otherwise just reply to the person.",
+                details={"field": "heard_from"},
+            )
+
     def _public_approval(self, tx: GraphTx, appr: Node, target_id: str | None = None) -> dict[str, Any]:
         if target_id is None:
             targets = tx.out(appr["id"], "TARGETS")
@@ -232,6 +249,7 @@ class MemoryService:
         applies_when: str | None = None,
         happens_when: str | None = None,
         on: str | None = None,
+        heard_from: str | None = None,
     ) -> dict[str, Any]:
         require_writer(caller)  # rule 2
         if kind not in KINDS:
@@ -244,6 +262,7 @@ class MemoryService:
             "reason": (reason or "").strip() or None,
             "ends_when": ends_when,
             "applies_when": applies_when,
+            "heard_from": (heard_from or "").strip() or None,
             "happens_when": happens_when,
             "on": on,
         }
@@ -277,6 +296,9 @@ class MemoryService:
                         f"A {kind} must carry {field}.",
                         details={"field": field},
                     )
+
+            if kind == "learned":
+                self._check_heard_from(tx, fields["heard_from"])
 
             draft = {"kind": kind, "what": what, "about": list(about), **fields}
             for guard in self.guards:  # rule 4

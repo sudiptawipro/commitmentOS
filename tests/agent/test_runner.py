@@ -169,7 +169,7 @@ def test_lost_reply_is_retried_and_replayed(mcp, tmp_path):
         await send({"type": "http.response.body", "body": b"bad gateway"})
 
     model = ScriptedModel([{"tool": "commitment_record", "arguments": {
-        "kind": "learned", "what": "Deliveries go to the back gate", "about": ["cust-nimbus"], "applies_when": "Before deliveries"}}],
+        "kind": "learned", "what": "Deliveries go to the back gate", "about": ["cust-nimbus"], "heard_from": "Nimbus ops desk", "applies_when": "Before deliveries"}}],
         final="Noted.")
     result = _run(mcp, _runner(mcp, tmp_path, app=lossy), "support", "Note the back gate", model)
     events = _log(result)
@@ -344,7 +344,7 @@ def test_reads_in_one_turn_run_together_and_keep_their_order(mcp, tmp_path):
 
 def test_a_write_in_the_turn_keeps_calls_in_order(mcp, tmp_path):
     model = _OneTurn([("memory_check", {"subject_id": "cust-nimbus"}),
-                      ("commitment_record", {"kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"],
+                      ("commitment_record", {"kind": "learned", "what": "Prefers WhatsApp", "about": ["cust-nimbus"], "heard_from": "Nimbus ops desk",
                                              "applies_when": "Before messaging"})])
     result = _run(mcp, _runner(mcp, tmp_path), "support", "note it", model)
     events = _log(result)
@@ -389,3 +389,31 @@ def test_memory_check_names_its_record(mcp):
     out = mcp.call("billing", "memory_check", {"subject_id": "inv-902"})
     assert out["subject"]["type"] == "Invoice" and out["subject"]["number"] == "902"
     assert out["subject"]["status"] == "draft"
+
+
+def test_timings_leave_out_old_runs_and_list_steps(mcp, tmp_path, capsys):
+    from commitmentos_agent.timings import main as timings
+
+    old = tmp_path / "run-20261201-000000-aaaaaa.jsonl"
+    old.write_text(json.dumps({"t": "2026-12-01T00:00:00.000", "run": "old", "pane": "billing", "kind": "run_start"}) + "\n"
+                   + json.dumps({"t": "2026-12-01T00:00:09.000", "run": "old", "pane": "billing", "kind": "model_choice"}) + "\n")
+    model = _OneTurn([("memory_check", {"subject_id": "inv-902"})])
+    _run(mcp, _runner(mcp, tmp_path), "billing", "look", model)
+    timings(["--logs", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert "left out of the sums" in out and "Model share" in out
+    timings(["--logs", str(tmp_path), "--steps"])
+    out = capsys.readouterr().out
+    assert "tool  memory_check" in out and "done:" in out
+
+
+def test_pane_sees_only_its_tools(mcp, tmp_path):
+    seen = {}
+
+    class Peek(ScriptedModel):
+        def start(self, system, tools, message):
+            seen["tools"] = [t.name for t in tools]
+
+    pane = Pane("billing", "billing", TOKENS["BILLING_TOKEN"], tools=("memory_check", "invoice_send"))
+    mcp.portal.call(_runner(mcp, tmp_path)._run, pane, "hi", None, Peek([]))
+    assert seen["tools"] == ["memory_check", "invoice_send"] or sorted(seen["tools"]) == ["invoice_send", "memory_check"]

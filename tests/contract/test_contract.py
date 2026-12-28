@@ -40,7 +40,7 @@ def test_unknown_token(mcp):
 
 def test_auditor_read_only(mcp):
     writes = [
-        ("commitment_record", {"kind": "learned", "what": "x", "about": ["cust-nimbus"], "applies_when": "always"}),
+        ("commitment_record", {"kind": "learned", "what": "x", "about": ["cust-nimbus"], "heard_from": "Nimbus ops desk", "applies_when": "always"}),
         ("commitment_update", {"commitment_id": "c-seed-plan-881", "expected_version": 1, "changes": {"what": "x"}}),
         ("commitment_close", {"commitment_id": "c-seed-plan-881", "outcome": "withdrawn", "reason": "x"}),
         ("approval_request", {"target_id": "c-seed-plan-881", "action": "account_hold", "reason": "x"}),
@@ -156,7 +156,7 @@ def test_version_conflict(mcp):
 
 def test_create_is_idempotent(mcp):
     args = {"kind": "learned", "what": "Deliveries go to the back gate", "about": ["cust-nimbus"],
-            "applies_when": "Before any delivery", "request_id": "r-back-gate"}
+            "heard_from": "Nimbus ops desk", "applies_when": "Before any delivery", "request_id": "r-back-gate"}
     first = mcp.call("support", "commitment_record", args)
     again = mcp.call("support", "commitment_record", args)
     assert first["ok"] and first["replayed"] is False
@@ -204,3 +204,17 @@ def test_pincode_timeout(mcp, india_post):
     india_post.timeout = False
     ok = mcp.call("sales", err["next_action"]["tool"], err["next_action"]["arguments"])
     assert ok["ok"] and ok["district"] == "Bangalore" and ok["installs"] is True
+
+
+def test_a_lesson_must_come_from_a_person(mcp):
+    base = {"kind": "learned", "about": ["cust-nimbus"], "applies_when": "When checking invoice status"}
+    out = mcp.call("billing", "commitment_record", {**base, "what": "Invoice 902 was already sent"})
+    assert out["ok"] is False and out["error"]["details"]["field"] == "heard_from"
+    for source in ("billing agent", "the Monday invoice run", "system"):
+        out = mcp.call("billing", "commitment_record", {**base, "what": "Invoice 902 was already sent",
+                                                        "heard_from": source})
+        assert out["ok"] is False and out["error"]["error_code"] == "VALIDATION_ERROR"
+        assert "Don't write this lesson" in out["error"]["next_action"]["instruction"]
+    ok = mcp.call("support", "commitment_record", {**base, "what": "Send invoices to accounts@ not ops@",
+                                                   "heard_from": "Nimbus accounts team, by email"})
+    assert ok["ok"] is True

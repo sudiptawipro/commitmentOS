@@ -16,7 +16,7 @@ def test_show_memory_returns_app_and_link(mcp):
 
 def test_screen_numbers_match_memory_check(mcp):
     mcp.call("support", "commitment_record", {
-        "kind": "learned", "what": "Prefers WhatsApp to calls", "about": ["cust-nimbus"], "applies_when": "Before messaging",
+        "kind": "learned", "what": "Prefers WhatsApp to calls", "about": ["cust-nimbus"], "heard_from": "Nimbus ops desk", "applies_when": "Before messaging",
     })
     check = mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})
     _, view = mcp.core.memory_app("cust-nimbus")
@@ -35,7 +35,7 @@ def test_link_view_shows_records_and_live_items(mcp):
         assert item["id"].replace("-", "_") in chart
     before = chart.count("-.->")
     mcp.call("support", "commitment_record", {
-        "kind": "learned", "what": "Prefers WhatsApp to calls", "about": ["cust-nimbus"], "applies_when": "Before messaging",
+        "kind": "learned", "what": "Prefers WhatsApp to calls", "about": ["cust-nimbus"], "heard_from": "Nimbus ops desk", "applies_when": "Before messaging",
     })
     _, after = mcp.core.memory_app("cust-nimbus")
     assert after["chart"].count("-.->") == before + 1

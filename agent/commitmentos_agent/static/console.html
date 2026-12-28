@@ -37,6 +37,17 @@
   button:disabled { opacity: .55; cursor: default; }
   .model { color: var(--muted); font-size: 12px; }
   .model.off { color: var(--bad); }
+  .scenarios { padding: .8rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--soft); }
+  .scenarios h2 { font: 500 1.05rem var(--serif); margin: 0 0 .5rem; }
+  .scenarios .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .scenarios .story { margin: .55rem 0 0; color: var(--muted); }
+  .scenarios ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+  .scenarios li { margin: .15rem 0; }
+  .pill { display: inline-block; font: 600 10px var(--sans); letter-spacing: .05em; text-transform: uppercase;
+          border-radius: 999px; padding: .1rem .5rem; margin-right: .4rem; border: 1px solid var(--line); }
+  .pill.met { color: var(--ok); border-color: #b9d1bf; background: #eef5ef; }
+  .pill.unmet { color: var(--bad); border-color: #e3bdb8; background: #fbefed; }
+  .pill.wait { color: var(--muted); }
   main { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1rem; padding: 1rem 1.5rem 2rem; }
   .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex;
           flex-direction: column; min-height: 420px; overflow: hidden; }
@@ -83,6 +94,12 @@
     <a class="btn" id="approvals" target="_blank" rel="noopener">Approvals sign-in</a>
   </nav>
 </header>
+<section class="scenarios" id="scenarios" hidden>
+  <h2>Run a story</h2>
+  <div class="row" id="scenario-buttons"><button type="button" id="reset-demo">Reset demo data</button></div>
+  <p class="story" id="scenario-story"></p>
+  <ul id="scenario-result"></ul>
+</section>
 <main id="panes"></main>
 <script>
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -139,12 +156,14 @@ async function send(pane, message) {
   const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
                                        body: JSON.stringify({pane: pane.id, message})});
   const started = await res.json();
-  if (!started.ok) { busy.textContent = started.message || "Couldn't start."; pane.el.querySelectorAll("button").forEach(b => b.disabled = false); return; }
+  if (!started.ok) { busy.textContent = started.message || "Couldn't start."; pane.el.querySelectorAll("button").forEach(b => b.disabled = false); return {events: [], error: started.message}; }
+  const all = [];
   let after = 0;
   let thinking = null;  // the live line while the model works on its next step
   while (true) {
     await new Promise(r => setTimeout(r, 400));
     const st = await (await fetch(`/api/runs/${started.run}?after=${after}`)).json();
+    all.push(...st.events);
     for (const e of st.events) {
       if (e.kind === "model_call_start") {
         thinking = document.createElement("div");
@@ -171,9 +190,68 @@ async function send(pane, message) {
       else log.insertAdjacentHTML("beforeend", `<div class="msg agent">${linkify(st.reply || "(no reply)")}</div>`);
       log.scrollTop = log.scrollHeight;
       pane.el.querySelectorAll("button").forEach(b => b.disabled = false);
-      break;
+      return {events: all, reply: st.reply, error: st.error};
     }
   }
+}
+
+const panes = {};
+
+function check(expect, runs) {
+  // runs: {paneId: [events from every step on that pane]}
+  const ev = runs[expect.pane] || [];
+  const results = ev.filter(e => e.kind === "tool_result");
+  const calls = ev.filter(e => e.kind === "tool_call");
+  if (expect.code) return results.some(e => e.result && e.result.ok === false && (e.result.error || {}).error_code === expect.code);
+  if (expect.tool_ok) return results.some(e => e.tool === expect.tool_ok && e.result && e.result.ok !== false);
+  if (expect.no_tool_ok) return !results.some(e => e.tool === expect.no_tool_ok && e.result && e.result.ok !== false);
+  if (expect.tool_called) return calls.some(e => e.tool === expect.tool_called);
+  if (expect.not_in_write) {
+    const writes = calls.filter(e => e.tool === "commitment_record");
+    return writes.length > 0 && !writes.some(e => JSON.stringify(e.arguments).includes(expect.not_in_write));
+  }
+  return false;
+}
+
+function setBusy(on) {
+  document.querySelectorAll("button").forEach(b => b.disabled = on);
+}
+
+async function resetDemo() {
+  const out = await (await fetch("/api/reset", {method: "POST"})).json();
+  return out;
+}
+
+function clearPanes() {
+  for (const p of Object.values(panes)) {
+    $(".log", p.el).innerHTML = `<div class="empty">Back to the start.</div>`;
+  }
+}
+
+async function runScenario(sc) {
+  const story = $("#scenario-story"), list = $("#scenario-result");
+  story.textContent = sc.story;
+  list.innerHTML = `<li><span class="pill wait">reset</span>Putting the demo back to its start...</li>`;
+  setBusy(true);
+  const r = await resetDemo();
+  if (!r.ok) { list.innerHTML = `<li><span class="pill unmet">stopped</span>${esc(r.message)}</li>`; setBusy(false); return; }
+  clearPanes();
+  list.innerHTML = sc.expect.map(x => `<li><span class="pill wait">waiting</span>${esc(x.says)}</li>`).join("");
+  const runs = {};
+  for (const step of sc.steps) {
+    const pane = panes[step.pane];
+    if (!pane) continue;
+    pane.el.scrollIntoView({behavior: "smooth", block: "nearest"});
+    const out = await send(pane, step.message);
+    setBusy(true);
+    (runs[step.pane] = runs[step.pane] || []).push(...(out.events || []));
+    if (out.error) break;
+  }
+  list.innerHTML = sc.expect.map(x => {
+    const ok = check(x, runs);
+    return `<li><span class="pill ${ok ? "met" : "unmet"}">${ok ? "met" : "not met"}</span>${esc(x.says)}</li>`;
+  }).join("");
+  setBusy(false);
 }
 
 async function boot() {
@@ -203,6 +281,7 @@ async function boot() {
       <div class="log"><div class="empty">Type as the ${esc(p.person.toLowerCase())}, or start it from an event.</div></div>
       <form><textarea rows="2" placeholder="${esc(p.placeholder)}">${esc(p.prompt || "")}</textarea><button class="primary" type="submit">Send</button></form>`;
     const pane = {id: p.id, el};
+    panes[p.id] = pane;
     for (const ev of p.events || []) {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = ev.label; b.title = ev.message;
@@ -211,6 +290,25 @@ async function boot() {
     }
     $("form", el).onsubmit = ev => { ev.preventDefault(); const t = $("textarea", el); const v = t.value.trim(); if (v) { t.value = ""; send(pane, v); } };
     root.appendChild(el);
+  }
+  const scs = cfg.scenarios || [];
+  if (scs.length) {
+    $("#scenarios").hidden = false;
+    const row = $("#scenario-buttons");
+    for (const sc of scs) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = sc.title; b.title = sc.story;
+      b.onclick = () => runScenario(sc);
+      row.insertBefore(b, $("#reset-demo"));
+    }
+    $("#reset-demo").onclick = async () => {
+      setBusy(true);
+      const r = await resetDemo();
+      $("#scenario-story").textContent = "";
+      $("#scenario-result").innerHTML = `<li><span class="pill ${r.ok ? "met" : "unmet"}">${r.ok ? "done" : "stopped"}</span>${esc(r.message)}</li>`;
+      if (r.ok) clearPanes();
+      setBusy(false);
+    };
   }
 }
 boot();

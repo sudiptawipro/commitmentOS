@@ -155,6 +155,7 @@ def _commitments(today: date) -> list[dict[str, Any]]:
             "kind": "learned",
             "what": "Don't call between 12 and 3; it's their lunch rush",
             "applies_when": "Before calling or messaging Nimbus Kitchens",
+            "heard_from": "Nimbus ops desk, on the call about ticket 311",
             "made_by": "support-agent",
             "owner": "support",
             "about": [CUSTOMER_ID],
