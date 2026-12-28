@@ -13,6 +13,7 @@ docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
 src/commitmentos/         core: graph store, commitments, rules, server (no pack imports)
 packs/accounts/           customer-accounts pack: Ovenly's seed data, install-area list, pack tools
 files/install_areas.json  the local file: districts Ovenly installs in
+agent/                    agent runner (one loop per pane, own MCP client and token) and the console
 tests/                    store tests and MCP contract tests (in memory by default, -m neo4j for Neo4j)
 ```
 
@@ -74,6 +75,17 @@ Every refusal has one shape, and `next_action` says what to do next:
 Department heads approve or decline in the Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
 
 If the India Post API can't be reached, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes. `PINCODE_FAULT=timeout` makes the lookup time out on purpose, for a planned take.
+
+## The agent console
+
+```bash
+uv run ovenly serve           # terminal 1: the MCP server
+uv run console                # terminal 2: http://127.0.0.1:8766
+```
+
+Seven panes: Sales, Support, Account, Billing, Collections, Installation and Auditor. Each pane runs a real agent loop with its own MCP client and token, and shows each tool call, each refusal and its `next_action` as it happens. Start a pane by typing as its person (the Sales pane has the demo prompt ready) or with its event buttons, such as "Monday invoice run" or "Invoice 881 is overdue".
+
+The model is Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`) behind a small adapter in `agent/commitmentos_agent/model.py`; put `GEMINI_API_KEY` in `.env`. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
 ## Tests
 

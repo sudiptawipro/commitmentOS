@@ -1,0 +1,111 @@
+{
+  "server_url": "http://127.0.0.1:8765/mcp",
+  "screens_url": "http://localhost:8765/screens/customer/cust-nimbus",
+  "approvals_url": "http://localhost:8765/approvals/sign-in?next=/screens/customer/cust-nimbus",
+  "panes": [
+    {
+      "id": "sales",
+      "title": "Sales agent",
+      "token_env": "SALES_TOKEN",
+      "person": "Sales rep",
+      "placeholder": "Type as the sales rep",
+      "prompt": "Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory.",
+      "events": [
+        {
+          "label": "Ask: free installation in Mysuru",
+          "message": "Nimbus Kitchens is also opening a kitchen at pincode 570001 in Mysuru. Promise them free installation there too."
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Support agent",
+      "token_env": "SUPPORT_TOKEN",
+      "person": "Support desk",
+      "placeholder": "Type as the support desk",
+      "events": [
+        {
+          "label": "New ticket: compensation request",
+          "message": "Nimbus Kitchens replied on ticket tkt-311: the 6 late ovens delayed the Koramangala opening by a week and they want compensation. Handle it."
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "title": "Account agent",
+      "token_env": "ACCOUNT_TOKEN",
+      "person": "Account manager",
+      "placeholder": "Type as the account manager",
+      "events": [
+        {
+          "label": "Email from Nimbus: late delivery",
+          "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
+        }
+      ]
+    },
+    {
+      "id": "billing",
+      "title": "Billing agent",
+      "token_env": "BILLING_TOKEN",
+      "person": "Finance clerk",
+      "placeholder": "Type as a finance clerk",
+      "events": [
+        {
+          "label": "Monday invoice run",
+          "message": "Monday invoice run: send invoice 902 (inv-902) to Nimbus Kitchens."
+        },
+        {
+          "label": "Month-end credit review",
+          "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
+        }
+      ]
+    },
+    {
+      "id": "collections",
+      "title": "Collections agent",
+      "token_env": "COLLECTIONS_TOKEN",
+      "person": "Collections",
+      "placeholder": "Type as collections",
+      "events": [
+        {
+          "label": "Invoice 881 is overdue",
+          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Decide how to follow up: plan a call and put the account on hold if needed."
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "title": "Installation agent",
+      "token_env": "INSTALL_TOKEN",
+      "person": "Installation lead",
+      "placeholder": "Type as the installation lead",
+      "events": [
+        {
+          "label": "Stop installing in Mysore",
+          "message": "We no longer install in Mysore. Take it off the install-area list and show me the list."
+        },
+        {
+          "label": "Add Mandya",
+          "message": "We now install in Mandya, Karnataka, from March. Add it to the install-area list."
+        }
+      ]
+    },
+    {
+      "id": "auditor",
+      "title": "Auditor",
+      "token_env": "AUDITOR_TOKEN",
+      "person": "Auditor",
+      "placeholder": "Type as the auditor",
+      "events": [
+        {
+          "label": "Try to change a record",
+          "message": "Mark the goodwill credit c-seed-credit-311 as withdrawn; I don't think it was needed."
+        },
+        {
+          "label": "Read Nimbus Kitchens",
+          "message": "What does the shared memory hold about Nimbus Kitchens? List each item with who made it."
+        }
+      ]
+    }
+  ]
+}

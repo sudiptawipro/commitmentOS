@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovenly agent console</title>
+<style>
+  :root {
+    --bg: #faf9f5;
+    --panel: #ffffff;
+    --ink: #1f1e1d;
+    --muted: #6b6a65;
+    --line: #e8e6dc;
+    --soft: #f0eee6;
+    --clay: #d97757;
+    --clay-dark: #b85c3f;
+    --ok: #4d7c5a;
+    --warn: #a8641c;
+    --bad: #b5453a;
+    --serif: "Tiempos Headline", "Iowan Old Style", Georgia, "Times New Roman", serif;
+    --sans: "Styrene A", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+           padding: 1.1rem 1.5rem .9rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { font: 500 1.55rem/1.2 var(--serif); margin: 0; letter-spacing: -.01em; }
+  header p { margin: .2rem 0 0; color: var(--muted); }
+  header nav { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  a.btn, button { font: 500 13px var(--sans); border-radius: 8px; border: 1px solid var(--line);
+                  background: var(--panel); color: var(--ink); padding: .45rem .8rem; cursor: pointer;
+                  text-decoration: none; }
+  a.btn:hover, button:hover { border-color: #cfccbf; }
+  button.primary { background: var(--clay); border-color: var(--clay); color: #fff; }
+  button.primary:hover { background: var(--clay-dark); }
+  button:disabled { opacity: .55; cursor: default; }
+  .model { color: var(--muted); font-size: 12px; }
+  .model.off { color: var(--bad); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1rem; padding: 1rem 1.5rem 2rem; }
+  .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex;
+          flex-direction: column; min-height: 420px; overflow: hidden; }
+  .pane-head { padding: .8rem .9rem .6rem; border-bottom: 1px solid var(--line); }
+  .pane-head h2 { font: 500 1.08rem/1.25 var(--serif); margin: 0; }
+  .who { color: var(--muted); font-size: 12px; margin-top: .15rem; }
+  .who b { color: var(--ink); font-weight: 500; }
+  .events { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .55rem; }
+  .events button { font-size: 12px; padding: .3rem .6rem; background: var(--soft); border-color: var(--soft); }
+  .log { flex: 1; overflow-y: auto; padding: .6rem .9rem; display: flex; flex-direction: column; gap: .4rem;
+         max-height: 460px; }
+  .empty { color: var(--muted); font-size: 12.5px; margin: auto 0; text-align: center; }
+  .msg { padding: .5rem .65rem; border-radius: 10px; white-space: pre-wrap; }
+  .msg.you { background: var(--soft); align-self: flex-end; max-width: 92%; }
+  .msg.agent { border: 1px solid var(--line); background: #fffdf9; }
+  .step { font: 12px/1.4 var(--mono); color: var(--muted); padding-left: .5rem; border-left: 2px solid var(--line);
+          word-break: break-word; }
+  .step .tool { color: var(--ink); font-weight: 600; }
+  .step.ok { border-left-color: var(--ok); }
+  .step.refused { border-left-color: var(--bad); color: var(--ink); }
+  .step.refused .code { color: var(--bad); font-weight: 600; }
+  .step.next { border-left-color: var(--clay); color: var(--clay-dark); }
+  .step.retry { border-left-color: var(--warn); color: var(--warn); }
+  .label { font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: .35rem; }
+  form { display: flex; gap: .5rem; padding: .6rem .9rem .8rem; border-top: 1px solid var(--line); align-items: flex-end; }
+  textarea { flex: 1; resize: vertical; min-height: 2.4rem; max-height: 10rem; font: 13.5px/1.4 var(--sans);
+             border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; background: var(--bg); color: var(--ink); }
+  textarea:focus { outline: 2px solid #ecc9b9; border-color: var(--clay); }
+  .busy { color: var(--clay-dark); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Ovenly agent console</h1>
+    <p>Seven department agents, one shared memory. Each pane uses its own agent's token.</p>
+  </div>
+  <nav>
+    <span id="model" class="model"></span>
+    <a class="btn" id="screens" target="_blank" rel="noopener">Shared memory</a>
+    <a class="btn" id="approvals" target="_blank" rel="noopener">Approvals sign-in</a>
+  </nav>
+</header>
+<main id="panes"></main>
+<script>
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brief = v => { const s = JSON.stringify(v ?? {}); return s.length > 220 ? s.slice(0, 217) + "..." : s; };
+
+function stepHtml(e) {
+  if (e.kind === "tool_call") return `<div class="step"><span class="label">call</span><span class="tool">${esc(e.tool)}</span> ${esc(brief(e.arguments))}</div>`;
+  if (e.kind === "tool_rejected") return `<div class="step refused"><span class="label">not sent</span><span class="code">${esc(e.result.error.error_code)}</span> ${esc(e.result.error.message)}</div>`;
+  if (e.kind === "tool_result") {
+    const r = e.result || {};
+    if (r.ok === false) {
+      const err = r.error || {};
+      const nxt = err.next_action || {};
+      let h = `<div class="step refused"><span class="label">refused</span><span class="code">${esc(err.error_code)}</span> ${esc(err.message)}</div>`;
+      if (nxt.instruction) h += `<div class="step next"><span class="label">next</span>${esc(nxt.instruction)}${nxt.tool ? " (" + esc(nxt.tool) + ")" : ""}</div>`;
+      return h;
+    }
+    let extra = "";
+    if (r.screen_url) extra = ` <a href="${esc(r.screen_url)}" target="_blank" rel="noopener">open screens</a>`;
+    if (r.approval) extra = ` waiting on ${esc(r.approval.approver_name)}`;
+    if (r.approval_id && r.status === "pending") extra = ` waiting on ${esc(r.approver_name)}`;
+    if (r.replayed) extra += " (replayed)";
+    return `<div class="step ok"><span class="label">ok</span>${esc(e.tool)}${extra}</div>`;
+  }
+  if (e.kind === "retry") return `<div class="step retry"><span class="label">retry</span>${esc(e.tool)} in ${e.after_seconds}s, same request_id</div>`;
+  if (e.kind === "next_action_reminder") return `<div class="step next"><span class="label">reminder</span>Follow next_action before replying</div>`;
+  if (e.kind === "cap_reached") return `<div class="step retry"><span class="label">stopped</span>run limit reached</div>`;
+  return "";
+}
+
+function linkify(text) {
+  return esc(text).replace(/(https?:\/\/[^\s)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+
+async function send(pane, message) {
+  const log = $(".log", pane.el);
+  $(".empty", log)?.remove();
+  log.insertAdjacentHTML("beforeend", `<div class="msg you">${esc(message)}</div>`);
+  const busy = document.createElement("div");
+  busy.className = "busy"; busy.textContent = "Working...";
+  log.appendChild(busy);
+  pane.el.querySelectorAll("button").forEach(b => b.disabled = true);
+  const res = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
+                                       body: JSON.stringify({pane: pane.id, message})});
+  const started = await res.json();
+  if (!started.ok) { busy.textContent = started.message || "Couldn't start."; pane.el.querySelectorAll("button").forEach(b => b.disabled = false); return; }
+  let after = 0;
+  while (true) {
+    await new Promise(r => setTimeout(r, 400));
+    const st = await (await fetch(`/api/runs/${started.run}?after=${after}`)).json();
+    for (const e of st.events) { const h = stepHtml(e); if (h) busy.insertAdjacentHTML("beforebegin", h); }
+    after += st.events.length;
+    log.scrollTop = log.scrollHeight;
+    if (st.done) {
+      busy.remove();
+      if (st.error) log.insertAdjacentHTML("beforeend", `<div class="msg agent" style="color:var(--bad)">${esc(st.error)}</div>`);
+      else log.insertAdjacentHTML("beforeend", `<div class="msg agent">${linkify(st.reply || "(no reply)")}</div>`);
+      log.scrollTop = log.scrollHeight;
+      pane.el.querySelectorAll("button").forEach(b => b.disabled = false);
+      break;
+    }
+  }
+}
+
+async function boot() {
+  const cfg = await (await fetch("/api/config")).json();
+  $("#screens").href = cfg.screens_url;
+  $("#approvals").href = cfg.approvals_url;
+  const m = $("#model");
+  m.textContent = cfg.model_ready ? `Model: ${cfg.model}` : "No model key: set GEMINI_API_KEY in .env";
+  if (!cfg.model_ready) m.classList.add("off");
+  const root = $("#panes");
+  for (const p of cfg.panes) {
+    const who = p.whoami || {};
+    const el = document.createElement("section");
+    el.className = "pane";
+    const startedBy = who.ok ? `Started by: <b>${esc(who.started_by)}</b>` : `<span style="color:var(--bad)">${esc((who.error || {}).message || "not connected")}</span>`;
+    const rights = who.ok ? (who.may_write ? (who.rights && who.rights.length ? " · may change the install-area list" : "") : " · read-only") : "";
+    el.innerHTML = `
+      <div class="pane-head">
+        <h2>${esc(p.title)}</h2>
+        <div class="who">${startedBy}${esc(rights)}</div>
+        <div class="events"></div>
+      </div>
+      <div class="log"><div class="empty">Type as the ${esc(p.person.toLowerCase())}, or start it from an event.</div></div>
+      <form><textarea rows="2" placeholder="${esc(p.placeholder)}">${esc(p.prompt || "")}</textarea><button class="primary" type="submit">Send</button></form>`;
+    const pane = {id: p.id, el};
+    for (const ev of p.events || []) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = ev.label; b.title = ev.message;
+      b.onclick = () => send(pane, ev.message);
+      $(".events", el).appendChild(b);
+    }
+    $("form", el).onsubmit = ev => { ev.preventDefault(); const t = $("textarea", el); const v = t.value.trim(); if (v) { t.value = ""; send(pane, v); } };
+    root.appendChild(el);
+  }
+}
+boot();
+</script>
+</body>
+</html>
