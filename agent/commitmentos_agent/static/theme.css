@@ -137,3 +137,28 @@ textarea { flex: 1; resize: vertical; min-height: 46px; font: 16px/1.4 var(--san
   .log { max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* The ten-step demo bar. */
+.demo-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.demo-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-buttons .primary { min-height: 44px; }
+.step-strip { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.step-strip li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--bg);
+  border: 1px solid var(--line); font-size: 13px; line-height: 1.25; }
+.step-strip li span { font-family: var(--serif); font-size: 18px; line-height: 1; color: var(--muted); }
+.step-strip li b { font-weight: 500; }
+.step-strip li.now { border: 2px solid var(--clay); background: var(--panel); }
+.step-strip li.now span { color: var(--clay-ink); }
+.step-strip li.done { background: var(--k-learned); border-color: transparent; }
+.step-strip li.miss { background: var(--k-refusal); border-color: transparent; }
+.step-card { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.step-card:empty { display: none; }
+.step-card h3 { font-size: 19px; margin-top: 2px; }
+.step-card p { margin: 6px 0 4px; color: var(--ink2); }
+.step-card .checks { margin-top: 8px; }
+.p-met { background: var(--k-learned); color: var(--good); }
+.p-miss { background: var(--k-refusal); color: var(--bad); }
+.p-wait { background: var(--soft); color: var(--muted); }
+.p-now { background: var(--clay); color: #fff; }
+.your-turn { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--k-promise); display: flex; flex-direction: column; gap: 6px; }
+.row-gap { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }

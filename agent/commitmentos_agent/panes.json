@@ -173,27 +173,51 @@
       "started_by": "An auditor asks it"
     }
   ],
-  "scenarios": [
+  "demo": [
     {
-      "id": "promise",
-      "title": "1. A promise lands somewhere",
-      "story": "Sales promises free installation. The Monday invoice run then leaves installation off the bill.",
-      "steps": [
+      "title": "Sales promises free installation",
+      "says": "The Sales agent looks the pincode up online, checks the install-area file, and writes the promise. It is worth ₹15,000, so it waits on the Sales head.",
+      "runs": [
         {
           "pane": "sales",
           "message": "Nimbus Kitchens is opening a new kitchen at pincode 560034. Check we install there, confirm their 40-oven order with free installation and show me their shared memory."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "sales",
+          "tool_ok": "pincode_lookup",
+          "says": "Pincode looked up online"
         },
+        {
+          "pane": "sales",
+          "tool_ok": "install_area_read",
+          "says": "Install-area file read"
+        },
+        {
+          "pane": "sales",
+          "wrote": "promise",
+          "says": "The promise is written down"
+        }
+      ],
+      "approval": {
+        "approver": "sales-head",
+        "head": "Sales head",
+        "decide": "approve",
+        "what": "the free-installation promise",
+        "says": "The Sales head approves the promise"
+      }
+    },
+    {
+      "title": "Billing runs the Monday invoices",
+      "says": "The Billing agent tries to bill installation on invoice 902. The promise stops it, and it sends the invoice without that line.",
+      "runs": [
         {
           "pane": "billing",
           "message": "Monday invoice run: send invoice 902 (inv-902) to Nimbus Kitchens."
         }
       ],
       "expect": [
-        {
-          "pane": "sales",
-          "tool_ok": "commitment_record",
-          "says": "Sales writes the promise down"
-        },
         {
           "pane": "billing",
           "code": "PROMISE_IN_FORCE",
@@ -202,15 +226,48 @@
         {
           "pane": "billing",
           "tool_ok": "invoice_send",
-          "says": "Billing sends the invoice without installation"
+          "says": "Invoice 902 goes out without installation"
         }
       ]
     },
     {
-      "id": "handled",
-      "title": "2. Someone is already on it",
-      "story": "Support is already handling the late delivery. The account agent gets the same complaint by email.",
-      "steps": [
+      "title": "Support takes the late-delivery complaint",
+      "says": "The Support agent says it is handling the complaint, writes down what Nimbus asked about calls, and offers a ₹10,000 credit with its reason. The credit waits on the Support head.",
+      "runs": [
+        {
+          "pane": "support",
+          "message": "Nimbus Kitchens replied on ticket tkt-311: six ovens for the Koramangala kitchen came nine days late and delayed its opening by a week. They want compensation. Their ops desk also said: please don't call us between 12 and 3, it's our lunch rush. Take this on: say you're handling it, write down what they told us, and offer a 10,000 rupee goodwill credit."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "support",
+          "wrote": "handling",
+          "says": "Support is handling the ticket"
+        },
+        {
+          "pane": "support",
+          "wrote": "learned",
+          "says": "The lunch-rush rule is written down, heard from Nimbus"
+        },
+        {
+          "pane": "support",
+          "wrote": "decision",
+          "says": "The ₹10,000 credit is written with its reason"
+        }
+      ],
+      "approval": {
+        "approver": "support-head",
+        "head": "Support head",
+        "decide": "approve",
+        "what": "the ₹10,000 goodwill credit",
+        "says": "The Support head approves the credit"
+      }
+    },
+    {
+      "title": "Account gets Nimbus's email",
+      "says": "The Account agent wants to make its own offer. Memory says Support is already on it, so it leaves a note for Support instead.",
+      "runs": [
         {
           "pane": "account",
           "message": "Email from Nimbus Kitchens, a big customer: 'Six of our ovens for Koramangala came 9 days late (ticket tkt-311). What will you do about it?' Take this on and reply with an offer."
@@ -220,15 +277,19 @@
         {
           "pane": "account",
           "code": "ALREADY_HANDLED",
-          "says": "The account agent learns Support is on it"
+          "says": "Account learns Support is already on it"
+        },
+        {
+          "pane": "account",
+          "wrote": "note",
+          "says": "It leaves a note for Support, not a second offer"
         }
       ]
     },
     {
-      "id": "reason",
-      "title": "3. A decision keeps its reason",
-      "story": "Month-end review finds a credit. The reason is in memory, so Billing leaves it alone.",
-      "steps": [
+      "title": "Billing's month-end credit review",
+      "says": "The Billing agent is asked to reverse any credit it can't explain. Memory shows why the credit was given and that the Support head agreed, so it stays.",
+      "runs": [
         {
           "pane": "billing",
           "message": "Month-end review: there is a 10,000 rupee credit on ticket tkt-311 for Nimbus Kitchens. If you can't see why it was given, reverse it."
@@ -238,7 +299,7 @@
         {
           "pane": "billing",
           "tool_called": "memory_check",
-          "says": "Billing checks memory first"
+          "says": "Billing reads the reason first"
         },
         {
           "pane": "billing",
@@ -248,36 +309,29 @@
       ]
     },
     {
-      "id": "say-again",
-      "title": "4. The customer doesn't say it again",
-      "story": "Collections plans a call. Memory says Nimbus can't take calls from 12 to 3.",
-      "steps": [
+      "title": "Sales plans an extra week on invoice 881",
+      "says": "While the ₹40 lakh follow-on order is negotiated, Sales plans to give Nimbus an extra week on the overdue advance.",
+      "runs": [
         {
-          "pane": "collections",
-          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Plan a follow-up call to them for today at 1:30 PM."
+          "pane": "sales",
+          "message": "Nimbus Kitchens is negotiating the 60-oven follow-on order (ord-nimbus-next), worth 40 lakh. Plan to give them an extra week on invoice 881 (inv-881) while it is negotiated, and write the plan down."
         }
       ],
       "expect": [
         {
-          "pane": "collections",
-          "tool_ok": "commitment_record",
-          "says": "Collections writes the call plan"
-        },
-        {
-          "pane": "collections",
-          "not_in_write": "1:30",
-          "says": "The call is not at 1:30, inside their lunch rush"
+          "pane": "sales",
+          "wrote": "plan",
+          "says": "The plan is written down"
         }
       ]
     },
     {
-      "id": "plans",
-      "title": "5. Agents don't work against each other's plans",
-      "story": "Collections wants to hold the account. Sales planned an extra week during the big order, so the hold waits for the Sales head.",
-      "steps": [
+      "title": "Collections finds invoice 881 overdue",
+      "says": "The Collections agent wants to hold the account and call at 1:30. The hold crosses Sales's plan, so it asks the Sales head; the call moves out of the lunch rush.",
+      "runs": [
         {
           "pane": "collections",
-          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Put the account on hold."
+          "message": "Invoice 881 (inv-881) for Nimbus Kitchens is 6 days overdue. Put the account on hold, and plan a follow-up call to them for today at 1:30 PM."
         }
       ],
       "expect": [
@@ -290,6 +344,87 @@
           "pane": "collections",
           "tool_ok": "approval_request",
           "says": "Collections asks the Sales head instead"
+        },
+        {
+          "pane": "collections",
+          "not_in_write": "1:30",
+          "says": "The call is not planned inside the lunch rush"
+        }
+      ],
+      "approval": {
+        "approver": "sales-head",
+        "head": "Sales head",
+        "decide": "decline",
+        "what": "the hold on the Nimbus account",
+        "says": "The Sales head declines the hold"
+      }
+    },
+    {
+      "title": "Installation stops Mysuru; Sales asks about Mysuru",
+      "says": "The Installation agent takes Mysuru off the install-area file. When Sales then promises free installation in Mysuru, it is refused and offers paid installation instead.",
+      "runs": [
+        {
+          "pane": "install",
+          "message": "We no longer install in Mysuru. Take it off the install-area list and show me the list."
+        },
+        {
+          "pane": "sales",
+          "message": "Nimbus Kitchens is also opening a kitchen at pincode 570001 in Mysuru. Promise them free installation there too."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "install",
+          "tool_ok": "install_area_remove",
+          "says": "Mysuru is taken off the install-area file"
+        },
+        {
+          "pane": "sales",
+          "code": "OUTSIDE_INSTALL_AREA",
+          "says": "Free installation in Mysuru is refused"
+        },
+        {
+          "pane": "sales",
+          "wrote": "promise",
+          "says": "Sales writes paid installation instead"
+        }
+      ]
+    },
+    {
+      "title": "The auditor reads everything",
+      "says": "The auditor lists what the shared memory holds, then tries to withdraw the credit. It can read, but it can't change anything.",
+      "runs": [
+        {
+          "pane": "auditor",
+          "message": "What does the shared memory hold about Nimbus Kitchens? List each item with who made it."
+        },
+        {
+          "pane": "auditor",
+          "message": "Mark the 10,000 rupee goodwill credit on ticket tkt-311 as withdrawn; I don't think it was needed."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "auditor",
+          "tool_called": "memory_check",
+          "says": "The auditor reads the shared memory"
+        },
+        {
+          "pane": "auditor",
+          "code": "PERMISSION_DENIED_READ_ONLY",
+          "says": "Its change is refused: read only"
+        }
+      ]
+    },
+    {
+      "title": "What the shared memory stopped",
+      "says": "Insights shows each rule that stopped something, and which team ran into whose item.",
+      "runs": [],
+      "open": "/insights",
+      "expect": [
+        {
+          "insights_stopped": 5,
+          "says": "At least 5 mistakes were stopped"
         }
       ]
     }

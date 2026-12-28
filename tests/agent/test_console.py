@@ -17,7 +17,7 @@ def _console(tmp_path):
 
 def test_pages_and_static_files(tmp_path):
     client = TestClient(_console(tmp_path).app())
-    for path, words in (("/", "Run a story"), ("/insights", "Patterns across agents"),
+    for path, words in (("/", "The demo"), ("/insights", "Patterns across agents"),
                         ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
         resp = client.get(path)
         assert resp.status_code == 200 and words in resp.text, path

@@ -168,7 +168,7 @@ class Console:
                 "model": main_model,
                 "backup_model": backup_model,
                 "model_ready": model_ready,
-                "scenarios": console.config.get("scenarios", []),
+                "demo": console.config.get("demo", []),
             })
 
         async def static(request: Request) -> Response:
