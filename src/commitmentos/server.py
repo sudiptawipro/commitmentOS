@@ -26,10 +26,12 @@ from fastmcp.tools.base import ToolResult
 from mcp.types import TextContent
 from pydantic import Field
 
+from commitmentos.approvals import COOKIE, Approvals
 from commitmentos.errors import Refusal, envelope
 from commitmentos.model import KINDS
 from commitmentos.org import Caller, Identities
-from commitmentos.rules import MemoryService
+from commitmentos.rules import MemoryService, get_or_404
+from commitmentos.screens import build_memory_app, memory_view
 from commitmentos.store.base import GraphStore
 
 log = logging.getLogger("commitmentos")
@@ -93,17 +95,27 @@ class EnvelopeMiddleware(Middleware):
 class CommitmentServer:
     """The core server. Packs register their tools on it."""
 
-    def __init__(self, store: GraphStore, identities: Identities, name: str = "CommitmentOS") -> None:
+    def __init__(
+        self,
+        store: GraphStore,
+        identities: Identities,
+        name: str = "CommitmentOS",
+        public_url: str = "http://localhost:8765",
+    ) -> None:
         self.store = store
         self.identities = identities
+        self.public_url = public_url.rstrip("/")
         self.service = MemoryService(store)
+        self.approvals = Approvals(store, identities)
         self.mcp = FastMCP(name, instructions=INSTRUCTIONS)
         self.mcp.add_middleware(EnvelopeMiddleware())
         self._register_core_tools()
+        self.approvals.register_routes(self.mcp)
+        self._register_screen_routes()
 
     # -- tool registration ---------------------------------------------------
 
-    def tool(self, name: str | None = None, *, description: str | None = None) -> Callable:
+    def tool(self, name: str | None = None, *, description: str | None = None, app: bool = False) -> Callable:
         """Register fn as an MCP tool that knows its caller and returns the envelope on refusal."""
 
         def decorator(fn: Callable[..., dict[str, Any]]) -> Callable[..., Any]:
@@ -128,7 +140,8 @@ class CommitmentServer:
                 finally:
                     _caller.reset(token)
 
-            self.mcp.tool(wrapper, name=name or fn.__name__, description=description or fn.__doc__)
+            extra = {"app": True} if app else {}
+            self.mcp.tool(wrapper, name=name or fn.__name__, description=description or fn.__doc__, **extra)
             return fn
 
         return decorator
@@ -206,6 +219,32 @@ class CommitmentServer:
             return svc.close(current_caller(), commitment_id=commitment_id, outcome=outcome, reason=reason,
                              expected_version=expected_version)
 
+        @self.tool("show_memory", app=True)
+        def show_memory(
+            subject_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
+        ) -> Any:
+            """Show one customer's shared memory as screens: overview, promises, being handled, decisions,
+            learned, plans, history and approvals. Returns the Prefab app and a browser link to it."""
+            current_caller()
+            app, view = self.memory_app(subject_id)
+            counts: dict[str, int] = {}
+            for item in view["live"]:
+                counts[item["kind"]] = counts.get(item["kind"], 0) + 1
+            summary = {
+                "ok": True,
+                "screen_url": self.public_url + self.screen_path(subject_id),
+                "subject_id": subject_id,
+                "live_items": len(view["live"]),
+                "by_kind": counts,
+                "waiting_approvals": sum(1 for a in view["approvals"] if a["status"] == "pending"),
+                "note": "Give the person screen_url; the screens open in a browser tab.",
+            }
+            return ToolResult(
+                content=[TextContent(type="text", text=json.dumps(summary, ensure_ascii=False))],
+                structured_content=app.to_json(),
+                meta={"commitmentos": summary},
+            )
+
         @self.tool("approval_request")
         def approval_request(
             target_id: Annotated[str, Field(description="The promise, plan or decision being crossed")],
@@ -218,6 +257,42 @@ class CommitmentServer:
             No tool can approve: heads decide in the Approvals screen."""
             return svc.approval_request(current_caller(), target_id=target_id, action=action, reason=reason,
                                         params=params, request_id=request_id)
+
+    # -- screens ---------------------------------------------------------------
+
+    def screen_path(self, subject_id: str) -> str:
+        return f"/screens/customer/{subject_id}"
+
+    def memory_app(self, subject_id: str, approver: Any = None) -> tuple[Any, dict[str, Any]]:
+        with self.store.transaction() as tx:
+            get_or_404(tx, subject_id, "customer, order, invoice or ticket")
+            view = memory_view(tx, subject_id)
+        return build_memory_app(view, self.screen_path(subject_id), approver), view
+
+    def _register_screen_routes(self) -> None:
+        from starlette.concurrency import run_in_threadpool
+        from starlette.requests import Request
+        from starlette.responses import HTMLResponse, Response
+
+        core = self
+
+        @self.mcp.custom_route("/screens/customer/{subject_id}", methods=["GET"])
+        async def customer_screen(request: Request) -> Response:
+            approver = core.approvals.approver_for(request)
+            try:
+                app, _ = await run_in_threadpool(core.memory_app, request.path_params["subject_id"], approver)
+            except Refusal as refusal:
+                return HTMLResponse(f"<p>{refusal.message}</p>", status_code=404)
+            page = app.html(renderer_mode="bundled")
+            return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+
+        @self.mcp.custom_route("/health", methods=["GET"])
+        async def health(request: Request) -> Response:
+            from starlette.responses import JSONResponse
+
+            return JSONResponse({"ok": True, "store": core.store.name})
+
+        _ = COOKIE  # the screens read the same approver cookie as the approvals route
 
     # -- running -------------------------------------------------------------
 

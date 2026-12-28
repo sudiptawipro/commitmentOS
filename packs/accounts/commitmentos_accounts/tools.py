@@ -243,8 +243,18 @@ class AccountsPack:
 
     # -- registration ----------------------------------------------------------
 
+    def _hold_applier(self, tx: GraphTx, approval: Node, target: Node, approver: Any) -> str:
+        params = approval.get("params") or {}
+        customer_id = params.get("customer_id")
+        if not customer_id or tx.get(customer_id) is None:
+            return f"{approver.name} approved the hold, but no customer was named, so nothing was held"
+        self.apply_hold(tx, approval.get("requested_by") or "unknown", customer_id,
+                        f"{approval.get('reason')} (approved by {approver.name})", params.get("invoice_id"))
+        return f"{approver.name} approved: account {customer_id} put on hold"
+
     def register(self, core: CommitmentServer) -> None:
         core.service.add_guard(self.free_installation_guard)
+        core.approvals.add_action("account_hold", self._hold_applier)
         store = core.store
         pack = self
 
