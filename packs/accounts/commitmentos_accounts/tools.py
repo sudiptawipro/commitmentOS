@@ -33,6 +33,10 @@ from commitmentos_accounts.pincode import PincodeClient
 INSTALL_RIGHT = "install_areas"
 
 
+# What a waived charge is worth when no invoice line names it yet.
+STANDARD_CHARGES = {"installation": 15000}
+
+
 class AccountsPack:
     """Wires the pack into a CommitmentServer."""
 
@@ -47,6 +51,32 @@ class AccountsPack:
         self.today = today
 
     # -- guard on commitment_record ------------------------------------------
+
+    def waived_value(self, tx: GraphTx, draft: dict[str, Any]) -> int | None:
+        """A promise that waives a charge is worth that charge, read from the invoices it touches.
+
+        Free installation on ord-nimbus-40 is worth the installation line on its invoice (₹15,000),
+        whatever value the agent sent."""
+        waived = (draft.get("terms") or {}).get("waives")
+        if draft.get("kind") != "promise" or not waived:
+            return None
+        invoices: list[Node] = []
+        for subject_id in draft.get("about") or []:
+            node = tx.get(subject_id)
+            if node is None:
+                continue
+            if node["label"] == "Invoice":
+                invoices.append(node)
+            elif node["label"] == "Order":
+                invoices += [n for n in tx.into(subject_id, "FOR") if n["label"] == "Invoice"]
+            elif node["label"] == "Customer":
+                for order in tx.into(subject_id, "FOR"):
+                    invoices += [n for n in tx.into(order["id"], "FOR") if n["label"] == "Invoice"]
+        amounts = [int(line.get("amount", 0)) for inv in invoices for line in inv.get("lines") or []
+                   if line.get("item") == waived]
+        if amounts:
+            return max(amounts)
+        return STANDARD_CHARGES.get(waived)
 
     def free_installation_guard(self, tx: GraphTx, caller: Caller, draft: dict[str, Any]) -> None:
         terms = draft.get("terms") or {}
@@ -255,6 +285,7 @@ class AccountsPack:
 
     def register(self, core: CommitmentServer) -> None:
         core.service.add_guard(self.free_installation_guard)
+        core.service.add_valuer(self.waived_value)
         core.approvals.add_action("account_hold", self._hold_applier)
         store = core.store
         pack = self

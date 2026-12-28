@@ -40,6 +40,15 @@ MUST_CARRY: dict[str, tuple[str, ...]] = {
     "note": ("on",),
 }
 
+# An example for each field a kind must carry, used in next_action when it is missing.
+FIELD_EXAMPLES: dict[str, str] = {
+    "ends_when": "installation is completed",
+    "applies_when": "before calling the customer",
+    "heard_from": "Nimbus ops desk, on a call",
+    "happens_when": "tomorrow at 4 PM",
+    "on": "<the id of the item this note is left on>",
+}
+
 # Kinds that only one agent at a time may hold on a subject.
 EXCLUSIVE_KINDS = ("handling",)
 

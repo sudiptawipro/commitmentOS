@@ -26,6 +26,7 @@ CODES: dict[str, tuple[bool, str]] = {
     "VERSION_CONFLICT": (False, "Read the current version with memory_check, then apply the change again."),
     "UPSTREAM_TIMEOUT": (True, "Retry once. If it fails again, tell the person the lookup is down."),
     "UPSTREAM_ERROR": (False, "Tell the person the lookup failed; don't guess the answer."),
+    "KIND_NOT_ALLOWED": (False, "Don't write this kind. Tell the person what you did instead."),
     "VALIDATION_ERROR": (False, "Fix the input the message names, then call the tool again."),
     "NOT_FOUND": (False, "Check the id the message names, then call the tool again."),
     "INTERNAL_ERROR": (False, "Stop and tell the person something went wrong on the server."),

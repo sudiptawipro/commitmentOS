@@ -88,10 +88,11 @@ Every refusal has one shape, and `next_action` says what to do next:
 | OUTSIDE_INSTALL_AREA | Offer paid installation instead |
 | ALREADY_HANDLED | Leave a note with commitment_record |
 | REASON_REQUIRED | Record again with a reason |
+| KIND_NOT_ALLOWED | This team doesn't record that kind (Finance, Collections and Installation make no promises); tell the person what was done |
 | VERSION_CONFLICT | Read with memory_check, then apply the change again |
 | PERMISSION_DENIED_READ_ONLY, UNAUTHENTICATED | Stop; don't retry |
 | UPSTREAM_TIMEOUT | Retry once; retryable is true |
-| UPSTREAM_ERROR, VALIDATION_ERROR, NOT_FOUND | Fix the input the message names |
+| UPSTREAM_ERROR, VALIDATION_ERROR, NOT_FOUND | Fix the input the message names; a missing field comes with an example and the call to make again |
 | INTERNAL_ERROR | Stop and tell the person; nothing was saved |
 
 ## Screens and approvals
@@ -121,6 +122,8 @@ The bar above the panes runs each of the five stories from the PRD with one pres
 "Reset demo data" does the reset alone, so any beat can be run again from a clean start.
 
 Each pane's model sees only the tools its job needs (`tools` in `panes.json`); the auditor sees all 14, so its refusals show. The server still checks every call.
+
+The server works out what a promise or credit is worth from its terms, not from the value the agent sends: free installation on the 40-oven order is worth the ₹15,000 installation line on its invoice, so it goes to the Sales head even if the agent sends 0.
 
 A lesson (`learned`) must carry `heard_from`, the person who told us. The server refuses a lesson whose source is an agent, a run or the system, so an agent can't save its own run notes as lessons.
 

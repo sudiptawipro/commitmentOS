@@ -20,9 +20,13 @@ ORG = OrgSpec(
         TeamSpec("sales", "Sales", "sales-head", "Sales head", "SALES_HEAD_TOKEN", {"promise": 15000}),
         TeamSpec("support", "Support", "support-head", "Support head", "SUPPORT_HEAD_TOKEN", {"decision": 10000}),
         TeamSpec("account", "Account team", "account-lead", "Account lead", "ACCOUNT_LEAD_TOKEN"),
-        TeamSpec("finance", "Finance", "finance-head", "Finance head", "FINANCE_HEAD_TOKEN"),
-        TeamSpec("collections", "Collections", "collections-lead", "Collections lead", "COLLECTIONS_LEAD_TOKEN"),
-        TeamSpec("installation", "Installation", "install-lead", "Installation lead", "INSTALL_LEAD_TOKEN"),
+        # Finance, Collections and Installation don't make promises to customers.
+        TeamSpec("finance", "Finance", "finance-head", "Finance head", "FINANCE_HEAD_TOKEN",
+                 kinds=("decision", "handling", "learned", "plan", "note")),
+        TeamSpec("collections", "Collections", "collections-lead", "Collections lead", "COLLECTIONS_LEAD_TOKEN",
+                 kinds=("decision", "handling", "learned", "plan", "note")),
+        TeamSpec("installation", "Installation", "install-lead", "Installation lead", "INSTALL_LEAD_TOKEN",
+                 kinds=("handling", "learned", "plan", "note")),
         TeamSpec("audit", "Audit", "audit-lead", "Audit lead"),
     ),
     agents=(
