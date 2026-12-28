@@ -98,3 +98,15 @@ def test_after_beat_one_the_picture_is_the_promise_on_the_order_approved(mcp):
     assert data["touched"] == ["cust-nimbus", "ord-nimbus-40"]
     rec = next(r for r in data["records"] if r["id"] == "ord-nimbus-40")
     assert rec["items"][0]["agreed_by"] == "sales-head"
+
+
+def test_the_memory_page_opens_on_lanes_by_kind_that_fill_up(mcp):
+    assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
+    body = mcp.http("GET", "/screens/customer/cust-nimbus").text
+    for lane in ("By kind", "Promises", "Who's handling what", "Decisions and why", "What we've learned", "Plans"):
+        assert lane in body
+    assert body.count("Nothing yet") == 5
+    mcp.call("support", "commitment_record", {"kind": "handling", "what": "Support is handling the late-oven complaint",
+                                              "about": ["tkt-311"]})
+    body = mcp.http("GET", "/screens/customer/cust-nimbus").text
+    assert body.count("Nothing yet") == 4 and "Support is handling the late-oven complaint" in body

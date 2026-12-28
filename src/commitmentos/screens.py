@@ -299,6 +299,11 @@ body{font-family:Figtree,system-ui,sans-serif}
 .cos-no{background:var(--no-bg);border-radius:12px;padding:10px 12px;font-size:14px}
 .cos-rec{border:1px dashed var(--border);border-radius:14px;padding:10px 12px;background:var(--k-note)}
 .cos-quiet{color:var(--cos-muted);font-size:12px}
+.cos-lane{border-radius:16px;padding:12px;min-height:160px}
+.cos-lane-empty{opacity:.6}
+.cos-lane-n{font-family:'Source Serif 4',Georgia,serif;font-size:24px}
+.cos-lane-card{background:var(--card);border-radius:12px;padding:9px 11px}
+.cos-state{font-weight:600}
 .cos-chip{border-radius:10px;padding:5px 10px;font-size:13px}
 """
 
@@ -365,7 +370,9 @@ def build_memory_app(data: dict[str, Any], page_url: str, approver: Approver | N
                         with Column(gap=0):
                             Text(n, css_class="cos-stat-n clay" if clay else "cos-stat-n")
                             Text(label, css_class="cos-small")
-            with Tabs(value="before"):
+            with Tabs(value="kinds"):
+                with Tab("By kind", value="kinds"):
+                    _by_kind(data)
                 with Tab("Before you act", value="before"):
                     _before_you_act(data)
                 with Tab("Timeline", value="timeline"):
@@ -396,6 +403,53 @@ def _minutes_ago(iso: str | None) -> int | None:
         return max(0, int((datetime.now(then.tzinfo) - then).total_seconds() // 60))
     except ValueError:
         return None
+
+
+LANES = [
+    ("promise", "Promises", "What Ovenly has promised"),
+    ("handling", "Who's handling what", "So nobody starts the same work twice"),
+    ("decision", "Decisions and why", "The reason travels with the decision"),
+    ("learned", "What we've learned", "What the customer told us, and who said it"),
+    ("plan", "Plans", "What a team means to do"),
+]
+
+
+def _by_kind(data: dict[str, Any]) -> None:
+    """Every live item, grouped by kind. Each kind always has its lane, so a lane with
+    nothing in it says so and fills up as the agents work."""
+    names = data.get("names") or {}
+    live = data["live"]
+    lanes = LANES + ([("note", "Notes between teams", "A word on another team's item")]
+                     if any(c["kind"] == "note" for c in live) else [])
+    with Grid(minColumnWidth="220px", gap=3):
+        for kind, title, sub in lanes:
+            items = [c for c in live if c["kind"] == kind]
+            with Div(css_class=f"cos-lane cos-k-{kind}" + ("" if items else " cos-lane-empty")):
+                with Column(gap=2):
+                    with Row(gap=2, justify="between", align="baseline"):
+                        Text(title, css_class="cos-team")
+                        Text(str(len(items)), css_class="cos-lane-n")
+                    Text(sub, css_class="cos-small")
+                    if not items:
+                        Text("Nothing yet", css_class="cos-small cos-quiet")
+                    for c in items:
+                        with Div(css_class="cos-lane-card"):
+                            with Column(gap=1):
+                                if c.get("status") == "pending":
+                                    state = "Waiting on a head"
+                                elif c.get("agreed_by"):
+                                    state = f"In force · approved by the {names.get(c['agreed_by'], c['agreed_by'])}"
+                                else:
+                                    state = STATUS_WORDS.get(c.get("status") or "", c.get("status") or "")
+                                Text(state, css_class="cos-small cos-state")
+                                Text(c["what"], bold=True)
+                                extra = c.get("reason") or c.get("heard_from") or c.get("happens_when")
+                                if extra:
+                                    label = ("Why: " if c.get("reason") else "Heard from: " if c.get("heard_from")
+                                             else "When: ")
+                                    Text(label + extra, css_class="cos-small")
+                                Text(f"Written by {names.get(c.get('made_by') or '', c.get('made_by') or 'an agent')}",
+                                     css_class="cos-small cos-quiet")
 
 
 def _before_you_act(data: dict[str, Any]) -> None:

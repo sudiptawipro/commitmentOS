@@ -41,7 +41,6 @@
         <span class="muted small" id="mem-when"></span>
       </div>
     </div>
-    <div class="kind-counts" id="kind-counts"></div>
 
     <div class="inbox" id="inbox" hidden>
       <div class="row-between"><h3 class="h3">Waiting on a head</h3><span id="heads" class="muted small"></span></div>
@@ -347,12 +346,14 @@ function renderMemory() {
   if (known) for (const c of items) if (known.get(c.id) !== `${c.status}:${c.version}`) fresh.add(c.id);
   known = new Map(items.map(c => [c.id, `${c.status}:${c.version}`]));
   const count = k => items.filter(c => c.kind === k).length;
-  setHtml($("#kind-counts"), SECTIONS.slice(0, 5).map(([k, title]) =>
-    `<a class="kc k-${k}" href="#sec-${k}"><b>${count(k)}</b><span>${esc(title)}</span></a>`).join(""));
-  const html = items.length ? SECTIONS.filter(([k]) => count(k)).map(([k, title, sub]) => `
-    <section class="ksec" id="sec-${k}"><div class="ksec-head"><h3 class="h3">${esc(title)}</h3><span class="muted small">${esc(sub)}</span></div>
-      <div class="mcards">${items.filter(c => c.kind === k).map(c => card(c, d, fresh.has(c.id))).join("")}</div></section>`).join("")
-    : `<div class="mem-empty"><h3>Nothing written down yet</h3><p>When an agent promises, decides, takes on or learns something about Nimbus, it lands here, and every other agent sees it before it acts.</p></div>`;
+  // One lane per kind, always shown, so the viewer watches each lane fill beat by beat.
+  const lanes = SECTIONS.filter(([k]) => k !== "note" || count(k));
+  const html = `<div class="lanes">${lanes.map(([k, title, sub]) => `
+    <section class="lane k-${k}${count(k) ? "" : " empty"}" id="sec-${k}">
+      <div class="lane-head"><h3>${esc(title)}</h3><span class="lane-n">${count(k)}</span></div>
+      <p class="muted small">${esc(sub)}</p>
+      <div class="mcards">${count(k) ? items.filter(c => c.kind === k).map(c => card(c, d, fresh.has(c.id))).join("") : `<p class="nothing">Nothing yet</p>`}</div>
+    </section>`).join("")}</div>`;
   const kinds = $("#kinds");
   if (shown.get(kinds) !== html || fresh.size) { kinds.innerHTML = html; shown.set(kinds, html); }
   renderLinks(d);
