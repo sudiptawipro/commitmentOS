@@ -21,3 +21,22 @@ def test_screen_numbers_match_memory_check(mcp):
     check = mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})
     _, view = mcp.core.memory_app("cust-nimbus")
     assert len(view["live"]) == check["count"] == 5
+
+
+def test_link_view_shows_records_and_live_items(mcp):
+    _, view = mcp.core.memory_app("cust-nimbus")
+    chart = view["chart"]
+    assert chart.startswith("graph LR")
+    for record in ("Nimbus Kitchens", "invoice", "order", "ticket"):
+        assert record in chart
+    # every live item is a node, with its owner team
+    assert chart.count(":::record") >= 6
+    for item in view["live"]:
+        assert item["id"].replace("-", "_") in chart
+    before = chart.count("-.->")
+    mcp.call("support", "commitment_record", {
+        "kind": "learned", "what": "Prefers WhatsApp to calls", "about": ["cust-nimbus"], "applies_when": "Before messaging",
+    })
+    _, after = mcp.core.memory_app("cust-nimbus")
+    assert after["chart"].count("-.->") == before + 1
+    assert "WhatsApp" in after["chart"]

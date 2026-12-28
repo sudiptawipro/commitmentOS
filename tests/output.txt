@@ -1,4 +1,4 @@
-CommitmentOS test run: 48 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 49 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
@@ -41,6 +41,7 @@ PASSED  tests/contract/test_envelope.py::test_free_installation_needs_a_pincode[
 PASSED  tests/contract/test_envelope.py::test_every_write_leaves_one_event[memory]
 PASSED  tests/contract/test_screens.py::test_show_memory_returns_app_and_link[memory]
 PASSED  tests/contract/test_screens.py::test_screen_numbers_match_memory_check[memory]
+PASSED  tests/contract/test_screens.py::test_link_view_shows_records_and_live_items[memory]
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]
