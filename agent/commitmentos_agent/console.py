@@ -308,6 +308,8 @@ class Console:
                 "backup_model": backup_model,
                 "model_ready": model_ready,
                 "beats": console.config.get("beats", []),
+                "company": console.config.get("company", {}),
+                "customer": console.config.get("customer", {}),
             })
 
         async def static(request: Request) -> Response:

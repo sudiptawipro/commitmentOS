@@ -23,9 +23,7 @@ from tests.conftest import TODAY
 TOKENS = {
     "SALES_TOKEN": "t-sales",
     "SUPPORT_TOKEN": "t-support",
-    "ACCOUNT_TOKEN": "t-account",
     "BILLING_TOKEN": "t-billing",
-    "COLLECTIONS_TOKEN": "t-collections",
     "INSTALL_TOKEN": "t-install",
     "AUDITOR_TOKEN": "t-auditor",
     "SALES_HEAD_TOKEN": "t-sales-head",
@@ -85,6 +83,31 @@ class Harness:
             if result.structured_content is not None:
                 return result.structured_content
             return json.loads(result.content[0].text)
+
+        return self.portal.call(run)
+
+    def _client(self, who: str):
+        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+
+        def factory(**kw: Any) -> httpx2.AsyncClient:
+            kw.pop("follow_redirects", None)
+            return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=self.app), base_url="http://localhost", **kw)
+
+        return Client(StreamableHttpTransport("http://localhost/mcp", headers={"Authorization": f"Bearer {token}"},
+                                              httpx_client_factory=factory))
+
+    def prompts(self, who: str = "sales") -> list[dict[str, Any]]:
+        async def run() -> list[dict[str, Any]]:
+            async with self._client(who) as client:
+                return [{"name": p.name, "description": p.description} for p in await client.list_prompts()]
+
+        return self.portal.call(run)
+
+    def prompt(self, name: str, args: dict[str, Any], who: str = "sales") -> str:
+        async def run() -> str:
+            async with self._client(who) as client:
+                got = await client.get_prompt(name, args)
+                return "\n".join(m.content.text for m in got.messages)
 
         return self.portal.call(run)
 

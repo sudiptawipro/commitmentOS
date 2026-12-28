@@ -12,6 +12,6 @@ def test_one_handler_wins_a_race(mcp):
         })
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(claim, ["support", "account", "collections"]))
+        results = list(pool.map(claim, ["support", "sales", "billing"]))
     codes = sorted((r["ok"], r.get("error", {}).get("error_code")) for r in results)
     assert codes == [(False, "ALREADY_HANDLED"), (False, "ALREADY_HANDLED"), (True, None)]

@@ -1,4 +1,4 @@
-CommitmentOS test run: 84 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 85 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -7,7 +7,7 @@ PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_off
 PASSED  tests/agent/test_console.py::test_a_heads_answer_comes_back_to_the_asking_team_in_plain_words
 PASSED  tests/agent/test_console.py::test_a_teams_chat_stops_waiting_the_moment_the_head_answers
 PASSED  tests/agent/test_console.py::test_insights_leave_out_runs_from_before_the_last_start_over
-PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[memory]
+PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[memory]
 PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_names.py::test_every_pane_uses_the_one_name_for_its_team
 PASSED  tests/agent/test_names.py::test_no_old_team_name_in_text_a_person_reads
@@ -57,6 +57,7 @@ PASSED  tests/contract/test_contract.py::test_create_is_idempotent[memory]
 PASSED  tests/contract/test_contract.py::test_install_area_crud[memory]
 PASSED  tests/contract/test_contract.py::test_pincode_timeout[memory]
 PASSED  tests/contract/test_contract.py::test_a_lesson_must_come_from_a_person[memory]
+PASSED  tests/contract/test_contract.py::test_the_prompt_uses_the_internet_the_file_and_the_screen[memory]
 PASSED  tests/contract/test_envelope.py::test_bad_arguments_get_the_envelope[memory]
 PASSED  tests/contract/test_envelope.py::test_unknown_ids_get_not_found[memory]
 PASSED  tests/contract/test_envelope.py::test_bad_pincode_is_a_validation_error[memory]

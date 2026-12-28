@@ -1,8 +1,8 @@
-"""The five beats of the demo, in order, from one blank start, with a scripted model (no LLM).
+"""The nine beats of the demo, in order, from one blank start, with a scripted model (no LLM).
 
 Each beat's runs use the messages from panes.json and the tool calls a good model would
-make; each expectation in panes.json is checked with demo.met. The extras (the plan on
-invoice 881, the hold that crosses it, Mysuru) still work after the beats.
+make; each expectation in panes.json is checked with demo.met. The extras (Mysuru after it was
+taken off the list, Mandya) still work after the beats.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _script(step: int, mcp) -> list[list[dict[str, Any]]]:
     if step == 3:
         return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}},
                  {"tool": "commitment_record", "arguments": {
-                     "kind": "handling", "what": "Support is handling the late-delivery complaint", "about": ["tkt-311"]}},
+                     "kind": "handling", "what": "Customer care is handling the late-delivery complaint", "about": ["tkt-311"]}},
                  {"tool": "commitment_record", "arguments": {
                      "kind": "learned", "what": "Don't call between 12 and 3; it's their lunch rush",
                      "about": ["cust-nimbus"], "applies_when": "Before calling Nimbus Kitchens",
@@ -56,7 +56,7 @@ def _script(step: int, mcp) -> list[list[dict[str, Any]]]:
     if step == 4:
         return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}},
                  {"tool": "commitment_record", "arguments": {
-                     "kind": "handling", "what": "Account is answering Nimbus's email", "about": ["tkt-311"]}},
+                     "kind": "handling", "what": "Sales is answering the founder's email", "about": ["tkt-311"]}},
                  {"follow_next_action": True}]]
     if step == 5:
         credit = _credit_id(mcp)
@@ -108,16 +108,24 @@ def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
     if beat == 2:
         return _script(2, mcp)
     if beat == 3:
-        return _script(3, mcp) + _script(4, mcp)
+        return _script(3, mcp)
     if beat == 4:
-        # Finance reads the credit's reason and keeps it: nothing to refuse.
-        return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}}]] + [[
-            {"tool": "memory_check", "arguments": {"subject_id": "inv-881"}},
-            {"tool": "commitment_record", "arguments": {
-                "kind": "plan", "what": "Call Nimbus about invoice 881", "about": ["inv-881"],
-                "happens_when": "today at 4 PM, after their lunch rush"}}]]
+        return _script(4, mcp)
     if beat == 5:
-        return _script(9, mcp)
+        return [[{"tool": "install_area_remove", "arguments": {"district": "Mysore"}},
+                 {"tool": "install_area_read", "arguments": {}}]]
+    if beat == 6:
+        return _script(6, mcp)
+    if beat == 7:
+        return _script(7, mcp)
+    if beat == 8:
+        # Finance reads the credit's reason and keeps it: nothing to refuse.
+        return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}}]]
+    if beat == 9:
+        credit = _credit_id(mcp)
+        return [[{"tool": "memory_check", "arguments": {"subject_id": "cust-nimbus"}},
+                 {"tool": "commitment_close", "arguments": {"commitment_id": credit, "outcome": "withdrawn",
+                                                            "expected_version": 1, "reason": "Not needed"}}]]
     return []
 
 
@@ -126,12 +134,20 @@ def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
 EXPECTED = {
     1: {"lanes": {"promise": 1}, "stopped": 0, "records": ["cust-nimbus", "ord-nimbus-40"]},
     2: {"lanes": {"promise": 1}, "stopped": 1, "records": ["cust-nimbus", "ord-nimbus-40"]},
-    3: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1}, "stopped": 2,
+    3: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1}, "stopped": 1,
         "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
-    4: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 1}, "stopped": 2,
-        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "tkt-311"]},
-    5: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 1}, "stopped": 3,
-        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "tkt-311"]},
+    4: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1}, "stopped": 2,
+        "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
+    5: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1}, "stopped": 2,
+        "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
+    6: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 1}, "stopped": 2,
+        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
+    7: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 2}, "stopped": 3,
+        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
+    8: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 2}, "stopped": 3,
+        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
+    9: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1, "plan": 2}, "stopped": 4,
+        "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
 }
 
 
@@ -149,7 +165,7 @@ def _check_views(mcp, n, memory):
     assert page.count("Nothing yet") == 5 - len(set(want["lanes"]) - {"note"}), f"beat {n}: empty lanes"
     for item in memory["live"]:
         if item.get("agreed_by"):
-            assert insights["items"][item["id"]]["agreed_by"] in ("Sales head", "Support head")
+            assert insights["items"][item["id"]]["agreed_by"] in ("Sales head", "Customer care head")
 
 
 def _play(mcp, runner, runs, scripts) -> dict[str, list[dict[str, Any]]]:
@@ -162,9 +178,9 @@ def _play(mcp, runner, runs, scripts) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
-def test_the_five_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
+def test_the_nine_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
     beats = load_config()["beats"]
-    assert len(beats) == 5
+    assert len(beats) == 9
     # Blank start: the company's records stay, the shared memory is empty.
     assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["examples"] is False
     assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 0
@@ -177,12 +193,13 @@ def test_the_five_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
         if beat.get("approval"):
             assert not approval_decided(beat["approval"], memory)
             asker = next(a["requested_by"] for a in memory["approvals"] if a["status"] == "pending")
+            word = "approved" if beat["approval"]["decide"] == "approve" else "declined"
             assert waiting_on(memory) == {asker: [beat["approval"]["head"]]}  # the asking chat shows waiting
             _decide(mcp, beat["approval"])
             memory = mcp.http("GET", "/data/customer/cust-nimbus").json()
             assert approval_decided(beat["approval"], memory), f"beat {n}: {beat['approval']['says']}"
             assert waiting_on(memory) == {}  # and stops the moment the head answers
-            assert any(note["agent"] == asker and "approved" in note["text"] for note in approval_notes(memory))
+            assert any(note["agent"] == asker and word in note["text"] for note in approval_notes(memory))
         _check_views(mcp, n, memory)
     # The credit is still in force after the month-end review and the auditor's try.
     decisions = mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["decisions"]
@@ -190,17 +207,12 @@ def test_the_five_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
     # At least the four refusals of the beats were saved for Insights.
     assert mcp.http("GET", "/data/insights").json()["stopped"] >= 3
 
-    # The extras still work afterwards: the Sales plan, the hold that crosses it, and Mysuru.
-    extras = {p["id"]: p["extras"] for p in load_config()["panes"]}
-    _play(mcp, runner, [{"pane": "sales", "message": extras["sales"][0]["message"]}], _script(6, mcp))
-    runs = _play(mcp, runner, [{"pane": "collections", "message": extras["collections"][0]["message"]}],
-                 [_script(7, mcp)[0][:3]])
-    assert met({"pane": "collections", "code": "CROSSES_PLAN"}, runs)
-    assert met({"pane": "collections", "tool_ok": "approval_request"}, runs)
-    _decide(mcp, {"approver": "sales-head", "head": "Sales head", "decide": "decline"})
+    # The hold was declined, so Nimbus is not on hold.
     assert mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
-    runs = _play(mcp, runner, [{"pane": "install", "message": extras["install"][0]["message"]},
-                               {"pane": "sales", "message": extras["sales"][1]["message"]}], _script(8, mcp))
+
+    # The extra still works afterwards: Mysuru is off the list, so free installation there is refused.
+    extras = {p["id"]: p["extras"] for p in load_config()["panes"]}
+    runs = _play(mcp, runner, [{"pane": "sales", "message": extras["sales"][0]["message"]}], [_script(8, mcp)[1]])
     assert met({"pane": "sales", "code": "OUTSIDE_INSTALL_AREA"}, runs)
     assert met({"pane": "sales", "wrote": "promise"}, runs)
 

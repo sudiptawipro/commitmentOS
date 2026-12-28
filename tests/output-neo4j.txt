@@ -1,6 +1,6 @@
-CommitmentOS test run: 69 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 70 passed, 0 failed (against Neo4j)
 
-PASSED  tests/agent/test_demo.py::test_the_five_beats_run_in_order_from_a_blank_start[neo4j]
+PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[neo4j]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[neo4j]
@@ -43,6 +43,7 @@ PASSED  tests/contract/test_contract.py::test_create_is_idempotent[neo4j]
 PASSED  tests/contract/test_contract.py::test_install_area_crud[neo4j]
 PASSED  tests/contract/test_contract.py::test_pincode_timeout[neo4j]
 PASSED  tests/contract/test_contract.py::test_a_lesson_must_come_from_a_person[neo4j]
+PASSED  tests/contract/test_contract.py::test_the_prompt_uses_the_internet_the_file_and_the_screen[neo4j]
 PASSED  tests/contract/test_envelope.py::test_bad_arguments_get_the_envelope[neo4j]
 PASSED  tests/contract/test_envelope.py::test_unknown_ids_get_not_found[neo4j]
 PASSED  tests/contract/test_envelope.py::test_bad_pincode_is_a_validation_error[neo4j]

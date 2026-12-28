@@ -58,7 +58,7 @@ def test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval(mcp):
         "about": ["ord-nimbus-40"], "terms": {"waives": "installation", "pincode": "560034"},
         "ends_when": "installation is completed"})
     handling = next(i for i in mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["being_handled"])
-    mcp.call("account", "commitment_record", {"kind": "note", "what": "Nimbus emailed too", "on": handling["id"]})
+    mcp.call("sales", "commitment_record", {"kind": "note", "what": "Nimbus emailed too", "on": handling["id"]})
     _, view = mcp.core.memory_app("cust-nimbus")
     chart = view["chart"]
     assert "{{" not in chart and "}}" not in chart  # Prefab would treat these as a template
@@ -106,7 +106,7 @@ def test_the_memory_page_opens_on_lanes_by_kind_that_fill_up(mcp):
     for lane in ("By kind", "Promises", "Who's handling what", "Decisions and why", "What we've learned", "Plans"):
         assert lane in body
     assert body.count("Nothing yet") == 5
-    mcp.call("support", "commitment_record", {"kind": "handling", "what": "Support is handling the late-oven complaint",
+    mcp.call("support", "commitment_record", {"kind": "handling", "what": "Customer care is handling the late-oven complaint",
                                               "about": ["tkt-311"]})
     body = mcp.http("GET", "/screens/customer/cust-nimbus").text
-    assert body.count("Nothing yet") == 4 and "Support is handling the late-oven complaint" in body
+    assert body.count("Nothing yet") == 4 and "Customer care is handling the late-oven complaint" in body

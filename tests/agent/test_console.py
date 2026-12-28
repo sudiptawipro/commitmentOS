@@ -106,9 +106,10 @@ def test_every_pane_reads_like_a_person_and_offers_its_beats():
     config = load_config()
     panes = {p["id"]: p for p in config["panes"]}
     assert [b["title"] for b in config["beats"]] == [
-        "Sales promises free installation", "Finance sends the Monday invoice",
-        "Support takes the late-oven complaint, and the Account team gets the same email",
-        "Finance reviews the credit, and Collections plans a call", "The auditor looks, then tries to change something"]
+        "Ravi promises free installation", "Anita sends the Monday invoice", "Meera takes the late-oven complaint",
+        "Ravi gets the founder's email", "Suresh takes Mysuru off the list", "Ravi plans an extra week for Nimbus",
+        "Anita chases the overdue invoice", "Anita's month-end credit check", "Lata audits the account"]
+    assert [p["id"] for p in config["panes"] if not p.get("aside")] == ["sales", "support", "billing", "install"]
     for beat in config["beats"]:
         for run in beat["runs"]:
             assert run["pane"] in panes
@@ -125,14 +126,14 @@ def test_a_heads_answer_comes_back_to_the_asking_team_in_plain_words():
         {"status": "approved", "action": "agree", "requested_by": "sales-agent", "approver": "sales-head",
          "approver_name": "Sales head", "decided_at": "2026-12-28T10:00:00+00:00",
          "target": {"what": "Free installation on the 40-oven order"}},
-        {"status": "declined", "action": "account_hold", "requested_by": "collections-agent", "approver_name": "Sales head",
+        {"status": "declined", "action": "account_hold", "requested_by": "billing-agent", "approver_name": "Sales head",
          "decided_at": "2026-12-28T11:00:00+00:00", "head_note": "The 40 lakh order closes this week",
          "target": {"what": "Give Nimbus an extra week on invoice 881"}},
-        {"status": "pending", "action": "agree", "requested_by": "support-agent", "approver_name": "Support head",
+        {"status": "pending", "action": "agree", "requested_by": "support-agent", "approver_name": "Customer care head",
          "target": {"what": "₹10,000 goodwill credit"}},
     ]}
     notes = approval_notes(memory)
-    assert [n["agent"] for n in notes] == ["sales-agent", "collections-agent"]  # nothing for what still waits
+    assert [n["agent"] for n in notes] == ["sales-agent", "billing-agent"]  # nothing for what still waits
     assert notes[0]["text"] == ('The Sales head approved "Free installation on the 40-oven order". '
                                 "It's in force now, and every agent sees it.")
     assert "declined the hold" in notes[1]["text"] and "The 40 lakh order closes this week" in notes[1]["text"]

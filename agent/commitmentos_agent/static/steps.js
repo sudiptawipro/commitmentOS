@@ -17,7 +17,7 @@
     "OUTSIDE_INSTALL_AREA", "PERMISSION_DENIED_READ_ONLY"]);
   const KIND = {promise: "Promise", handling: "Being handled", decision: "Decision", learned: "Learned", plan: "Plan", note: "Note"};
   const GROUPS = [["promises", "promise"], ["being_handled", "handling"], ["decisions", "decision"], ["learned", "learned"], ["plans", "plan"], ["notes", "note"]];
-  const TEAM = {finance: "Finance", collections: "Collections", sales: "Sales", support: "Support", account: "Account team", installation: "Installation", audit: "Audit"};
+  const TEAM = {finance: "Finance", sales: "Sales", support: "Customer care", installation: "Installation", audit: "Audit"};
 
   function subjectName(s) {
     if (!s) return "";
