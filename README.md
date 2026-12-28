@@ -104,7 +104,7 @@ Department heads approve or decline in the Approvals tab. They sign in first at 
 
 Seven panes: Sales, Support, Account, Billing, Collections, Installation and Auditor. Each pane runs a real agent loop with its own MCP client and token, and shows each tool call, each refusal and its `next_action` as it happens. Start a pane by typing as its person (the Sales pane has the demo prompt ready) or with its event buttons.
 
-The model is Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`) behind a small adapter in `agent/commitmentos_agent/model.py`. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
+The model is Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash`) behind a small adapter in `agent/commitmentos_agent/model.py`. When the model is busy (a 429 or 503), the runner waits 2, 5 and 10 seconds and tries again, and the pane shows "model busy, retrying". If it is still busy and `GEMINI_FALLBACK_MODEL` is set, it switches to that model for the rest of the run. A run stops at 15 model steps or 20 tool calls. Only errors marked retryable are retried, after 3 and 8 seconds, with the same request_id. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
 ## Demo steps
 

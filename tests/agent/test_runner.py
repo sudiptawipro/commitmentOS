@@ -184,3 +184,57 @@ def test_bad_arguments_are_caught_before_the_call(mcp, tmp_path):
     result = _run(mcp, _runner(mcp, tmp_path), "sales", "check", model)
     rejected = [e for e in _log(result) if e["kind"] == "tool_rejected"]
     assert rejected and rejected[0]["result"]["error"]["error_code"] == "VALIDATION_ERROR"
+
+
+class _Busy(Exception):
+    def __init__(self, code):
+        super().__init__(f"{code} UNAVAILABLE. This model is currently experiencing high demand.")
+        self.code = code
+
+
+class _FlakyModel(ScriptedModel):
+    """Busy for the first `busy` turns, then plays its script. Can fall back once."""
+
+    def __init__(self, busy, steps, final="ok", fallback=None):
+        super().__init__(steps, final)
+        self.busy = busy
+        self.fallback_name = fallback
+        self.name = "main-model"
+
+    def next_turn(self):
+        if self.busy > 0:
+            self.busy -= 1
+            raise _Busy(503)
+        return super().next_turn()
+
+    def use_fallback(self):
+        if not self.fallback_name:
+            return False
+        self.name = self.fallback_name
+        self.busy = 0
+        return True
+
+
+def test_busy_model_is_retried(mcp, tmp_path):
+    model = _FlakyModel(2, [{"tool": "whoami", "arguments": {}}], final="Done.")
+    result = _run(mcp, _runner(mcp, tmp_path), "billing", "hi", model)
+    events = _log(result)
+    assert [e["after_seconds"] for e in events if e["kind"] == "model_busy"] == [2.0, 5.0]
+    assert result.reply == "Done."
+
+
+def test_busy_model_falls_back(mcp, tmp_path):
+    model = _FlakyModel(99, [], final="Done on the fallback.", fallback="lite-model")
+    result = _run(mcp, _runner(mcp, tmp_path), "billing", "hi", model)
+    events = _log(result)
+    assert [e["kind"] for e in events].count("model_busy") == 3
+    assert any(e["kind"] == "model_fallback" and e["model"] == "lite-model" for e in events)
+    assert result.reply == "Done on the fallback."
+
+
+def test_busy_model_without_fallback_gives_a_plain_error(mcp, tmp_path):
+    from commitmentos_agent.runner import ModelBusy
+
+    model = _FlakyModel(99, [], final="never")
+    with pytest.raises(ModelBusy, match="busy right now"):
+        _run(mcp, _runner(mcp, tmp_path), "billing", "hi", model)

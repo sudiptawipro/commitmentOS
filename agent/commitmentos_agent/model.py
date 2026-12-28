@@ -66,9 +66,17 @@ class GeminiModel:
         if not key:
             raise RuntimeError("Set GEMINI_API_KEY in .env to run the agents with Gemini.")
         self.name = model or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+        self.fallback_name = os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or None
         self._client = genai.Client(api_key=key)
         self._contents: list[Any] = []
         self._config: Any = None
+
+    def use_fallback(self) -> bool:
+        """Switch to the fallback model, keeping the conversation. False if none is set."""
+        if not self.fallback_name or self.fallback_name == self.name:
+            return False
+        self.name = self.fallback_name
+        return True
 
     def start(self, system: str, tools: list[ToolSpec], user_message: str) -> None:
         from google.genai import types

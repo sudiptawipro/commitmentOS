@@ -33,6 +33,21 @@ from commitmentos_agent.model import Model, ToolCall, ToolSpec
 MAX_STEPS = 15
 MAX_TOOL_CALLS = 20
 RETRY_WAITS = (3.0, 8.0)
+MODEL_BUSY_WAITS = (2.0, 5.0, 10.0)
+BUSY_CODES = {429, 500, 502, 503, 504}
+
+
+class ModelBusy(RuntimeError):
+    """The model stayed busy after every retry (and the fallback model, if one is set)."""
+
+
+def model_busy(exc: BaseException) -> bool:
+    """True for a model error worth waiting out: rate limits and overloaded servers."""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if isinstance(code, int) and code in BUSY_CODES:
+        return True
+    text = str(exc)
+    return any(word in text for word in ("UNAVAILABLE", "RESOURCE_EXHAUSTED", "high demand", "overloaded"))
 
 SYSTEM = """You are {name}, one of Ovenly's department agents. Ovenly sells and installs commercial ovens.
 Your team: {team}. You were started by: {started_by}.
@@ -154,7 +169,7 @@ class Runner:
                     log("cap_reached", steps=steps, tool_calls=calls)
                     break
                 steps += 1
-                turn = await anyio.to_thread.run_sync(model.next_turn)
+                turn = await self._next_turn(model, log)
                 log("model_choice", step=steps, text=turn.text,
                     tool_calls=[{"tool": c.name, "arguments": c.arguments} for c in turn.tool_calls])
                 if not turn.tool_calls:
@@ -180,6 +195,37 @@ class Runner:
                 model.add_tool_results(results)
             log("final", reply=reply, steps=steps, tool_calls=calls)
         return RunResult(run_id, pane.id, reply, calls, steps, str(log_path), events)
+
+    async def _next_turn(self, model: Model, log: Callable[..., None]) -> Any:
+        """Ask the model for its next turn, waiting out a busy model.
+
+        Retries after 2, 5 and 10 seconds. If the model is still busy and a
+        fallback model is set (GEMINI_FALLBACK_MODEL), switches to it and
+        tries the same way once more. The conversation so far is kept.
+        """
+        switched = False
+        while True:
+            waits = list(MODEL_BUSY_WAITS)
+            while True:
+                try:
+                    return await anyio.to_thread.run_sync(model.next_turn)
+                except Exception as exc:  # noqa: BLE001 - only busy errors are waited out
+                    if not model_busy(exc):
+                        raise
+                    if not waits:
+                        break
+                    wait = waits.pop(0)
+                    log("model_busy", model=model.name, after_seconds=wait, error=type(exc).__name__)
+                    await anyio.to_thread.run_sync(self.sleep, wait)
+            fallback = getattr(model, "use_fallback", None)
+            if not switched and fallback is not None and fallback():
+                switched = True
+                log("model_fallback", model=model.name)
+                continue
+            raise ModelBusy(
+                f"The model ({model.name}) is busy right now and didn't answer after several tries. "
+                "Nothing was changed by this step; send the message again in a minute."
+            )
 
     async def _call(self, client: Client, call: ToolCall, schemas: dict[str, dict[str, Any]], run_id: str,
                     n: int, log: Callable[..., None]) -> dict[str, Any]:

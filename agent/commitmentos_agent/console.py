@@ -22,7 +22,7 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
 from commitmentos_agent.model import GeminiModel, Model
-from commitmentos_agent.runner import Pane, Runner
+from commitmentos_agent.runner import ModelBusy, Pane, Runner
 
 
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
@@ -64,6 +64,8 @@ class Console:
                 result = self.runner.run(pane, message, emit=emit, model=model)
                 state["reply"] = result.reply
                 state["log"] = result.log_path
+            except ModelBusy as exc:
+                state["error"] = str(exc)
             except Exception as exc:  # noqa: BLE001 - shown in the pane
                 state["error"] = f"{type(exc).__name__}: {exc}"
             finally:

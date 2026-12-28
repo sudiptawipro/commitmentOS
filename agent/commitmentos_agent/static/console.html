@@ -106,6 +106,8 @@ function stepHtml(e) {
     return `<div class="step ok"><span class="label">ok</span>${esc(e.tool)}${extra}</div>`;
   }
   if (e.kind === "retry") return `<div class="step retry"><span class="label">retry</span>${esc(e.tool)} in ${e.after_seconds}s, same request_id</div>`;
+  if (e.kind === "model_busy") return `<div class="step retry"><span class="label">model busy</span>retrying in ${e.after_seconds}s</div>`;
+  if (e.kind === "model_fallback") return `<div class="step retry"><span class="label">switched model</span>now using ${esc(e.model)}</div>`;
   if (e.kind === "next_action_reminder") return `<div class="step next"><span class="label">reminder</span>Follow next_action before replying</div>`;
   if (e.kind === "cap_reached") return `<div class="step retry"><span class="label">stopped</span>run limit reached</div>`;
   return "";
