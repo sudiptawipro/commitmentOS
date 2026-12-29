@@ -4,287 +4,576 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CommitmentOS control plane, mockup</title>
-<meta name="claude:search" content="A clickable mockup of the CommitmentOS control plane: Ovenly's admin signs the company up, picks the customer-accounts pack, names teams and heads, adds four agents and an auditor, sets approval rules and what goes into memory, gets the address and tokens, connects the agents and Claude Desktop, and lands on a home screen showing every agent connected. Made-up data.">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A clickable product mockup of the CommitmentOS control plane. Ovenly's admin creates a workspace with its own memory space and MCP endpoint, picks the B2B equipment seller template, edits the pack (teams and heads, rules as plain sentences, what goes in memory, business nouns), registers four agents and an auditor with one-time tokens and connect snippets, watches each connect, then lands on a home screen with memory by kind, approvals for heads, an audit trail and usage. Made-up data.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#FAF9F5,#1F1E1D);--panel:light-dark(#FFFFFF,#262624);--soft:light-dark(#F0EEE6,#30302E);--ink:light-dark(#141413,#F0EEE6);--ink2:light-dark(#3D3D3A,#D6D4CB);--muted:light-dark(#6B6A65,#B0AEA5);--line:light-dark(#E8E6DC,#3A3936);--clay:#D97757;--clay-ink:light-dark(#B85C3F,#F0A586);--good:light-dark(#3E6B4A,#9FCBA6);--good-bg:light-dark(#E5F0E3,#2B3D2C);--warn:light-dark(#8A5A12,#E8C27A);--warn-bg:light-dark(#FBF1D9,#453A1F);--promise:light-dark(#FBE9E1,#4A2F25);--handling:light-dark(#E8EEF6,#283545);--decision:light-dark(#EEE8F5,#382F47);--learned:light-dark(#E5F0E3,#2B3D2C);--plan:light-dark(#FBF1D9,#453A1F)}
+:root{color-scheme:light dark;
+--bg:light-dark(#FAF9F5,#1F1E1D);--panel:light-dark(#FFFFFF,#262624);--soft:light-dark(#F3F1EA,#2D2C2A);--soft2:light-dark(#EBE8DE,#363532);
+--ink:light-dark(#141413,#F0EEE6);--ink2:light-dark(#3D3D3A,#D6D4CB);--muted:light-dark(#6B6A65,#A9A79E);--line:light-dark(#E6E3D8,#3A3936);
+--clay:#D97757;--clay-d:light-dark(#B85C3F,#F0A586);--clay-bg:light-dark(#FBEBE3,#45291F);
+--good:light-dark(#2F6B44,#9FCBA6);--good-bg:light-dark(#E4F0E4,#243728);--warn:light-dark(#8A5A12,#E8C27A);--warn-bg:light-dark(#FBF1D9,#3F3420);--bad:light-dark(#A8382A,#F0A096);--bad-bg:light-dark(#FBE5E1,#45231E);
+--k1:light-dark(#F7DCCF,#5A3426);--k2:light-dark(#DCE6F3,#2D3D52);--k3:light-dark(#E6DEF3,#3E3352);--k4:light-dark(#DCEBD9,#2E4430);--k5:light-dark(#F5E7C2,#4C4023);--k6:light-dark(#E9E7DF,#3A3936);
+--r:14px;--sh:0 1px 2px rgba(20,20,19,.04),0 4px 16px rgba(20,20,19,.04)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 Figtree,system-ui,sans-serif}
-h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
-.mocknote{background:var(--warn-bg);color:var(--ink2);font-size:14px;padding:8px 24px;text-align:center}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;background:var(--panel);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:12px}
-.brand b{font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600}
-.brand span{color:var(--muted);font-size:14px}
-.who{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px}
-.av{width:32px;height:32px;border-radius:50%;background:var(--promise);color:var(--clay-ink);display:grid;place-items:center;font-weight:600;font-size:13px}
-main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto;padding:28px}
-@media(max-width:860px){main{grid-template-columns:1fr}}
-nav.steps{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;align-self:start;position:sticky;top:16px}
-nav.steps h3{font-size:16px;margin:4px 8px 10px}
-nav.steps ol{list-style:none;margin:0;padding:0}
-nav.steps li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink2);font:500 14.5px Figtree,sans-serif;padding:8px;border-radius:10px;cursor:pointer}
-nav.steps li button:hover{background:var(--soft)}
-nav.steps li button i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--muted)}
-nav.steps li.done button i{background:var(--good-bg);border-color:transparent;color:var(--good)}
-nav.steps li.on button{background:var(--soft);color:var(--ink);font-weight:600}
-nav.steps li.on button i{border-color:var(--clay);color:var(--clay-ink)}
-.prog{height:6px;background:var(--soft);border-radius:4px;margin:14px 8px 4px;overflow:hidden}.prog b{display:block;height:100%;background:var(--clay);transition:width .3s}
-.pnote{font-size:12.5px;color:var(--muted);margin:0 8px}
-section.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 30px;display:none}
-section.card.on{display:block}
-.eyebrow{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--clay-ink);font-weight:600}
-section h2{font-size:28px;margin:4px 0 6px}
-.lead{color:var(--ink2);margin:0 0 22px;max-width:760px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-@media(max-width:700px){.grid2{grid-template-columns:1fr}}
-label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
-.in{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:15px Figtree,sans-serif}
-.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media(max-width:900px){.pick{grid-template-columns:1fr}}
-.opt{border:1.5px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
-.opt.sel{border-color:var(--clay);background:var(--promise)}
-.opt h3{font-size:18px;margin-bottom:4px}.opt p{margin:0;color:var(--ink2);font-size:14px}
-.opt small{display:block;margin-top:10px;color:var(--muted);font-size:12.5px}
-.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--ink2);margin:2px 4px 2px 0}
-.tag.good{background:var(--good-bg);color:var(--good)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.clay{background:var(--promise);color:var(--clay-ink)}
-table{width:100%;border-collapse:collapse;font-size:14.5px}
-th{text-align:left;font-weight:600;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-td b{font-weight:600}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.layers{display:grid;gap:12px}
-.layer{border-radius:14px;padding:14px 16px}
-.layer h3{font-size:17px;margin-bottom:6px}
-.rule{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:14.5px}
-.sw{flex:none;width:34px;height:20px;border-radius:999px;background:var(--clay);position:relative;margin-top:1px}
-.sw::after{content:"";position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#fff}
-.sw.off{background:var(--line)}.sw.off::after{right:auto;left:3px}
-.code{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:12px;padding:14px 16px;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
-.once{display:flex;gap:10px;align-items:center;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 16px}
-.foot{display:flex;justify-content:space-between;align-items:center;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
-.btn{font:600 15px Figtree,sans-serif;border-radius:12px;padding:10px 20px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.btn.pri{background:var(--clay);border-color:var(--clay);color:#fff}
-.btn:disabled{opacity:.4;cursor:default}
-.hero{display:flex;gap:18px;align-items:center;background:var(--good-bg);border-radius:16px;padding:18px 20px;margin-bottom:20px}
-.hero h2{font-size:26px;margin:0;color:var(--ink)}.hero p{margin:2px 0 0;color:var(--ink2)}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
-@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{background:var(--soft);border-radius:14px;padding:12px 14px}.kpi span{font-size:12.5px;color:var(--muted)}.kpi b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:26px;font-weight:600}
-.side{font-size:13.5px;color:var(--muted);margin-top:14px}
-.trace{border-left:2px solid var(--line);margin:6px 0 0 6px;padding-left:16px}
-.trace div{position:relative;padding:6px 0;font-size:14.5px}
-.trace div::before{content:"";position:absolute;left:-22px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--clay)}
-.trace div.ok::before{background:var(--good)}
-.trace small{color:var(--muted)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3,h4{font-family:"Source Serif 4",Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.88em}
+.mocknote{background:var(--warn-bg);color:var(--ink2);font-size:13px;padding:7px 16px;text-align:center}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:58px;padding:0 20px;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Source Serif 4",Georgia,serif;font-size:19px;font-weight:600;white-space:nowrap}
+.ws{display:flex;align-items:center;gap:8px;margin-left:6px;padding:5px 10px 5px 6px;border-radius:10px;background:var(--soft);font-size:13.5px;font-weight:600}
+.ws i{width:24px;height:24px;border-radius:7px;background:#D97757;color:#fff;font-style:normal;display:grid;place-items:center;font-size:12px}
+.ws small{color:var(--muted);font-weight:500}
+.top .sp{flex:1}
+.env{font-size:12px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.env.live{color:var(--good);background:var(--good-bg)}
+.me{width:32px;height:32px;border-radius:50%;background:var(--clay-bg);color:var(--clay-d);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+@media(max-width:640px){.ws small{display:none}.top{padding:0 14px;gap:10px}.logo span{display:none}}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 92px)}
+.side{border-right:1px solid var(--line);padding:18px 12px;background:var(--panel)}
+.side h5{margin:14px 10px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.side button{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:9px;font-weight:500;color:var(--ink2);cursor:pointer;font-size:14.5px}
+.side button:hover{background:var(--soft)}
+.side button.on{background:var(--soft2);color:var(--ink);font-weight:600}
+.side button .ct{font-size:12px;font-weight:700;background:var(--clay);color:#fff;border-radius:999px;padding:0 7px}
+.side button[disabled]{opacity:.45;cursor:default}
+.side .lock{font-size:11.5px;color:var(--muted);margin:10px 10px 0}
+.content{padding:26px clamp(16px,3vw,40px) 60px;max-width:1180px;width:100%}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:sticky;top:58px;z-index:15;display:flex;gap:4px;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}.side::-webkit-scrollbar{display:none}.side h5,.side .lock{display:none}.side button{width:auto;white-space:nowrap;flex:none;gap:6px}}
+.stepper{display:flex;gap:6px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
+.stepper::-webkit-scrollbar{display:none}
+.st{display:flex;align-items:center;gap:8px;flex:none;padding:7px 12px 7px 7px;border-radius:999px;background:var(--soft);font-size:13.5px;font-weight:600;color:var(--muted);border:0;cursor:pointer}
+.st b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-size:12px;color:var(--muted)}
+.st.on{background:var(--clay-bg);color:var(--clay-d)}.st.on b{background:var(--clay);color:#fff}
+.st.done{color:var(--good)}.st.done b{background:var(--good-bg);color:var(--good)}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--clay-d);font-weight:700}
+.h1{font-size:clamp(25px,3.2vw,32px);margin:4px 0 6px}
+.lead{color:var(--ink2);margin:0 0 22px;max-width:720px;font-size:15.5px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.pad{padding:20px 22px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cols4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.cols,.cols3{grid-template-columns:1fr}.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ch h3{font-size:18px}
+.ch .r{font-size:13px;color:var(--muted)}
+.f{margin-bottom:14px}
+.f label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+.f .in{display:flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px;flex-wrap:wrap}
+.f .in .pre{color:var(--muted)}
+.f .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:600px){.fg{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 16px;font-weight:600;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--clay);border-color:var(--clay);color:#fff}.btn.pri:hover{background:#C96A4B}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:none}
+.btn.good{background:var(--good-bg);border-color:transparent;color:var(--good)}
+.btn.bad{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--ink2);white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.clay{background:var(--clay-bg);color:var(--clay-d)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.rows>div{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rows>div:last-child{border-bottom:0}
+.rows .grow{flex:1 1 200px}
+.rows b{font-weight:600}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.prov>div{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed var(--line)}
+.prov>div:last-child{border-bottom:0}
+.prov .ck{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid var(--line);margin-top:1px;transition:.25s}
+.prov .ck.on{background:var(--good);border-color:var(--good);box-shadow:inset 0 0 0 4px var(--panel)}
+.prov b{display:block;font-weight:600}
+.prov span{font-size:13.5px;color:var(--muted)}
+.endpoint{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--soft);border-radius:9px;padding:8px 10px;margin-top:6px;word-break:break-all;color:var(--ink)}
+.tpl{position:relative;padding:20px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:10px}
+.tpl:hover{border-color:var(--clay)}
+.tpl.sel{border:2px solid var(--clay);padding:19px}
+.tpl .thumb{height:92px;border-radius:10px;background:var(--soft);display:flex;align-items:flex-end;gap:6px;padding:12px;overflow:hidden}
+.tpl .thumb i{display:block;border-radius:5px;width:22%}
+.tpl h3{font-size:19px}
+.tpl p{margin:0;color:var(--ink2);font-size:14px}
+.tpl dl{margin:4px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.tpl dt{color:var(--muted)}.tpl dd{margin:0;color:var(--ink2)}
+.tpl .badge{position:absolute;top:14px;right:14px}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:var(--sh)}
+.tg{flex:none;width:40px;height:23px;border-radius:999px;background:var(--line);position:relative;border:0;cursor:pointer;transition:.2s;padding:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.2s}
+.tg.on{background:var(--clay)}.tg.on::after{left:20px}
+.tg.locked{opacity:.55;cursor:not-allowed}
+.rule{display:flex;gap:14px;align-items:flex-start;padding:15px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rule:last-child{border-bottom:0}
+.rule .txt{flex:1 1 220px}
+.rule .txt b{font-weight:600;display:block;font-size:15px}
+.rule .txt span{font-size:13px;color:var(--muted)}
+.chip{display:inline-block;font-weight:700;background:var(--clay-bg);color:var(--clay-d);border-radius:6px;padding:0 6px;border-bottom:1.5px dashed var(--clay);cursor:pointer}
+.code-tag{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);background:var(--soft);border-radius:6px;padding:1px 6px}
+.rule.off .txt b{color:var(--muted)}
+.test{display:flex;gap:14px;align-items:center;background:var(--clay-bg);border-radius:var(--r);padding:16px 20px;margin-bottom:16px}
+.test q{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(17px,2.2vw,20px);color:var(--ink)}
+.layer{padding:0;overflow:hidden}
+.layer .lh{padding:14px 18px;border-bottom:1px solid var(--line)}
+.layer .lh h4{font-size:16.5px}
+.layer .lh span{font-size:12.5px;color:var(--muted)}
+.li{display:flex;gap:10px;align-items:flex-start;padding:11px 18px;border-bottom:1px solid var(--line);font-size:14px}
+.li:last-child{border-bottom:0}
+.li .tx{flex:1;color:var(--ink2)}
+.li .k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.own{margin-top:14px;padding:14px 18px;background:var(--soft);border-radius:var(--r);font-size:14px;color:var(--ink2)}
+.noun{padding:16px 18px}
+.noun h4{font-size:17px;display:flex;align-items:center;gap:8px}
+.noun .fields{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.noun .fields span{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:var(--soft);border-radius:6px;padding:2px 7px;color:var(--ink2)}
+.noun .rel{font-size:13px;color:var(--muted)}
+.sq{width:12px;height:12px;border-radius:3px;display:inline-block}
+.tokenbox{border:1px solid var(--warn);background:var(--warn-bg);border-radius:var(--r);padding:16px 18px;margin-bottom:16px}
+.tokenbox h4{font-size:16px;color:var(--ink)}
+.tok{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tok code{flex:1 1 240px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12.5px;word-break:break-all}
+.snip{position:relative;background:#1F1E1D;color:#EDEAE0;border-radius:12px;padding:16px;padding-top:40px;font:12.5px/1.6 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;overflow:auto;max-height:360px}
+.snip .c{color:#9C9A92}.snip .s{color:#E8B48A}.snip .k{color:#A9C7E8}
+.snip .copy{position:absolute;top:8px;right:8px;background:#3A3936;color:#EDEAE0;border:0;border-radius:7px;padding:4px 10px;font:600 12px Figtree,sans-serif;cursor:pointer}
+.conn>div{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.conn>div:last-child{border-bottom:0}
+.conn .st2{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--warn)}
+.conn .st2.ok{color:var(--good)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hero{display:flex;gap:20px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,var(--clay-bg),var(--soft));border-radius:18px;padding:22px 24px;margin-bottom:18px;flex-wrap:wrap}
+.hero h2{font-size:clamp(22px,2.6vw,28px)}
+.hero p{margin:4px 0 0;color:var(--ink2);max-width:620px}
+.kpi{padding:14px 16px}
+.kpi span{font-size:12.5px;color:var(--muted);font-weight:600}
+.kpi b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:30px;font-weight:600;line-height:1.15;margin-top:2px}
+.kpi small{font-size:12.5px;color:var(--muted)}
+.hb>div{display:grid;grid-template-columns:minmax(0,150px) 1fr 40px;gap:12px;align-items:center;padding:8px 20px;font-size:14px}
+.hb .tr{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;display:block}
+.hb .tr i{display:block;height:100%;border-radius:6px}
+.hb b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.hb>div{grid-template-columns:minmax(0,120px) 1fr 40px;padding:8px 14px}}
+.appr{padding:16px 20px;border-bottom:1px solid var(--line)}
+.appr .top2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.appr h4{font-size:16.5px}
+.appr p{margin:6px 0 10px;font-size:14px;color:var(--ink2)}
+.appr .meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.appr .btns{display:flex;gap:8px;flex-wrap:wrap}
+.appr.done{background:var(--soft)}
+.ev>div{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;padding:11px 20px;border-bottom:1px solid var(--line);align-items:start;font-size:14px}
+.ev>div:last-child{border-bottom:0}
+.ev time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.ev .w b{font-weight:600}
+.ev .w small{display:block;color:var(--muted);font-size:12.5px}
+@media(max-width:560px){.ev>div{grid-template-columns:46px minmax(0,1fr);padding:11px 14px}.ev>div>.pill{grid-column:2;justify-self:start}}
+.note{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink2);background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:14px}
+.note b{color:var(--ink)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
+.filters button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
+.filters button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.memcol{padding:0;overflow:hidden}
+.memcol .lh{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.memcol .it{padding:12px 16px;border-top:1px solid var(--line);font-size:14px}
+.memcol .it small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;transition:.25s;z-index:50;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.view{display:none}.view.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sub{display:none}.sub.on{display:block}
 </style>
 </head>
 <body>
-<div class="mocknote">Mockup of a design. Every company, person, address and token here is made up, and nothing on this page does anything.</div>
-<header>
-  <div class="brand">
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#D97757"/><circle cx="11" cy="13" r="3.2" fill="#fff"/><circle cx="23" cy="13" r="3.2" fill="#fff"/><circle cx="17" cy="23" r="3.2" fill="#fff"/><path d="M11 13 L23 13 L17 23 Z" fill="none" stroke="#fff" stroke-width="1.6"/></svg>
-    <div><b>CommitmentOS</b> <span>Set up your company</span></div>
+<div class="mocknote">Product mockup. Every company, person, address and token is made up, and nothing here connects to anything.</div>
+
+<div class="top">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#D97757"/><circle cx="9" cy="10" r="2.6" fill="#fff"/><circle cx="19" cy="10" r="2.6" fill="#fff"/><circle cx="14" cy="19" r="2.6" fill="#fff"/><path d="M9 10H19L14 19Z" fill="none" stroke="#fff" stroke-width="1.4"/></svg>
+    <span>CommitmentOS</span>
   </div>
-  <div class="who"><span>Priya, operations at Ovenly</span><div class="av">P</div></div>
-</header>
+  <div class="ws"><i>O</i>Ovenly <small>· India, Mumbai</small></div>
+  <div class="sp"></div>
+  <span class="env" id="envpill">Setting up</span>
+  <div class="me" title="Priya, operations at Ovenly">PR</div>
+</div>
 
-<main>
-  <nav class="steps" aria-label="Onboarding steps">
-    <h3>Getting Ovenly ready</h3>
-    <ol id="nav"></ol>
-    <div class="prog"><b id="bar" style="width:0%"></b></div>
-    <p class="pnote" id="pnote"></p>
-  </nav>
+<div class="shell">
+  <aside class="side" id="side">
+    <h5>Set up</h5>
+    <button data-go="setup" class="on" id="setupbtn">Set up Ovenly <span class="ct" id="stepct">1/4</span></button>
+    <h5>Workspace</h5>
+    <button data-go="home" disabled>Home</button>
+    <button data-go="memory" disabled>Shared memory</button>
+    <button data-go="approvals" disabled>Approvals <span class="ct" id="apct">2</span></button>
+    <button data-go="audit" disabled>Audit trail</button>
+    <button data-go="agents" disabled>Agents</button>
+    <button data-go="pack" disabled>Pack</button>
+    <button data-go="usage" disabled>Usage</button>
+    <p class="lock" id="lock">Opens once setup is done.</p>
+  </aside>
 
-  <div>
-  <section class="card" data-step="Sign up">
-    <div class="eyebrow">Step 1 of 8</div>
-    <h2>Sign up your company</h2>
-    <p class="lead">You get a private space for Ovenly: its own shared memory and one address that only your agents can use. You don't run a server.</p>
-    <div class="grid2">
-      <div><label>Company name</label><div class="in">Ovenly</div></div>
-      <div><label>What you do, in a line</label><div class="in">Sells and installs commercial ovens in Karnataka</div></div>
-      <div><label>Your name</label><div class="in">Priya</div></div>
-      <div><label>Your work email</label><div class="in">priya@ovenly.example</div></div>
+  <main class="content">
+
+  <section class="view on" id="v-setup">
+    <div class="stepper" id="stepper">
+      <button class="st on" data-s="0"><b>1</b>Workspace</button>
+      <button class="st" data-s="1"><b>2</b>Template</button>
+      <button class="st" data-s="2"><b>3</b>Pack</button>
+      <button class="st" data-s="3"><b>4</b>Agents</button>
     </div>
-    <p class="side">Your space is ready in a few seconds: a separate graph and an MCP address for Ovenly alone.</p>
-  </section>
 
-  <section class="card" data-step="Starting pack">
-    <div class="eyebrow">Step 2 of 8</div>
-    <h2>Pick a starting pack</h2>
-    <p class="lead">A pack is what your teams talk about and what counts as a promise. Start from one and change anything after.</p>
-    <div class="pick">
-      <div class="opt sel"><h3>Customer accounts</h3><p>Customers, orders, invoices and tickets. For sales, service and finance teams that share customers.</p><small><span class="tag clay">Selected</span> 6 memory kinds, 8 checks</small></div>
-      <div class="opt"><h3>Stock and suppliers</h3><p>Products, stores, suppliers and purchase orders. For a grocer or a retailer.</p><small>Described, not built yet</small></div>
-      <div class="opt"><h3>New-hire onboarding</h3><p>People, laptops, accounts and start dates. For HR, IT and facilities.</p><small>Described, not built yet</small></div>
-    </div>
-    <p class="side">You get the pack's nouns, its memory kinds (promises, who's handling what, decisions and why, what we've learned, plans, notes) and its rule list. Step 6 lets you change the list.</p>
-  </section>
-
-  <section class="card" data-step="Teams and heads">
-    <div class="eyebrow">Step 3 of 8</div>
-    <h2>Name your teams and their heads</h2>
-    <p class="lead">Each team has one head. Heads approve or decline what crosses their team, and get an email to sign in.</p>
-    <table>
-      <tr><th>Team</th><th>Head</th><th>Head's email</th><th>Invite</th></tr>
-      <tr><td><b>Sales</b></td><td>Sales head</td><td>sales.head@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
-      <tr><td><b>Customer care</b></td><td>Customer care head</td><td>care.head@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
-      <tr><td><b>Finance</b></td><td>Finance head</td><td>finance.head@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
-      <tr><td><b>Installation</b></td><td>Installation lead</td><td>install.lead@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
-      <tr><td><b>Audit</b></td><td>Audit lead</td><td>audit@ovenly.example</td><td><span class="tag">Reads only</span></td></tr>
-    </table>
-  </section>
-
-  <section class="card" data-step="Agents">
-    <div class="eyebrow">Step 4 of 8</div>
-    <h2>Add your agents</h2>
-    <p class="lead">Your agents stay yours, built with any framework on any model. Add each one with its team and role. Each gets its own token in step 7.</p>
-    <table>
-      <tr><th>Agent</th><th>Team</th><th>What starts it</th><th>Role</th></tr>
-      <tr><td><b>Sales agent</b> <small>Ravi uses it</small></td><td>Sales</td><td>A sales rep asks it, or a customer's email</td><td><span class="tag">Writes</span></td></tr>
-      <tr><td><b>Customer care agent</b> <small>Meera</small></td><td>Customer care</td><td>A customer calls with a problem</td><td><span class="tag">Writes</span></td></tr>
-      <tr><td><b>Finance agent</b> <small>Anita</small></td><td>Finance</td><td>The Monday invoice run, or an overdue invoice</td><td><span class="tag">Writes</span></td></tr>
-      <tr><td><b>Installation agent</b> <small>Suresh</small></td><td>Installation</td><td>The installation lead asks it</td><td><span class="tag">Writes</span> <span class="tag clay">Keeps the install-area list</span></td></tr>
-      <tr><td><b>Auditor</b> <small>Lata, in Claude Desktop</small></td><td>Audit</td><td>An auditor asks it</td><td><span class="tag warn">Reads only</span></td></tr>
-    </table>
-    <p class="side">Reads only is kept by the server, not by the agent's app, so another app can't give Lata more.</p>
-  </section>
-
-  <section class="card" data-step="Rules">
-    <div class="eyebrow">Step 5 of 8</div>
-    <h2>Set who approves what</h2>
-    <p class="lead">Whoever owns the promise or plan being crossed decides. An agent never approves, and neither does the person who asked it.</p>
-    <table>
-      <tr><th>When</th><th>Goes to</th><th>Above</th></tr>
-      <tr><td>A promise to a customer</td><td>Sales head</td><td>₹15,000</td></tr>
-      <tr><td>A credit or goodwill decision</td><td>Customer care head</td><td>₹10,000</td></tr>
-      <tr><td>An action that crosses another team's plan</td><td>That team's head</td><td>Always</td></tr>
-      <tr><td>A change to another team's item</td><td>That team's head</td><td>Always</td></tr>
-    </table>
-    <h3 style="font-size:18px;margin:22px 0 8px">What each team may write</h3>
-    <table>
-      <tr><th>Team</th><th>Kinds</th></tr>
-      <tr><td>Sales, Customer care</td><td><span class="tag">Promises</span><span class="tag">Who's handling what</span><span class="tag">Decisions</span><span class="tag">Learned</span><span class="tag">Plans</span><span class="tag">Notes</span></td></tr>
-      <tr><td>Finance</td><td><span class="tag">Who's handling what</span><span class="tag">Decisions</span><span class="tag">Learned</span><span class="tag">Plans</span><span class="tag">Notes</span> <small style="color:var(--muted)">no promises to customers</small></td></tr>
-      <tr><td>Installation</td><td><span class="tag">Who's handling what</span><span class="tag">Learned</span><span class="tag">Plans</span><span class="tag">Notes</span></td></tr>
-    </table>
-  </section>
-
-  <section class="card" data-step="What goes in memory">
-    <div class="eyebrow">Step 6 of 8</div>
-    <h2>Choose what goes into memory</h2>
-    <p class="lead">One test for every line: would another team act differently if they knew it? Work that stays in one team stays out.</p>
-    <div class="layers">
-      <div class="layer" style="background:var(--handling)"><h3>CommitmentOS writes it, by fixed rule</h3>
-        <div class="rule"><span class="sw"></span>Installation takes a district off the list: a decision about every customer, with the reason</div>
-        <div class="rule"><span class="sw"></span>A team gives a credit and nobody is on the issue yet: that team is handling it</div>
-        <div class="rule"><span class="sw"></span>A head approves or declines: the decision on the item, and a note back to the asking team</div>
+    <div class="sub on" data-step="0">
+      <div class="eyebrow">Step 1 of 4</div>
+      <h1 class="h1">Create Ovenly's workspace</h1>
+      <p class="lead">Your workspace is a private memory for every agent at Ovenly, with one address they all use. You don't host or run a server.</p>
+      <div class="cols">
+        <div class="card pad">
+          <div class="fg">
+            <div class="f"><label>Company</label><div class="in">Ovenly</div></div>
+            <div class="f"><label>What you do</label><div class="in">Commercial ovens, sold and installed</div></div>
+            <div class="f"><label>Workspace address</label><div class="in"><span>ovenly</span><span class="pre">.commitmentos.example</span></div><div class="hint">Your agents connect here. It can't be changed later.</div></div>
+            <div class="f"><label>Data region</label><div class="in">India, Mumbai</div><div class="hint">Your memory stays in this region.</div></div>
+            <div class="f"><label>Admin</label><div class="in">Priya, operations</div></div>
+            <div class="f"><label>Admin email</label><div class="in">priya@ovenly.example</div></div>
+          </div>
+          <button class="btn pri" id="create">Create workspace</button>
+        </div>
+        <div class="card pad">
+          <h3 style="font-size:18px;margin-bottom:4px">What Ovenly gets</h3>
+          <p class="small muted" style="margin:0 0 6px">Set up for you in a few seconds.</p>
+          <div class="prov" id="prov">
+            <div><span class="ck"></span><div><b>Its own memory space</b><span>A separate graph. No other company can read or write it.</span></div></div>
+            <div><span class="ck"></span><div><b>An MCP endpoint</b><span>One address for all of Ovenly's agents, with the rules built in.</span><div class="endpoint">https://ovenly.commitmentos.example/mcp</div></div></div>
+            <div><span class="ck"></span><div><b>An approvals page for heads</b><span>Heads approve or decline here, never through an agent.</span></div></div>
+            <div><span class="ck"></span><div><b>An audit trail nobody can edit</b><span>Every call, refusal and approval, with who and when.</span></div></div>
+          </div>
+        </div>
       </div>
-      <div class="layer" style="background:var(--promise)"><h3>Your agents write it, by judgment</h3>
-        <div class="rule"><span class="sw"></span>Someone promises a customer something</div>
-        <div class="rule"><span class="sw"></span>Someone takes a problem on</div>
-        <div class="rule"><span class="sw"></span>Someone decides something another team could undo, with the reason</div>
-        <div class="rule"><span class="sw"></span>A customer tells us how to work with them, with who said it</div>
-        <div class="rule"><span class="sw"></span>Someone plans something that affects another team</div>
+      <div class="actions"><span class="small muted" id="createhint">Create the workspace to continue.</span><button class="btn pri" data-next disabled id="n0">Continue to templates</button></div>
+    </div>
+
+    <div class="sub" data-step="1">
+      <div class="eyebrow">Step 2 of 4</div>
+      <h1 class="h1">Start from a template</h1>
+      <p class="lead">A template brings the teams, the things your teams talk about, the rules and what counts as memory. You change any of it in the next step.</p>
+      <div class="cols3">
+        <div class="card tpl sel" data-t="0">
+          <span class="pill clay badge">Fits Ovenly</span>
+          <div class="thumb"><i style="height:70%;background:var(--k1)"></i><i style="height:45%;background:var(--k2)"></i><i style="height:85%;background:var(--k3)"></i><i style="height:55%;background:var(--k5)"></i></div>
+          <h3>B2B equipment seller</h3>
+          <p>For companies that sell, bill, service and install equipment for business customers.</p>
+          <dl><dt>Teams</dt><dd>Sales, Customer care, Finance, Installation, Audit</dd><dt>Nouns</dt><dd>Customer, order, invoice, ticket, install area</dd><dt>Rules</dt><dd>9 checks, 3 written by the server</dd></dl>
+        </div>
+        <div class="card tpl" data-t="1">
+          <div class="thumb"><i style="height:50%;background:var(--k2)"></i><i style="height:80%;background:var(--k4)"></i><i style="height:35%;background:var(--k1)"></i><i style="height:65%;background:var(--k6)"></i></div>
+          <h3>Software incident response</h3>
+          <p>For on-call, support and status-page teams handling outages for customers.</p>
+          <dl><dt>Teams</dt><dd>On-call, Support, Comms, Account</dd><dt>Nouns</dt><dd>Incident, service, customer, status update</dd><dt>Rules</dt><dd>6 checks, 2 written by the server</dd></dl>
+        </div>
+        <div class="card tpl" data-t="2">
+          <div class="thumb"><i style="height:60%;background:var(--k4)"></i><i style="height:40%;background:var(--k3)"></i><i style="height:75%;background:var(--k5)"></i><i style="height:50%;background:var(--k2)"></i></div>
+          <h3>Clinic front desk</h3>
+          <p>For reception, billing and care coordination at a clinic.</p>
+          <dl><dt>Teams</dt><dd>Front desk, Billing, Care coordination</dd><dt>Nouns</dt><dd>Patient visit, appointment, bill, referral</dd><dt>Rules</dt><dd>7 checks, 3 written by the server</dd></dl>
+        </div>
       </div>
-      <div class="layer" style="background:var(--decision)"><h3>CommitmentOS checks every write</h3>
-        <div class="rule"><span class="sw"></span>An invoice line that breaks a promise is refused</div>
-        <div class="rule"><span class="sw"></span>A second offer for an issue already made good is sent back with who has it</div>
-        <div class="rule"><span class="sw"></span>A decision without a reason is refused</div>
-        <div class="rule"><span class="sw off"></span>Free installation outside the install-area list is refused <small style="color:var(--muted)">turn on once Installation adds the list</small></div>
+      <p class="small muted" style="margin-top:12px">Or start blank and build every part yourself.</p>
+      <div class="actions"><button class="btn" data-back>Back</button><button class="btn pri" data-next>Use B2B equipment seller</button></div>
+    </div>
+
+    <div class="sub" data-step="2">
+      <div class="eyebrow">Step 3 of 4 · Pack builder</div>
+      <h1 class="h1">Shape the pack to how Ovenly works</h1>
+      <p class="lead">This is what your agents share and how the server checks them. It's all plain sentences, and nothing needs code.</p>
+      <div class="tabs" id="ptabs">
+        <button class="on" data-p="teams">Teams and heads</button>
+        <button data-p="rules">Rules</button>
+        <button data-p="memory">What goes in memory</button>
+        <button data-p="nouns">Business nouns</button>
       </div>
+      <div id="pbody"></div>
+      <div class="actions"><button class="btn" data-back>Back</button><button class="btn pri" data-next>Save pack and add agents</button></div>
+    </div>
+
+    <div class="sub" data-step="3">
+      <div class="eyebrow">Step 4 of 4</div>
+      <h1 class="h1">Connect your agents</h1>
+      <p class="lead">Your agents stay in your own tools, built on any framework and any model. Register each one, give it its token, and point it at Ovenly's address.</p>
+      <div class="cols">
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <div class="ch"><h3>Agents</h3><button class="btn sm">Add agent</button></div>
+            <div class="rows" id="agentrows"></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Connection check</h3><button class="btn sm" id="check">Run check</button></div>
+            <div class="conn" id="conn"></div>
+          </div>
+        </div>
+        <div>
+          <div class="tokenbox" id="tokenbox"></div>
+          <div class="card pad">
+            <h3 style="font-size:18px;margin-bottom:10px">Connect from your client</h3>
+            <div class="tabs" id="ctabs" style="margin-bottom:12px">
+              <button class="on" data-c="desktop">Claude Desktop</button>
+              <button data-c="code">Claude Code</button>
+              <button data-c="python">Python</button>
+              <button data-c="curl">curl</button>
+            </div>
+            <div class="snip" id="snip"></div>
+            <p class="small muted" style="margin:10px 0 0" id="sniphint"></p>
+          </div>
+        </div>
+      </div>
+      <div class="actions"><button class="btn" data-back>Back</button><button class="btn pri" id="finish" disabled>Open Ovenly's control plane</button></div>
     </div>
   </section>
 
-  <section class="card" data-step="Connect">
-    <div class="eyebrow">Step 7 of 8</div>
-    <h2>Connect your agents</h2>
-    <p class="lead">Every agent uses the same address and its own token. Paste both into the agent's settings.</p>
-    <div class="once">Copy these now. Each token is shown once; after this you can only make a new one.</div>
-    <label>Ovenly's address</label>
-    <div class="code">https://ovenly.commitmentos.example/mcp</div>
-    <table style="margin-top:16px">
-      <tr><th>Agent</th><th>Token</th><th>Status</th></tr>
-      <tr><td><b>Sales agent</b></td><td><code>cos_sk_7Hq…</code></td><td id="s1"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
-      <tr><td><b>Customer care agent</b></td><td><code>cos_sk_Pz2…</code></td><td id="s2"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
-      <tr><td><b>Finance agent</b></td><td><code>cos_sk_a9L…</code></td><td id="s3"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
-      <tr><td><b>Installation agent</b></td><td><code>cos_sk_Wm4…</code></td><td id="s4"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
-      <tr><td><b>Auditor</b> <small>Lata</small></td><td><code>cos_sk_Lt8…</code></td><td id="s5"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
-    </table>
-    <div class="grid2" style="margin-top:18px">
-      <div><label>Any MCP client</label><div class="code">COMMITMENTOS_URL=https://ovenly.commitmentos.example/mcp
-Authorization: Bearer &lt;the agent's token&gt;</div></div>
-      <div><label>Lata's Claude plugin (.mcp.json)</label><div class="code">"commitmentos-auditor": {
-  "type": "http",
-  "url": "https://ovenly.commitmentos.example/mcp",
-  "headers": {"Authorization": "Bearer ${COMMITMENTOS_AUDITOR_TOKEN}"}
-}</div></div>
-    </div>
-    <p style="margin-top:16px"><button class="btn" id="sim">Show the agents connecting</button></p>
-  </section>
-
-  <section class="card" data-step="Check it works">
-    <div class="eyebrow">Step 8 of 8</div>
-    <h2>Check it works</h2>
-    <p class="lead">Try one promise and one invoice on a sample customer. You see each call and what the server said back, the same way Under the hood shows it.</p>
-    <div class="trace">
-      <div class="ok">Sales agent: <b>memory_check</b> on the sample customer <small>nothing in force</small></div>
-      <div class="ok">Sales agent: <b>commitment_record</b> a promise of free installation <small>saved, waits for the Sales head</small></div>
-      <div>Finance agent: <b>invoice_send</b> with an installation line <small>refused: PROMISE_IN_FORCE, with what to do next</small></div>
-      <div class="ok">Finance agent: <b>invoice_send</b> without that line <small>sent</small></div>
-      <div>Auditor: <b>commitment_close</b> on the promise <small>refused: reads only</small></div>
-    </div>
-    <p class="side">The sample customer and its items are cleared when you finish, so your memory starts empty.</p>
-  </section>
-
-  <section class="card" data-step="Home">
+  <section class="view" id="v-home">
     <div class="hero">
-      <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#3E6B4A"/><path d="M13 22.5 L19.5 29 L31 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div><h2>Your 4 agents and Lata are connected</h2><p>Ovenly's shared memory is live at its own address. The heads approve on their own page.</p></div>
+      <div><div class="eyebrow">Ovenly · live</div><h2>Your 4 agents and Lata are connected</h2><p>Agents do the work in your own tools. This is where people watch what the memory holds, approve what needs a head, and audit every call.</p></div>
+      <button class="btn" data-go="audit">Open the audit trail</button>
     </div>
-    <div class="kpis">
-      <div class="kpi"><span>Agents connected</span><b>5 of 5</b></div>
-      <div class="kpi"><span>Calls today</span><b>0</b></div>
-      <div class="kpi"><span>Waiting on a head</span><b>0</b></div>
-      <div class="kpi"><span>Refusals today</span><b>0</b></div>
+    <div class="cols4" style="margin-bottom:18px">
+      <div class="card kpi"><span>In memory now</span><b>9</b><small>items across 6 kinds</small></div>
+      <div class="card kpi"><span>Waiting on a head</span><b id="kwait">2</b><small>oldest 2 h</small></div>
+      <div class="card kpi"><span>Calls this week</span><b>1,284</b><small>from 5 agents</small></div>
+      <div class="card kpi"><span>Stopped by a rule</span><b>11</b><small>each with a next step</small></div>
     </div>
-    <table>
-      <tr><th>Agent</th><th>Team</th><th>Status</th><th>Token</th></tr>
-      <tr><td><b>Sales agent</b></td><td>Sales</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
-      <tr><td><b>Customer care agent</b></td><td>Customer care</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
-      <tr><td><b>Finance agent</b></td><td>Finance</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
-      <tr><td><b>Installation agent</b></td><td>Installation</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
-      <tr><td><b>Auditor</b> <small>Lata, Claude Desktop</small></td><td>Audit</td><td><span class="dot" style="background:var(--good)"></span>Connected, reads only</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
-    </table>
-    <p class="side">Next from here: Teams and heads, Agents, Rules, History and Usage, each a page of its own.</p>
+    <div class="cols">
+      <div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="ch"><h3>Waiting on a head</h3><span class="r">Decided here, never through MCP</span></div>
+          <div id="apprlist"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><h3>Latest calls</h3><button class="btn sm ghost" data-go="audit">See all</button></div>
+          <div class="ev" id="evshort"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="ch"><h3>What the memory holds</h3><button class="btn sm ghost" data-go="memory">Open</button></div>
+          <div class="hb" id="bars" style="padding:10px 0"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><h3>Agents</h3><span class="r">All connected</span></div>
+          <div class="rows" id="agshort"></div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <div class="foot"><button class="btn" id="back">Back</button><span id="where" style="color:var(--muted);font-size:14px"></span><button class="btn pri" id="next">Next</button></div>
-  </div>
-</main>
+  <section class="view" id="v-memory">
+    <div class="eyebrow">Shared memory</div>
+    <h1 class="h1">What every agent sees before it acts</h1>
+    <p class="lead">Read-only for people here. Agents write through MCP, and the server checks every write.</p>
+    <div class="cols3" id="memcols"></div>
+  </section>
+
+  <section class="view" id="v-approvals">
+    <div class="eyebrow">Approvals</div>
+    <h1 class="h1">Decisions for department heads</h1>
+    <p class="lead">Whoever owns the promise or plan being crossed decides. An agent never approves, and neither does the person who asked it.</p>
+    <div class="card"><div id="apprfull"></div></div>
+  </section>
+
+  <section class="view" id="v-audit">
+    <div class="eyebrow">Audit trail</div>
+    <h1 class="h1">Every call, refusal and approval</h1>
+    <p class="lead">Kept for the life of the workspace. Nobody, the admin included, can edit it.</p>
+    <div class="card">
+      <div class="filters" id="filters">
+        <button class="on" data-f="all">All</button><button data-f="saved">Saved</button><button data-f="hint">Sent back with a hint</button><button data-f="blocked">Blocked by a rule</button><button data-f="head">Heads' decisions</button>
+      </div>
+      <div class="ev" id="evfull"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-agents">
+    <div class="eyebrow">Agents</div>
+    <h1 class="h1">Who connects to Ovenly's memory</h1>
+    <p class="lead">Rotate a token if it may have leaked; the old one stops at once. Pause an agent to stop its calls without losing what it wrote.</p>
+    <div class="card"><div class="rows" id="agfull"></div></div>
+  </section>
+
+  <section class="view" id="v-pack">
+    <div class="eyebrow">Pack · B2B equipment seller, version 3</div>
+    <h1 class="h1">How Ovenly's memory is shaped</h1>
+    <p class="lead">Changes apply to new writes. Items already in memory keep the rules they were saved under.</p>
+    <div class="tabs" id="ptabs2">
+      <button class="on" data-p="teams">Teams and heads</button>
+      <button data-p="rules">Rules</button>
+      <button data-p="memory">What goes in memory</button>
+      <button data-p="nouns">Business nouns</button>
+    </div>
+    <div id="pbody2"></div>
+  </section>
+
+  <section class="view" id="v-usage">
+    <div class="eyebrow">Usage</div>
+    <h1 class="h1">This month</h1>
+    <p class="lead">Calls per agent and what the server stopped. Most refusals come with a next step the agent then takes.</p>
+    <div class="cols">
+      <div class="card"><div class="ch"><h3>Calls by agent</h3><span class="r">4,912 in all</span></div><div class="hb" id="usage" style="padding:8px 0"></div></div>
+      <div class="card"><div class="ch"><h3>Stopped by rule</h3><span class="r">38 in all</span></div><div class="hb" id="usage2" style="padding:8px 0"></div></div>
+    </div>
+  </section>
+
+  </main>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
 {
-const cards=[...document.querySelectorAll('section.card')];
-const nav=document.getElementById('nav');let cur=0;
-nav.innerHTML=cards.map((c,i)=>'<li><button data-i="'+i+'"><i>'+(i<8?i+1:'✓')+'</i>'+c.dataset.step+'</button></li>').join('');
-function show(i){cur=Math.max(0,Math.min(cards.length-1,i));
- cards.forEach((c,k)=>c.classList.toggle('on',k===cur));
- [...nav.children].forEach((li,k)=>{li.classList.toggle('on',k===cur);li.classList.toggle('done',k<cur)});
- const pct=Math.round(Math.min(cur,8)/8*100);document.getElementById('bar').style.width=pct+'%';
- document.getElementById('pnote').textContent=cur<8?(8-cur)+' steps left':'Onboarding done';
- document.getElementById('back').disabled=cur===0;
- const n=document.getElementById('next');n.disabled=cur===cards.length-1;n.textContent=cur===7?'Finish':'Next';
- document.getElementById('where').textContent=cur<8?'Step '+(cur+1)+' of 8':'Home';
- window.scrollTo({top:0,behavior:'smooth'});}
-nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
-document.getElementById('back').onclick=()=>show(cur-1);
-document.getElementById('next').onclick=()=>show(cur+1);
-document.getElementById('sim').onclick=()=>{[1,2,3,4,5].forEach((k,i)=>setTimeout(()=>{document.getElementById('s'+k).innerHTML='<span class="dot" style="background:var(--good)"></span>Connected'},300*(i+1)))};
-show(0);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1700)};
+const C={sales:['#F7DCCF','#9A4A2E'],care:['#DCE6F3','#2F5784'],fin:['#E6DEF3','#5B428A'],inst:['#DCEBD9','#2F6B44'],aud:['#E9E7DF','#4A4944']};
+const AG=[
+ {id:'sales-agent',n:'Sales agent',p:'Ravi',t:'Sales',c:'sales',role:'Writes',start:'A sales rep asks it, or a customer email',tok:'cos_live_7Hq2xN9vK4mR8pLw3TzS',calls:1820,fw:'LangGraph'},
+ {id:'support-agent',n:'Customer care agent',p:'Meera',t:'Customer care',c:'care',role:'Writes',start:'A customer calls with a problem',tok:'cos_live_Pz2kD7sQ1vB6nH0yWc5E',calls:1240,fw:'OpenAI Agents SDK'},
+ {id:'billing-agent',n:'Finance agent',p:'Anita',t:'Finance',c:'fin',role:'Writes',start:'The Monday invoice run, or an overdue invoice',tok:'cos_live_a9LfR3mT8wY2qK6uXj1N',calls:1105,fw:'FastMCP'},
+ {id:'install-agent',n:'Installation agent',p:'Suresh',t:'Installation',c:'inst',role:'Writes, keeps the install-area list',start:'The installation lead asks it',tok:'cos_live_Wm4cH8pZ2tL5rV9bQe7G',calls:512,fw:'FastMCP'},
+ {id:'auditor',n:'Auditor',p:'Lata',t:'Audit',c:'aud',role:'Reads only',start:'Lata asks it in Claude Desktop',tok:'cos_live_Lt8sJ1nX6gP3kM0dRf4A',calls:235,fw:'Claude Desktop'}];
+const mask=t=>t.slice(0,9)+'••••••••••••'+t.slice(-4);
+const av=(c,l)=>`<span class="av" style="background:${C[c][0]};color:${C[c][1]}">${l}</span>`;
+const bar=(label,v,max,color)=>`<div><span>${label}</span><span class="tr"><i style="width:${v/max*100}%;background:${color}"></i></span><b>${v.toLocaleString('en-IN')}</b></div>`;
+
+let unlocked=false;
+function go(v){if(!unlocked&&v!=='setup')return;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('#side button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));window.scrollTo({top:0})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.disabled)go(b.dataset.go)});
+
+let step=0,maxStep=0,ran=false;
+function setStep(i){step=Math.max(0,Math.min(3,i));$$('#v-setup .sub').forEach(s=>s.classList.toggle('on',+s.dataset.step===step));
+ $$('.st').forEach((s,k)=>{s.classList.toggle('on',k===step);s.classList.toggle('done',k<step);s.querySelector('b').textContent=k<step?'✓':k+1});
+ $('#stepct').textContent=(step+1)+'/4';window.scrollTo({top:0});if(step===3&&!ran)setTimeout(runCheck,600)}
+$$('.st').forEach(s=>s.onclick=()=>{if(+s.dataset.s<=maxStep)setStep(+s.dataset.s)});
+$$('[data-next]').forEach(b=>b.onclick=()=>{maxStep=Math.max(maxStep,step+1);setStep(step+1)});
+$$('[data-back]').forEach(b=>b.onclick=()=>setStep(step-1));
+
+$('#create').onclick=function(){this.disabled=true;this.textContent='Creating';const cks=$$('#prov .ck');cks.forEach((c,i)=>setTimeout(()=>{c.classList.add('on');if(i===cks.length-1){this.textContent='Workspace ready';$('#n0').disabled=false;$('#createhint').textContent="Ovenly's space and endpoint are ready."}},450*(i+1)))};
+
+$$('.tpl').forEach(t=>t.onclick=()=>{if(t.dataset.t!=='0'){toast('This mockup fills in only the Ovenly template');return}$$('.tpl').forEach(x=>x.classList.toggle('sel',x===t))});
+
+const TEAMS=[['Sales','Sales head','sales.head@ovenly.example','Approves promises from ₹15,000','sales'],['Customer care','Customer care head','care.head@ovenly.example','Approves credits from ₹10,000','care'],['Finance','Finance head','finance.head@ovenly.example','Makes no promises to customers','fin'],['Installation','Installation lead','install.lead@ovenly.example','Keeps the install-area list','inst'],['Audit','Audit lead','audit@ovenly.example','Reads everything, changes nothing','aud']];
+const RULES=[
+ ['A credit of <span class="chip">₹10,000</span> or more waits for the <span class="chip">Customer care head</span>','Saved as pending, and an approval opens for the head','Limit',1],
+ ['A promise worth <span class="chip">₹15,000</span> or more waits for the <span class="chip">Sales head</span>',"Worked out from the promise's terms, not from the value the agent sends",'Limit',1],
+ ["An invoice can't break a promise that is in force",'The agent is told which line to drop, and sends without it','PROMISE_IN_FORCE',1],
+ ["A hold that crosses another team's plan goes to that team's head",'Example: a hold on Nimbus while Sales plans an extra week on invoice 881','CROSSES_PLAN',1],
+ ['If a team is already handling an issue, a second offer is sent back with who has it',"The second agent leaves a note on the handler's item instead",'ALREADY_HANDLED',1],
+ ['A decision must carry its reason','So month-end review can see why a credit was given','REASON_REQUIRED',1],
+ ['Free installation only where <span class="chip">Installation</span> says Ovenly installs','Checked against the install-area list on every promise','OUTSIDE_INSTALL_AREA',1],
+ ["Finance and Installation don't make promises to customers",'Each team writes only the kinds of item it owns','KIND_NOT_ALLOWED',1],
+ ['The auditor reads everything and changes nothing','Kept by the server, whichever app the auditor uses','Always on',2]];
+const MEM=[
+ ['CommitmentOS writes it, by fixed rule','For events we know about, so no agent can forget them',[
+  ['Installation takes a district off the list: a decision about every customer, with the reason','k3'],['A team gives a credit and nobody is on the issue yet: that team is handling it','k2'],['A head approves or declines: the decision on the item, and a note back to the asking team','k3']]],
+ ['Your agents write it, by judgment',"For what people say in conversation; the agents' instructions carry the same test",[
+  ['Someone promises a customer something, with when it ends','k1'],['Someone takes a problem on','k2'],['Someone decides something another team could undo, with the reason','k3'],['A customer tells us how to work with them, with who said it','k4'],['Someone plans something that affects another team','k5'],['Someone needs to tell the team that owns an item','k6']]],
+ ['CommitmentOS checks every write','Catches what an agent got wrong, and says what to do instead',[
+  ['A second offer for an issue already made good is sent back with who has it','k2'],['An invoice line that breaks a promise is refused','k1'],["A change to another team's item goes to that team's head",'k3'],['A decision without a reason is refused','k3']]]];
+const NOUNS=[['Customer','k1',['name','city','kitchens','account owner'],'Has orders and tickets'],['Order','k2',['number','ovens','value','install pincode'],'Belongs to a customer'],['Invoice','k3',['number','lines','due date','status'],'Belongs to an order'],['Ticket','k4',['number','issue','opened','priority'],'Belongs to a customer'],['Install area','k5',['district','state','aliases','note'],'Kept by Installation in a file']];
+function packHTML(p){
+ if(p==='teams')return `<div class="card"><div class="ch"><h3>Teams and their heads</h3><button class="btn sm">Add team</button></div><div class="rows">${TEAMS.map(t=>`<div>${av(t[4],t[0][0])}<div class="grow"><b>${t[0]}</b><div class="small muted">${t[1]} · ${t[2]}</div></div><span class="pill ${t[4]==='aud'?'':'clay'}">${t[3]}</span><span class="pill good"><span class="dot"></span>Invite sent</span></div>`).join('')}</div></div><div class="note"><span><b>Each team has one head.</b> Heads sign in by email link to approve or decline. They never need an agent or a token.</span></div>`;
+ if(p==='rules')return `<div class="card"><div class="ch"><h3>Rules the server checks</h3><span class="r">Tap a highlighted word to change it</span></div>${RULES.map((r,i)=>`<div class="rule${r[3]?'':' off'}"><button class="tg ${r[3]?'on':''} ${r[3]===2?'locked':''}" aria-label="Turn rule on or off"></button><div class="txt"><b>${r[0]}</b><span>${r[1]}</span></div><span class="code-tag">${r[2]}</span></div>`).join('')}</div>`;
+ if(p==='memory')return `<div class="test"><div><div class="eyebrow" style="margin-bottom:2px">The test for every line</div><q>Would another team act differently if they knew it?</q></div></div><div class="cols3">${MEM.map(L=>`<div class="card layer"><div class="lh"><h4>${L[0]}</h4><span>${L[1]}</span></div>${L[2].map(x=>`<div class="li"><span class="tx"><span class="k" style="background:var(--${x[1]})"></span>${x[0]}</span><button class="tg on" aria-label="Turn line on or off"></button></div>`).join('')}</div>`).join('')}</div><div class="own"><b>Stays as each team's own work:</b> a price-list reply to a café, a cleaning tip for a bakery, a note that an invoice was paid, a crew note for one job. None of these would change what another team does.</div>`;
+ return `<div class="cols3">${NOUNS.map(n=>`<div class="card noun"><h4><span class="sq" style="background:var(--${n[1]})"></span>${n[0]}</h4><div class="fields">${n[2].map(f=>`<span>${f}</span>`).join('')}</div><div class="rel">${n[3]}</div></div>`).join('')}<div class="card noun" style="border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px"><h4>Add a noun</h4><div class="rel">Anything your teams make promises about.</div><button class="btn sm">Add</button></div></div><div class="note"><span><b>Where the records come from:</b> loaded from a file for now. Later, a read-only link to your own CRM or billing system, so memory items point at real records.</span></div>`}
+function wirePack(tabsSel,bodySel){const tabs=$(tabsSel),body=$(bodySel);const show=p=>{body.innerHTML=packHTML(p);tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+ body.querySelectorAll('.tg').forEach(t=>t.onclick=()=>{if(t.classList.contains('locked')){toast('The auditor always stays read-only');return}t.classList.toggle('on');const r=t.closest('.rule');if(r)r.classList.toggle('off',!t.classList.contains('on'))});
+ body.querySelectorAll('.chip').forEach(c=>c.onclick=()=>toast('Opens a picker in the real product'));};
+ tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)};show('teams')}
+wirePack('#ptabs','#pbody');wirePack('#ptabs2','#pbody2');
+
+let sel=0;const seen=new Set();
+function agentRows(){$('#agentrows').innerHTML=AG.map((a,i)=>`<div style="${i===sel?'background:var(--soft)':''}">${av(a.c,a.p[0])}<div class="grow"><b>${a.n}</b><div class="small muted">${a.p} · ${a.t} · ${a.start}</div></div><span class="pill ${a.role==='Reads only'?'warn':''}">${a.role}</span><button class="btn sm" data-tk="${i}">${seen.has(i)?'Show setup':'Make token'}</button></div>`).join('');
+ $$('[data-tk]').forEach(b=>b.onclick=()=>{sel=+b.dataset.tk;agentRows();tokenBox();snippet();if(innerWidth<980)$('#tokenbox').scrollIntoView({behavior:'smooth'})})}
+function tokenBox(){const a=AG[sel],shown=!seen.has(sel),box=$('#tokenbox');
+ box.innerHTML=shown?`<h4>${a.n}'s token, shown once</h4><div class="small" style="color:var(--warn)">Copy it into ${a.p}'s agent now. After you close this, only the last four characters are kept.</div><div class="tok"><code>${a.tok}</code><button class="btn sm" id="cp">Copy</button><button class="btn sm pri" id="done">I've copied it</button></div>`
+ :`<h4>${a.n}'s token</h4><div class="small muted">Stored only as a hash. If it's lost, make a new one; the old one stops at once.</div><div class="tok"><code>${mask(a.tok)}</code><button class="btn sm">Rotate</button></div>`;
+ box.style.borderColor=shown?'var(--warn)':'var(--line)';box.style.background=shown?'var(--warn-bg)':'var(--panel)';
+ if(shown){$('#cp').onclick=()=>toast('Token copied');$('#done').onclick=()=>{seen.add(sel);agentRows();tokenBox();snippet()}}}
+const U='https://ovenly.commitmentos.example/mcp';
+function snippet(){const a=AG[sel],t=seen.has(sel)?mask(a.tok):a.tok,c=$('#ctabs .on').dataset.c,name='commitmentos-'+(a.c==='aud'?'auditor':a.id.split('-')[0]);let s='',h='';
+ if(c==='desktop'){s=`<span class="c">// claude_desktop_config.json, inside "mcpServers"</span>
+<span class="s">"${name}"</span>: {
+  <span class="k">"command"</span>: <span class="s">"npx"</span>,
+  <span class="k">"args"</span>: [<span class="s">"mcp-remote"</span>, <span class="s">"${U}"</span>,
+           <span class="s">"--header"</span>, <span class="s">"Authorization: Bearer \${COMMITMENTOS_TOKEN}"</span>],
+  <span class="k">"env"</span>: { <span class="k">"COMMITMENTOS_TOKEN"</span>: <span class="s">"${t}"</span> }
+}`;h='Restart Claude Desktop, and CommitmentOS shows in the tools menu.'}
+ else if(c==='code'){s=`<span class="c"># Add the server to Claude Code</span>
+claude mcp add --transport http ${name} \\
+  ${U} \\
+  --header <span class="s">"Authorization: Bearer ${t}"</span>
+
+<span class="c"># Or use the auditor plugin, which reads the token from your shell</span>
+export COMMITMENTOS_AUDITOR_TOKEN=<span class="s">${t}</span>
+claude --plugin-dir plugins/commitmentos-auditor`;h='Run /mcp in Claude Code to see it connected.'}
+ else if(c==='python'){s=`<span class="k">import</span> asyncio
+<span class="k">from</span> fastmcp <span class="k">import</span> Client
+<span class="k">from</span> fastmcp.client.auth <span class="k">import</span> BearerAuth
+
+URL = <span class="s">"${U}"</span>
+TOKEN = <span class="s">"${t}"</span>  <span class="c"># keep it in your secrets store</span>
+
+<span class="k">async def</span> main():
+    <span class="k">async with</span> Client(URL, auth=BearerAuth(TOKEN)) <span class="k">as</span> c:
+        print(<span class="k">await</span> c.call_tool(<span class="s">"whoami"</span>, {}))
+        print(<span class="k">await</span> c.call_tool(<span class="s">"memory_check"</span>, {<span class="s">"subject_id"</span>: <span class="s">"cust-nimbus"</span>}))
+
+asyncio.run(main())`;h='Any framework that speaks MCP connects the same way.'}
+ else {s=`curl -s ${U} \\
+  -H <span class="s">"Authorization: Bearer ${t}"</span> \\
+  -H <span class="s">"Content-Type: application/json"</span> \\
+  -H <span class="s">"Accept: application/json, text/event-stream"</span> \\
+  -d <span class="s">'{"jsonrpc":"2.0","id":1,"method":"initialize",
+       "params":{"protocolVersion":"2025-06-18","capabilities":{},
+                 "clientInfo":{"name":"check","version":"1"}}}'</span>`;h='A reply naming CommitmentOS means the address and token work.'}
+ $('#snip').innerHTML=s+'<button class="copy">Copy</button>';$('#snip .copy').onclick=()=>toast('Snippet copied');$('#sniphint').textContent=h}
+$('#ctabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#ctabs button').forEach(x=>x.classList.toggle('on',x===b));snippet()};
+const st=AG.map(()=>'wait');
+function connRows(){$('#conn').innerHTML=AG.map((a,i)=>{const s=st[i];return `<div>${av(a.c,a.p[0])}<div class="grow" style="flex:1 1 160px"><b>${a.p}'s ${a.n.toLowerCase()}</b><div class="small muted">${s==='ok'?(a.c==='aud'?'whoami answered: auditor, reads only':'whoami answered: '+a.id):'from '+a.fw}</div></div><span class="st2 ${s==='ok'?'ok':''}">${s==='ok'?'<span class="dot"></span>Connected':s==='run'?'<span class="spin"></span>Checking':'<span class="dot"></span>Waiting for first call'}</span></div>`}).join('')}
+function runCheck(){ran=true;$('#check').disabled=true;AG.forEach((a,i)=>{setTimeout(()=>{st[i]='run';connRows()},400+i*650);setTimeout(()=>{st[i]='ok';connRows();if(i===AG.length-1){$('#finish').disabled=false;$('#check').disabled=false;$('#check').textContent='Run again';toast('All 5 agents connected')}},1000+i*650)})}
+$('#check').onclick=()=>{st.fill('wait');connRows();runCheck()};
+connRows();agentRows();tokenBox();snippet();
+$('#finish').onclick=()=>{unlocked=true;$$('#side button').forEach(b=>b.disabled=false);$('#lock').style.display='none';$('#setupbtn').innerHTML='Setup <span class="pill good" style="padding:0 7px">Done</span>';$('#envpill').textContent='Live';$('#envpill').classList.add('live');go('home')};
+
+const KINDS=[['Promises',2,'k1'],["Who's handling what",1,'k2'],['Decisions and why',3,'k3'],["What we've learned",1,'k4'],['Plans',1,'k5'],['Notes',1,'k6']];
+$('#bars').innerHTML=KINDS.map(k=>bar(k[0],k[1],3,`var(--${k[2]})`)).join('');
+const APPR=[
+ {h:'Free installation on the 40-oven order',who:'Sales head',ask:'Sales agent, for Ravi',why:'Nimbus Kitchens, Koramangala kitchen. Worth ₹15,000, the installation line on invoice 902.',tags:['Promise','₹15,000','waiting 2 h'],yes:'Approving keeps the installation line off every invoice for this order.',no:'Declining tells Ravi in his chat.'},
+ {h:'Hold on Nimbus Kitchens for invoice 881',who:'Sales head',ask:'Finance agent, for Anita',why:"Crosses Sales's plan: an extra week on invoice 881 while the 60-oven order is signed.",tags:['Crosses a plan','Invoice 881','waiting 40 min'],yes:'Approving puts the account on hold now.',no:"Declining keeps Sales's plan, and Anita is told why."}];
+function apprHTML(full){return APPR.map((a,i)=>`<div class="appr ${a.done?'done':''}"><div class="top2"><h4>${a.h}</h4><span class="pill clay">For the ${a.who}</span></div><p>${a.why} Asked by the ${a.ask}.</p><div class="meta">${a.tags.map(t=>`<span class="pill">${t}</span>`).join('')}</div>${a.done?`<span class="pill ${a.done==='Approved'?'good':'bad'}"><span class="dot"></span>${a.done} by the ${a.who} just now</span>`:`${full?`<p class="small muted" style="margin:0 0 10px">${a.yes} ${a.no}</p>`:''}<div class="btns"><button class="btn sm good" data-ap="${i}" data-d="Approved">Approve as Sales head</button><button class="btn sm bad" data-ap="${i}" data-d="Declined">Decline</button></div>`}</div>`).join('')+`<div class="note" style="margin:0;border-radius:0 0 var(--r) var(--r)"><span>Only the named head can decide. Priya, as admin, sees these but can't decide for a head. <b>This mockup lets you press as the Sales head.</b></span></div>`}
+const EV=[
+ ['10:42','Finance agent','account_hold on Nimbus Kitchens',"Crosses Sales's plan on invoice 881; next step: ask the Sales head",'hint','CROSSES_PLAN'],
+ ['10:41','Finance agent','memory_check on invoice 881','2 items in force, 1 plan','saved','Read'],
+ ['10:15','Sales agent','commitment_record: 10% discount','Customer care already gave a ₹10,000 credit; left a note for Meera instead','hint','ALREADY_HANDLED'],
+ ['09:31','Customer care agent','commitment_record: ₹10,000 credit','Saved, waits for the Customer care head','saved','Saved'],
+ ['09:02','Installation agent','install_area_remove: Mysuru','Saved, with a decision every team sees','saved','Saved'],
+ ['08:57','Auditor','commitment_close on the credit','The auditor reads only','blocked','READ_ONLY'],
+ ['08:40','Finance agent','invoice_send 902 with installation line',"Breaks Sales's promise; sent again without that line",'hint','PROMISE_IN_FORCE'],
+ ['08:12','Sales agent','pincode_lookup 560034','Bengaluru Urban, Ovenly installs there','saved','Read']];
+function evHTML(list){return list.length?list.map(e=>{const cls={saved:'good',hint:'warn',blocked:'bad',head:'clay'}[e[4]];return `<div><time>${e[0]}</time><div class="w"><b>${e[1]}</b> · <span class="mono">${e[2]}</span><small>${e[3]}</small></div><span class="pill ${cls}">${e[5]}</span></div>`}).join(''):'<div style="display:block;color:var(--muted)">Nothing here yet.</div>'}
+let filt='all';
+function renderEv(){$('#evshort').innerHTML=evHTML(EV.slice(0,5));$('#evfull').innerHTML=evHTML(EV.filter(e=>filt==='all'||e[4]===filt))}
+function renderAppr(){$('#apprlist').innerHTML=apprHTML(false);$('#apprfull').innerHTML=apprHTML(true);const w=APPR.filter(a=>!a.done).length;$('#kwait').textContent=w;$('#apct').textContent=w;$('#apct').style.display=w?'':'none';
+ $$('[data-ap]').forEach(b=>b.onclick=()=>{const a=APPR[+b.dataset.ap];a.done=b.dataset.d;EV.unshift(['now','Sales head',a.done+': '+a.h.toLowerCase(),'On the approvals page, not through MCP; the asking chat was told','head',a.done]);renderAppr();renderEv();toast(a.done+', and the asking team was told')})}
+$('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;$$('#filters button').forEach(x=>x.classList.toggle('on',x===b));renderEv()};
+renderAppr();renderEv();
+const agRow=(a,full)=>`<div>${av(a.c,a.p[0])}<div class="grow"><b>${a.n}</b><div class="small muted">${a.p} · ${a.t} · ${a.fw}${full?' · token '+mask(a.tok):''}</div></div><span class="pill good"><span class="dot"></span>${a.c==='aud'?'Connected, reads only':'Connected'}</span>${full?'<button class="btn sm">Rotate token</button><button class="btn sm ghost">Pause</button>':''}</div>`;
+$('#agshort').innerHTML=AG.map(a=>agRow(a,false)).join('');$('#agfull').innerHTML=AG.map(a=>agRow(a,true)).join('');
+const MEMC=[['Promises','k1',[['Free installation on the 40-oven order','Sales · waits for the Sales head'],['Paid installation offered in Mysuru','Sales · in force']]],["Who's handling what",'k2',[['Customer care is on the late-oven complaint','Meera · since Tuesday 09:30']]],['Decisions and why','k3',[['₹10,000 goodwill credit','Customer care · two ovens arrived nine days late'],['Ovenly no longer installs in Mysuru','Installation · no crew there this quarter'],['Hold on Nimbus declined','Sales head · the 60-oven order is being signed']]],["What we've learned",'k4',[["Don't call Nimbus between 12 and 3","Lunch rush · Nimbus's founder told Meera"]]],['Plans','k5',[['Extra week on invoice 881','Sales · while the 60-oven order is signed']]],['Notes','k6',[['For Meera: the founder emailed Ravi too',"Sales · left on Customer care's item"]]]];
+$('#memcols').innerHTML=MEMC.map(m=>`<div class="card memcol"><div class="lh" style="background:var(--${m[1]})"><b>${m[0]}</b><span class="pill" style="background:var(--panel)">${m[2].length}</span></div>${m[2].map(i=>`<div class="it">${i[0]}<small>${i[1]}</small></div>`).join('')}</div>`).join('');
+$('#usage').innerHTML=AG.map(a=>bar(a.p+' · '+a.t,a.calls,1820,C[a.c][1])).join('');
+$('#usage2').innerHTML=[['Already handled',14],['Promise in force',9],['Crosses a plan',6],['Reads only',5],['Reason missing',4]].map(r=>bar(r[0],r[1],14,'var(--clay)')).join('');
+setStep(0);
 }
 </script>
 </body>

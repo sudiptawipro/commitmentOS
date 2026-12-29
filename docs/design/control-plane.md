@@ -52,15 +52,21 @@ After the last step the admin sees "Your 4 agents and Lata are connected", and t
 
 ## Screens
 
+The mockup groups the eight steps into four setup screens, then opens the workspace.
+
 | Screen | What it shows |
 | --- | --- |
-| Onboarding | The eight steps above, one at a time, with a progress line and Back |
-| Home | Each agent's status, last call and refusals this week; approvals waiting; the address |
-| Teams and heads | Teams, heads, their limits; invite or change a head |
-| Agents | Add, pause or remove an agent; rotate its token; see its calls |
-| Rules | Approval limits, kinds per team, extra rights, the memory list |
-| History | Every change to settings and every approval, with who and when; read-only |
-| Usage | Calls per agent, refusals by rule, storage, cost |
+| Workspace | Company, address, region and admin, and what the company gets: its own memory space, its MCP endpoint, an approvals page and an audit trail |
+| Template | Starting packs to pick from, each with its teams, nouns and rules |
+| Pack builder | Four tabs: teams and heads; rules as plain sentences with on and off; what goes in memory, with the test and the three layers; business nouns |
+| Agents | Each agent with its team and role; its token, shown once and then masked; connect snippets for Claude Desktop, Claude Code, Python and curl; a connection check that turns green as each agent calls in |
+| Home | What the memory holds by kind, approvals waiting for a head, the latest calls and refusals, and each agent's status |
+| Shared memory | Every item in force, by kind, read-only for people |
+| Approvals | What waits for each head, with what approving or declining sets off. Only the named head can decide, never through MCP |
+| Audit trail | Every call, refusal and head's decision, filterable, and nobody can edit it |
+| Agents | Rotate a token or pause an agent |
+| Pack | The same four tabs as the pack builder; changes apply to new writes |
+| Usage | Calls per agent and refusals per rule |
 
 ## Data model
 
