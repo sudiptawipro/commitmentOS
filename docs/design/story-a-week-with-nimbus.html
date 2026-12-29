@@ -123,6 +123,19 @@ dl{margin:0;display:grid;gap:2px}dt{font-size:13px;color:var(--muted);font-weigh
 <li><b>An admin screen</b> to change the rules, look through the history and export it.</li>
 </ol>
 <p style="max-width:76ch;margin-top:10px">How it differs from other memory tools: tools like Mem0 and Zep remember one person's chats. CommitmentOS remembers what a team of agents owes, who owns it and why.</p>
+<h3 style="margin-top:26px">From demo to platform</h3>
+<p style="max-width:76ch;margin-top:6px">In the demo, the four team chats are the product. On a platform they become just one sample client. A company never brings or builds an MCP server: we give them one.</p>
+<ol class="steps">
+<li><b>One admin signs up for the company,</b> usually whoever runs operations or its AI work.</li>
+<li><b>We set up their own space:</b> a separate graph, the CommitmentOS MCP server with all its rules, and one web address that belongs only to them.</li>
+<li><b>They bring only their agents,</b> built with any framework, on any model. Each one is added with its own sign-in, a team and a role, such as "Sales: can promise, can't approve credits". Then it simply points at that one address, the way Lata's agent in Claude Desktop does today.</li>
+</ol>
+<div class="tw"><table class="tbl"><thead><tr><th>Layer</th><th>What it does</th><th>Who uses it</th></tr></thead><tbody>
+<tr><td>Control screen, new</td><td>Sign up, add each agent with its team and role, set rules and who approves what, see the history and the cost</td><td>The company's admin</td></tr>
+<tr><td>Shared memory service, built</td><td>The MCP server, its rules, the checks before saving, and the graph database</td><td>Their agents</td></tr>
+<tr><td>Their agents</td><td>Do each team's work, and connect with one address and their own sign-in</td><td>The company's engineers</td></tr>
+</tbody></table></div>
+<p style="max-width:76ch;margin-top:10px"><b>The hard part is not hosting, it's getting a company set up.</b> Each company has to describe its teams, who approves what, and what counts as a promise, without anyone writing custom code for them. If that takes a consultant every time, it is a services business. So the first screen worth designing is a pack builder: name your teams, choose who approves what, and pick what goes in memory.</p>
 <h3 style="margin-top:26px">What gets hard as it grows, and the fix</h3>
 <div class="tw"><table class="tbl"><thead><tr><th>What gets hard</th><th>The fix</th></tr></thead><tbody>
 <tr><td>Two agents grab the same work at the same moment</td><td>Every change checks it is working on the latest version, and a repeated call never writes twice</td></tr>
