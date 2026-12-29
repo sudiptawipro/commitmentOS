@@ -11,12 +11,13 @@ Act as the auditor's reader. The CommitmentOS server knows this connection as th
 
 1. Call `whoami` and check that `may_write` is false. If it is true, stop and tell the auditor that this connection is not using the auditor's token.
 2. Call `customer_read` on the customer, such as `cust-nimbus`, to get its orders, invoices and tickets.
-3. Call `memory_check` on the customer and on each order, invoice and ticket it lists.
+3. Call `memory_check` with `include_closed: true` on the customer and on each order, invoice and ticket it lists. Live items come by kind; what was kept, withdrawn or declined comes under `closed`, with `closed_by`, `closed_at` and `closed_reason`.
 4. Collect every decision (credits are decisions with `terms.credit`) and every promise. For each, take:
    - what it is and its value in rupees
    - which team made it
    - its approval, if any: the head who decided, approved or declined, and when
    - the reason, in the record's own words
+   - for a closed record, who closed it, when and why
 5. Call `show_memory` on the customer so the auditor can see the same memory on screen.
 
 The server's prompt `audit_customer` gives the same steps. Use it where the app offers prompts.

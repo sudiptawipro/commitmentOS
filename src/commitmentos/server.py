@@ -179,10 +179,13 @@ class CommitmentServer:
         @self.tool("memory_check", read_only=True)
         def memory_check(
             subject_id: Annotated[str, Field(description="A customer, order, invoice or ticket id, such as cust-nimbus or inv-881")],
+            include_closed: Annotated[bool, Field(description="Also return what was kept, withdrawn or declined, "
+                                                  "with who closed it, when and why. For audits and reviews")] = False,
         ) -> dict[str, Any]:
             """Every live promise, handling item, decision, lesson, plan and note linked to a customer,
-            order, invoice or ticket, with who made it, who owns it and who agreed. Call it before acting."""
-            return svc.memory_check(current_caller(), subject_id)
+            order, invoice or ticket, with who made it, who owns it, who agreed and their approvals.
+            Call it before acting. With include_closed, it also lists closed items under closed."""
+            return svc.memory_check(current_caller(), subject_id, include_closed)
 
         @self.tool("commitment_record")
         def commitment_record(
@@ -238,8 +241,10 @@ class CommitmentServer:
         def show_memory(
             subject_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
         ) -> Any:
-            """Show one customer's shared memory as screens: overview, promises, being handled, decisions,
-            learned, plans, history and approvals. Returns the Prefab app and a browser link to it."""
+            """Show one customer's shared memory as a screen: what is in force by kind (promises, being
+            handled, decisions, learned, plans, notes), the approvals, and a map of the records they are
+            about. Returns the Prefab app and a browser link to it. For closed items, use memory_check
+            with include_closed."""
             current_caller()
             app, view = self.memory_app(subject_id, in_host=True)
             counts: dict[str, int] = {}

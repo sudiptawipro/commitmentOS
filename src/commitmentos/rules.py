@@ -29,7 +29,7 @@ from commitmentos.commitments import (
     write_event,
 )
 from commitmentos.errors import Refusal
-from commitmentos.model import CLOSE_OUTCOMES, FIELD_EXAMPLES, KINDS, LIVE_STATUSES_SET, MUST_CARRY, new_id, now
+from commitmentos.model import CLOSE_OUTCOMES, CLOSED_STATUSES, FIELD_EXAMPLES, KINDS, LIVE_STATUSES_SET, MUST_CARRY, new_id, now
 from commitmentos.org import Caller
 from commitmentos.store.base import GraphStore, GraphTx, Node
 
@@ -143,16 +143,17 @@ class MemoryService:
             "started_by": agent.get("started_by"),
         }
 
-    def memory_check(self, caller: Caller, subject_id: str) -> dict[str, Any]:
+    def memory_check(self, caller: Caller, subject_id: str, include_closed: bool = False) -> dict[str, Any]:
         with self.store.transaction() as tx:
             subject = get_or_404(tx, subject_id, "customer, order, invoice or ticket")
             items = check(tx, subject_id)
+            closed = check(tx, subject_id, CLOSED_STATUSES) if include_closed else []
             approvals = []
-            for item in items:
+            for item in items + closed:
                 for appr in tx.into(item["id"], "TARGETS"):
                     approvals.append(self._public_approval(tx, appr, item["id"]))
         groups = group_by_kind(items)
-        return {
+        out = {
             "ok": True,
             "subject": subject_brief(subject),
             "count": len(items),
@@ -160,6 +161,11 @@ class MemoryService:
             "approvals": sorted(approvals, key=lambda a: a["created_at"]),
             "reminder": "Respect every item here before you act. Write down what you promise, plan or decide.",
         }
+        if include_closed:
+            # History for an audit: what was kept, withdrawn or declined, with who closed it, when and why.
+            out["closed"] = closed
+            out["closed_count"] = len(closed)
+        return out
 
     def _check_kind_allowed(self, tx: GraphTx, caller: Caller, kind: str) -> None:
         team = tx.get(caller.team) or {}
@@ -627,7 +633,7 @@ class MemoryService:
             updated = tx.update(
                 commitment_id,
                 {"status": CLOSE_OUTCOMES[outcome], "version": node["version"] + 1,
-                 "updated_at": now(), "closed_reason": reason},
+                 "updated_at": now(), "closed_reason": reason, "closed_by": caller.agent_id, "closed_at": now()},
             )
             write_event(
                 tx, actor=caller.agent_id, action=f"commitment_close_{outcome}", target=commitment_id,

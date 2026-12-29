@@ -110,3 +110,27 @@ def test_plugin_holds_the_connection_and_the_skill_but_no_token():
     for path in PLUGIN.rglob("*"):
         if path.is_file():
             assert "change-me" not in path.read_text() and "t-auditor" not in path.read_text(), path
+
+
+def test_the_auditor_sees_what_was_closed_with_who_when_and_why(mcp):
+    plan = "c-seed-plan-881"
+    closed = mcp.call("sales", "commitment_close", {"commitment_id": plan, "outcome": "withdrawn",
+                                                    "reason": "The 60-oven order is signed", "expected_version": 1})
+    assert closed["ok"], closed
+    # memory_check before acting stays as it was: only what is in force.
+    live = mcp.call("auditor", "memory_check", {"subject_id": "inv-881"})
+    assert plan not in json.dumps(live) and "closed" not in live
+    # For an audit, the closed plan comes back too, with who closed it, when and why.
+    audit = mcp.call("auditor", "memory_check", {"subject_id": "inv-881", "include_closed": True})
+    assert audit["ok"] and audit["count"] == live["count"]
+    [item] = [c for c in audit["closed"] if c["id"] == plan]
+    assert item["status"] == "closed" and item["closed_by"] == "sales-agent"
+    assert item["closed_reason"] == "The 60-oven order is signed" and item["closed_at"]
+    assert item["made_by"] == "sales-agent"
+    assert audit["closed_count"] == len(audit["closed"])
+
+
+def test_invoice_881_shows_what_was_sent(mcp):
+    record = mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})
+    inv = next(i for i in record["invoices"] if i["id"] == "inv-881")
+    assert inv["status"] == "sent" and inv["sent_lines"] == inv["lines"]

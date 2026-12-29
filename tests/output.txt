@@ -1,4 +1,4 @@
-CommitmentOS test run: 91 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 93 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -48,6 +48,8 @@ PASSED  tests/contract/test_auditor_connector.py::test_every_write_tool_refuses_
 PASSED  tests/contract/test_auditor_connector.py::test_the_connector_passes_on_prompts_and_the_screen[memory]
 PASSED  tests/contract/test_auditor_connector.py::test_desktop_config_runs_the_connector_as_the_auditor
 PASSED  tests/contract/test_auditor_connector.py::test_plugin_holds_the_connection_and_the_skill_but_no_token
+PASSED  tests/contract/test_auditor_connector.py::test_the_auditor_sees_what_was_closed_with_who_when_and_why[memory]
+PASSED  tests/contract/test_auditor_connector.py::test_invoice_881_shows_what_was_sent[memory]
 PASSED  tests/contract/test_concurrency.py::test_one_handler_wins_a_race[memory]
 PASSED  tests/contract/test_contract.py::test_whoami[memory]
 PASSED  tests/contract/test_contract.py::test_unknown_token[memory]

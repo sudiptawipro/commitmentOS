@@ -93,6 +93,8 @@ def _subjects(today: date) -> list[tuple[str, dict[str, Any], list[str]]]:
                 "what": "Advance, half of the 40-oven order",
                 "lines": [{"item": "advance", "what": "50% advance on 40 ovens", "amount": 1200000}],
                 "status": "sent",
+                "sent_lines": [{"item": "advance", "what": "50% advance on 40 ovens", "amount": 1200000}],
+                "sent_total": 1200000,
                 "paid": False,
                 "due": (today - timedelta(days=6)).isoformat(),
             },
