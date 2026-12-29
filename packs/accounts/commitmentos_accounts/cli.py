@@ -23,9 +23,23 @@ def main(argv: list[str] | None = None) -> int:
     srv = sub.add_parser("serve", help="run the MCP server on localhost:8765/mcp")
     srv.add_argument("--host", default="127.0.0.1")
     srv.add_argument("--port", type=int, default=8765)
+    con = sub.add_parser("connect", help="let Claude Desktop use the running server as one agent, over stdio")
+    con.add_argument("--as", dest="agent", default="auditor",
+                     choices=["auditor", "sales", "support", "billing", "install"])
+    con.add_argument("--url", default=None, help="the server's MCP address; defaults to COMMITMENTOS_URL or "
+                                                  "http://127.0.0.1:8765/mcp")
+    con.add_argument("--print-config", action="store_true",
+                     help="print the block for Claude Desktop's claude_desktop_config.json and stop")
     pin = sub.add_parser("pincode", help="check the pincode lookup answers from this machine")
     pin.add_argument("pincode", nargs="?", default="560034")
     args = parser.parse_args(argv)
+
+    if args.cmd == "connect":
+        import os
+
+        from commitmentos_accounts.connect import DEFAULT_URL, run
+
+        return run(args.agent, args.url or os.environ.get("COMMITMENTOS_URL") or DEFAULT_URL, args.print_config)
 
     if args.cmd == "pincode":
         from commitmentos.errors import Refusal
