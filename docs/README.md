@@ -14,6 +14,8 @@ These match what the code does now: four team agents (Sales, Customer care, Fina
 | [design/story-a-week-with-nimbus.html](design/story-a-week-with-nimbus.html) | The story the demo opens with: Ovenly, Nimbus Kitchens, a normal day per team, the opening and the nine beats, and "Beyond Ovenly", including "From demo to platform" |
 | [design/expected-state.html](design/expected-state.html) | The recording script: for the opening and each beat, what the person types, what every view shows after it, and one line to say. Ends with Lata in Claude Desktop |
 | [design/console-mockup.html](design/console-mockup.html) | The mockup the console was built from |
+| [design/control-plane.md](design/control-plane.md) | A design, not built: the control plane where a company onboards itself, with the flow, screens, data model and the core work it would need later |
+| [design/control-plane-mockup.html](design/control-plane-mockup.html) | A clickable mockup of that control plane: Ovenly from sign-up to "your 4 agents and Lata are connected" |
 | [screens/](screens/) | Screenshots of the built console at 1440x800 |
 | [../README.md](../README.md) | Setup, tools, the beats, the auditor in Claude Desktop, tests and the assignment checklist |
 

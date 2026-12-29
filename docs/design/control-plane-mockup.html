@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommitmentOS control plane, mockup</title>
+<meta name="claude:search" content="A clickable mockup of the CommitmentOS control plane: Ovenly's admin signs the company up, picks the customer-accounts pack, names teams and heads, adds four agents and an auditor, sets approval rules and what goes into memory, gets the address and tokens, connects the agents and Claude Desktop, and lands on a home screen showing every agent connected. Made-up data.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FAF9F5,#1F1E1D);--panel:light-dark(#FFFFFF,#262624);--soft:light-dark(#F0EEE6,#30302E);--ink:light-dark(#141413,#F0EEE6);--ink2:light-dark(#3D3D3A,#D6D4CB);--muted:light-dark(#6B6A65,#B0AEA5);--line:light-dark(#E8E6DC,#3A3936);--clay:#D97757;--clay-ink:light-dark(#B85C3F,#F0A586);--good:light-dark(#3E6B4A,#9FCBA6);--good-bg:light-dark(#E5F0E3,#2B3D2C);--warn:light-dark(#8A5A12,#E8C27A);--warn-bg:light-dark(#FBF1D9,#453A1F);--promise:light-dark(#FBE9E1,#4A2F25);--handling:light-dark(#E8EEF6,#283545);--decision:light-dark(#EEE8F5,#382F47);--learned:light-dark(#E5F0E3,#2B3D2C);--plan:light-dark(#FBF1D9,#453A1F)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
+.mocknote{background:var(--warn-bg);color:var(--ink2);font-size:14px;padding:8px 24px;text-align:center}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand b{font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600}
+.brand span{color:var(--muted);font-size:14px}
+.who{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--promise);color:var(--clay-ink);display:grid;place-items:center;font-weight:600;font-size:13px}
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto;padding:28px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+nav.steps{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;align-self:start;position:sticky;top:16px}
+nav.steps h3{font-size:16px;margin:4px 8px 10px}
+nav.steps ol{list-style:none;margin:0;padding:0}
+nav.steps li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink2);font:500 14.5px Figtree,sans-serif;padding:8px;border-radius:10px;cursor:pointer}
+nav.steps li button:hover{background:var(--soft)}
+nav.steps li button i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--muted)}
+nav.steps li.done button i{background:var(--good-bg);border-color:transparent;color:var(--good)}
+nav.steps li.on button{background:var(--soft);color:var(--ink);font-weight:600}
+nav.steps li.on button i{border-color:var(--clay);color:var(--clay-ink)}
+.prog{height:6px;background:var(--soft);border-radius:4px;margin:14px 8px 4px;overflow:hidden}.prog b{display:block;height:100%;background:var(--clay);transition:width .3s}
+.pnote{font-size:12.5px;color:var(--muted);margin:0 8px}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 30px;display:none}
+section.card.on{display:block}
+.eyebrow{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--clay-ink);font-weight:600}
+section h2{font-size:28px;margin:4px 0 6px}
+.lead{color:var(--ink2);margin:0 0 22px;max-width:760px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
+.in{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:15px Figtree,sans-serif}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.pick{grid-template-columns:1fr}}
+.opt{border:1.5px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.opt.sel{border-color:var(--clay);background:var(--promise)}
+.opt h3{font-size:18px;margin-bottom:4px}.opt p{margin:0;color:var(--ink2);font-size:14px}
+.opt small{display:block;margin-top:10px;color:var(--muted);font-size:12.5px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--ink2);margin:2px 4px 2px 0}
+.tag.good{background:var(--good-bg);color:var(--good)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.clay{background:var(--promise);color:var(--clay-ink)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td b{font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.layers{display:grid;gap:12px}
+.layer{border-radius:14px;padding:14px 16px}
+.layer h3{font-size:17px;margin-bottom:6px}
+.rule{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:14.5px}
+.sw{flex:none;width:34px;height:20px;border-radius:999px;background:var(--clay);position:relative;margin-top:1px}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.off{background:var(--line)}.sw.off::after{right:auto;left:3px}
+.code{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:12px;padding:14px 16px;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+.once{display:flex;gap:10px;align-items:center;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 16px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.btn{font:600 15px Figtree,sans-serif;border-radius:12px;padding:10px 20px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn.pri{background:var(--clay);border-color:var(--clay);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.hero{display:flex;gap:18px;align-items:center;background:var(--good-bg);border-radius:16px;padding:18px 20px;margin-bottom:20px}
+.hero h2{font-size:26px;margin:0;color:var(--ink)}.hero p{margin:2px 0 0;color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--soft);border-radius:14px;padding:12px 14px}.kpi span{font-size:12.5px;color:var(--muted)}.kpi b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:26px;font-weight:600}
+.side{font-size:13.5px;color:var(--muted);margin-top:14px}
+.trace{border-left:2px solid var(--line);margin:6px 0 0 6px;padding-left:16px}
+.trace div{position:relative;padding:6px 0;font-size:14.5px}
+.trace div::before{content:"";position:absolute;left:-22px;top:13px;width:10px;height:10px;border-radius:50%;background:var(--clay)}
+.trace div.ok::before{background:var(--good)}
+.trace small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="mocknote">Mockup of a design. Every company, person, address and token here is made up, and nothing on this page does anything.</div>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#D97757"/><circle cx="11" cy="13" r="3.2" fill="#fff"/><circle cx="23" cy="13" r="3.2" fill="#fff"/><circle cx="17" cy="23" r="3.2" fill="#fff"/><path d="M11 13 L23 13 L17 23 Z" fill="none" stroke="#fff" stroke-width="1.6"/></svg>
+    <div><b>CommitmentOS</b> <span>Set up your company</span></div>
+  </div>
+  <div class="who"><span>Priya, operations at Ovenly</span><div class="av">P</div></div>
+</header>
+
+<main>
+  <nav class="steps" aria-label="Onboarding steps">
+    <h3>Getting Ovenly ready</h3>
+    <ol id="nav"></ol>
+    <div class="prog"><b id="bar" style="width:0%"></b></div>
+    <p class="pnote" id="pnote"></p>
+  </nav>
+
+  <div>
+  <section class="card" data-step="Sign up">
+    <div class="eyebrow">Step 1 of 8</div>
+    <h2>Sign up your company</h2>
+    <p class="lead">You get a private space for Ovenly: its own shared memory and one address that only your agents can use. You don't run a server.</p>
+    <div class="grid2">
+      <div><label>Company name</label><div class="in">Ovenly</div></div>
+      <div><label>What you do, in a line</label><div class="in">Sells and installs commercial ovens in Karnataka</div></div>
+      <div><label>Your name</label><div class="in">Priya</div></div>
+      <div><label>Your work email</label><div class="in">priya@ovenly.example</div></div>
+    </div>
+    <p class="side">Your space is ready in a few seconds: a separate graph and an MCP address for Ovenly alone.</p>
+  </section>
+
+  <section class="card" data-step="Starting pack">
+    <div class="eyebrow">Step 2 of 8</div>
+    <h2>Pick a starting pack</h2>
+    <p class="lead">A pack is what your teams talk about and what counts as a promise. Start from one and change anything after.</p>
+    <div class="pick">
+      <div class="opt sel"><h3>Customer accounts</h3><p>Customers, orders, invoices and tickets. For sales, service and finance teams that share customers.</p><small><span class="tag clay">Selected</span> 6 memory kinds, 8 checks</small></div>
+      <div class="opt"><h3>Stock and suppliers</h3><p>Products, stores, suppliers and purchase orders. For a grocer or a retailer.</p><small>Described, not built yet</small></div>
+      <div class="opt"><h3>New-hire onboarding</h3><p>People, laptops, accounts and start dates. For HR, IT and facilities.</p><small>Described, not built yet</small></div>
+    </div>
+    <p class="side">You get the pack's nouns, its memory kinds (promises, who's handling what, decisions and why, what we've learned, plans, notes) and its rule list. Step 6 lets you change the list.</p>
+  </section>
+
+  <section class="card" data-step="Teams and heads">
+    <div class="eyebrow">Step 3 of 8</div>
+    <h2>Name your teams and their heads</h2>
+    <p class="lead">Each team has one head. Heads approve or decline what crosses their team, and get an email to sign in.</p>
+    <table>
+      <tr><th>Team</th><th>Head</th><th>Head's email</th><th>Invite</th></tr>
+      <tr><td><b>Sales</b></td><td>Sales head</td><td>sales.head@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
+      <tr><td><b>Customer care</b></td><td>Customer care head</td><td>care.head@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
+      <tr><td><b>Finance</b></td><td>Finance head</td><td>finance.head@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
+      <tr><td><b>Installation</b></td><td>Installation lead</td><td>install.lead@ovenly.example</td><td><span class="tag good">Sent</span></td></tr>
+      <tr><td><b>Audit</b></td><td>Audit lead</td><td>audit@ovenly.example</td><td><span class="tag">Reads only</span></td></tr>
+    </table>
+  </section>
+
+  <section class="card" data-step="Agents">
+    <div class="eyebrow">Step 4 of 8</div>
+    <h2>Add your agents</h2>
+    <p class="lead">Your agents stay yours, built with any framework on any model. Add each one with its team and role. Each gets its own token in step 7.</p>
+    <table>
+      <tr><th>Agent</th><th>Team</th><th>What starts it</th><th>Role</th></tr>
+      <tr><td><b>Sales agent</b> <small>Ravi uses it</small></td><td>Sales</td><td>A sales rep asks it, or a customer's email</td><td><span class="tag">Writes</span></td></tr>
+      <tr><td><b>Customer care agent</b> <small>Meera</small></td><td>Customer care</td><td>A customer calls with a problem</td><td><span class="tag">Writes</span></td></tr>
+      <tr><td><b>Finance agent</b> <small>Anita</small></td><td>Finance</td><td>The Monday invoice run, or an overdue invoice</td><td><span class="tag">Writes</span></td></tr>
+      <tr><td><b>Installation agent</b> <small>Suresh</small></td><td>Installation</td><td>The installation lead asks it</td><td><span class="tag">Writes</span> <span class="tag clay">Keeps the install-area list</span></td></tr>
+      <tr><td><b>Auditor</b> <small>Lata, in Claude Desktop</small></td><td>Audit</td><td>An auditor asks it</td><td><span class="tag warn">Reads only</span></td></tr>
+    </table>
+    <p class="side">Reads only is kept by the server, not by the agent's app, so another app can't give Lata more.</p>
+  </section>
+
+  <section class="card" data-step="Rules">
+    <div class="eyebrow">Step 5 of 8</div>
+    <h2>Set who approves what</h2>
+    <p class="lead">Whoever owns the promise or plan being crossed decides. An agent never approves, and neither does the person who asked it.</p>
+    <table>
+      <tr><th>When</th><th>Goes to</th><th>Above</th></tr>
+      <tr><td>A promise to a customer</td><td>Sales head</td><td>₹15,000</td></tr>
+      <tr><td>A credit or goodwill decision</td><td>Customer care head</td><td>₹10,000</td></tr>
+      <tr><td>An action that crosses another team's plan</td><td>That team's head</td><td>Always</td></tr>
+      <tr><td>A change to another team's item</td><td>That team's head</td><td>Always</td></tr>
+    </table>
+    <h3 style="font-size:18px;margin:22px 0 8px">What each team may write</h3>
+    <table>
+      <tr><th>Team</th><th>Kinds</th></tr>
+      <tr><td>Sales, Customer care</td><td><span class="tag">Promises</span><span class="tag">Who's handling what</span><span class="tag">Decisions</span><span class="tag">Learned</span><span class="tag">Plans</span><span class="tag">Notes</span></td></tr>
+      <tr><td>Finance</td><td><span class="tag">Who's handling what</span><span class="tag">Decisions</span><span class="tag">Learned</span><span class="tag">Plans</span><span class="tag">Notes</span> <small style="color:var(--muted)">no promises to customers</small></td></tr>
+      <tr><td>Installation</td><td><span class="tag">Who's handling what</span><span class="tag">Learned</span><span class="tag">Plans</span><span class="tag">Notes</span></td></tr>
+    </table>
+  </section>
+
+  <section class="card" data-step="What goes in memory">
+    <div class="eyebrow">Step 6 of 8</div>
+    <h2>Choose what goes into memory</h2>
+    <p class="lead">One test for every line: would another team act differently if they knew it? Work that stays in one team stays out.</p>
+    <div class="layers">
+      <div class="layer" style="background:var(--handling)"><h3>CommitmentOS writes it, by fixed rule</h3>
+        <div class="rule"><span class="sw"></span>Installation takes a district off the list: a decision about every customer, with the reason</div>
+        <div class="rule"><span class="sw"></span>A team gives a credit and nobody is on the issue yet: that team is handling it</div>
+        <div class="rule"><span class="sw"></span>A head approves or declines: the decision on the item, and a note back to the asking team</div>
+      </div>
+      <div class="layer" style="background:var(--promise)"><h3>Your agents write it, by judgment</h3>
+        <div class="rule"><span class="sw"></span>Someone promises a customer something</div>
+        <div class="rule"><span class="sw"></span>Someone takes a problem on</div>
+        <div class="rule"><span class="sw"></span>Someone decides something another team could undo, with the reason</div>
+        <div class="rule"><span class="sw"></span>A customer tells us how to work with them, with who said it</div>
+        <div class="rule"><span class="sw"></span>Someone plans something that affects another team</div>
+      </div>
+      <div class="layer" style="background:var(--decision)"><h3>CommitmentOS checks every write</h3>
+        <div class="rule"><span class="sw"></span>An invoice line that breaks a promise is refused</div>
+        <div class="rule"><span class="sw"></span>A second offer for an issue already made good is sent back with who has it</div>
+        <div class="rule"><span class="sw"></span>A decision without a reason is refused</div>
+        <div class="rule"><span class="sw off"></span>Free installation outside the install-area list is refused <small style="color:var(--muted)">turn on once Installation adds the list</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-step="Connect">
+    <div class="eyebrow">Step 7 of 8</div>
+    <h2>Connect your agents</h2>
+    <p class="lead">Every agent uses the same address and its own token. Paste both into the agent's settings.</p>
+    <div class="once">Copy these now. Each token is shown once; after this you can only make a new one.</div>
+    <label>Ovenly's address</label>
+    <div class="code">https://ovenly.commitmentos.example/mcp</div>
+    <table style="margin-top:16px">
+      <tr><th>Agent</th><th>Token</th><th>Status</th></tr>
+      <tr><td><b>Sales agent</b></td><td><code>cos_sk_7Hq…</code></td><td id="s1"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
+      <tr><td><b>Customer care agent</b></td><td><code>cos_sk_Pz2…</code></td><td id="s2"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
+      <tr><td><b>Finance agent</b></td><td><code>cos_sk_a9L…</code></td><td id="s3"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
+      <tr><td><b>Installation agent</b></td><td><code>cos_sk_Wm4…</code></td><td id="s4"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
+      <tr><td><b>Auditor</b> <small>Lata</small></td><td><code>cos_sk_Lt8…</code></td><td id="s5"><span class="dot" style="background:var(--warn)"></span>Waiting for first call</td></tr>
+    </table>
+    <div class="grid2" style="margin-top:18px">
+      <div><label>Any MCP client</label><div class="code">COMMITMENTOS_URL=https://ovenly.commitmentos.example/mcp
+Authorization: Bearer &lt;the agent's token&gt;</div></div>
+      <div><label>Lata's Claude plugin (.mcp.json)</label><div class="code">"commitmentos-auditor": {
+  "type": "http",
+  "url": "https://ovenly.commitmentos.example/mcp",
+  "headers": {"Authorization": "Bearer ${COMMITMENTOS_AUDITOR_TOKEN}"}
+}</div></div>
+    </div>
+    <p style="margin-top:16px"><button class="btn" id="sim">Show the agents connecting</button></p>
+  </section>
+
+  <section class="card" data-step="Check it works">
+    <div class="eyebrow">Step 8 of 8</div>
+    <h2>Check it works</h2>
+    <p class="lead">Try one promise and one invoice on a sample customer. You see each call and what the server said back, the same way Under the hood shows it.</p>
+    <div class="trace">
+      <div class="ok">Sales agent: <b>memory_check</b> on the sample customer <small>nothing in force</small></div>
+      <div class="ok">Sales agent: <b>commitment_record</b> a promise of free installation <small>saved, waits for the Sales head</small></div>
+      <div>Finance agent: <b>invoice_send</b> with an installation line <small>refused: PROMISE_IN_FORCE, with what to do next</small></div>
+      <div class="ok">Finance agent: <b>invoice_send</b> without that line <small>sent</small></div>
+      <div>Auditor: <b>commitment_close</b> on the promise <small>refused: reads only</small></div>
+    </div>
+    <p class="side">The sample customer and its items are cleared when you finish, so your memory starts empty.</p>
+  </section>
+
+  <section class="card" data-step="Home">
+    <div class="hero">
+      <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#3E6B4A"/><path d="M13 22.5 L19.5 29 L31 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h2>Your 4 agents and Lata are connected</h2><p>Ovenly's shared memory is live at its own address. The heads approve on their own page.</p></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>Agents connected</span><b>5 of 5</b></div>
+      <div class="kpi"><span>Calls today</span><b>0</b></div>
+      <div class="kpi"><span>Waiting on a head</span><b>0</b></div>
+      <div class="kpi"><span>Refusals today</span><b>0</b></div>
+    </div>
+    <table>
+      <tr><th>Agent</th><th>Team</th><th>Status</th><th>Token</th></tr>
+      <tr><td><b>Sales agent</b></td><td>Sales</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
+      <tr><td><b>Customer care agent</b></td><td>Customer care</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
+      <tr><td><b>Finance agent</b></td><td>Finance</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
+      <tr><td><b>Installation agent</b></td><td>Installation</td><td><span class="dot" style="background:var(--good)"></span>Connected</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
+      <tr><td><b>Auditor</b> <small>Lata, Claude Desktop</small></td><td>Audit</td><td><span class="dot" style="background:var(--good)"></span>Connected, reads only</td><td><span class="tag">Rotate</span><span class="tag">Pause</span></td></tr>
+    </table>
+    <p class="side">Next from here: Teams and heads, Agents, Rules, History and Usage, each a page of its own.</p>
+  </section>
+
+  <div class="foot"><button class="btn" id="back">Back</button><span id="where" style="color:var(--muted);font-size:14px"></span><button class="btn pri" id="next">Next</button></div>
+  </div>
+</main>
+
+<script>
+{
+const cards=[...document.querySelectorAll('section.card')];
+const nav=document.getElementById('nav');let cur=0;
+nav.innerHTML=cards.map((c,i)=>'<li><button data-i="'+i+'"><i>'+(i<8?i+1:'✓')+'</i>'+c.dataset.step+'</button></li>').join('');
+function show(i){cur=Math.max(0,Math.min(cards.length-1,i));
+ cards.forEach((c,k)=>c.classList.toggle('on',k===cur));
+ [...nav.children].forEach((li,k)=>{li.classList.toggle('on',k===cur);li.classList.toggle('done',k<cur)});
+ const pct=Math.round(Math.min(cur,8)/8*100);document.getElementById('bar').style.width=pct+'%';
+ document.getElementById('pnote').textContent=cur<8?(8-cur)+' steps left':'Onboarding done';
+ document.getElementById('back').disabled=cur===0;
+ const n=document.getElementById('next');n.disabled=cur===cards.length-1;n.textContent=cur===7?'Finish':'Next';
+ document.getElementById('where').textContent=cur<8?'Step '+(cur+1)+' of 8':'Home';
+ window.scrollTo({top:0,behavior:'smooth'});}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+document.getElementById('back').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+document.getElementById('sim').onclick=()=>{[1,2,3,4,5].forEach((k,i)=>setTimeout(()=>{document.getElementById('s'+k).innerHTML='<span class="dot" style="background:var(--good)"></span>Connected'},300*(i+1)))};
+show(0);
+}
+</script>
+</body>
+</html>
