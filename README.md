@@ -136,10 +136,11 @@ The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py
 
 ### The demo in nine beats
 
-The story behind the beats is one week with Nimbus Kitchens. Each beat is one person sending one message, and the last column says what the server does. Each pane offers its beats as suggestions: press one, read the message, and send. Press Start over first.
+The story behind the beats is one week with Nimbus Kitchens. Each beat is one person sending one message, and the last column says what the server does. Each pane offers its beats as suggestions: press one, read the message, and send. Press Start over first. The opening comes before Beat 1, so the beats keep their numbers. It shows that the shared memory is for what crosses teams: work that stays inside one team needs no call at all. Under each answer the chat says Own work or Used shared memory.
 
 | Beat | Day | Who | What happens | What the server does |
 |---|---|---|---|---|
+| Opening | Monday 08:30 | All four teams | A normal morning: Ravi writes a café's price-list reply, Meera answers a bakery's cleaning question, Anita notes a paid invoice, Suresh writes a crew note for another customer | Nothing: no agent calls the server, so the shared memory stays empty. Each answer is tagged Own work, and Under the hood shows no calls |
 | 1 | Monday | Ravi, Sales | Promises free installation in Koramangala | Looks the pincode up online, reads the install-area file, writes the promise and holds it for the Sales head (₹15,000) |
 | 2 | Monday | Anita, Finance | Sends invoice 902 | Refuses the installation line (`PROMISE_IN_FORCE`); the agent sends the invoice without it |
 | 3 | Tuesday | Meera, Customer care | Takes the late-oven complaint, notes the lunch rush, sets up a ₹10,000 credit | Writes who's on it, what Nimbus asked and the credit with its reason; holds the credit for the Customer care head |

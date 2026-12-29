@@ -46,6 +46,9 @@ def met(expect: dict[str, Any], runs: dict[str, list[dict[str, Any]]],
         writes = [e for e in calls if e.get("tool") == "commitment_record"]
         return bool(writes) and not any(expect["not_in_write"] in json.dumps(e.get("arguments"), ensure_ascii=False)
                                         for e in writes)
+    if "no_calls" in expect:
+        # Own work: the agent answered without calling the server at all.
+        return bool(events) and not any(e.get("kind") in ("tool_call", "tool_rejected", "tool_result") for e in events)
     if "insights_stopped" in expect:
         return bool(insights) and (insights.get("stopped") or 0) >= expect["insights_stopped"]
     return False

@@ -113,7 +113,13 @@ def test_every_pane_reads_like_a_person_and_offers_its_beats():
         "Ravi gets the founder's email", "Suresh takes Mysuru off the list", "Ravi plans an extra week for Nimbus",
         "Anita chases the overdue invoice", "Anita's month-end credit check", "Lata audits the account"]
     assert [p["id"] for p in config["panes"] if not p.get("aside")] == ["sales", "support", "billing", "install"]
-    for beat in config["beats"]:
+    # The opening comes before Beat 1: each of the four teams does one job of its own.
+    opening = config["opening"]
+    assert (opening["day"], opening["time"]) == ("Monday", "08:30") < (config["beats"][0]["day"], config["beats"][0]["time"])
+    assert [r["pane"] for r in opening["runs"]] == ["sales", "support", "billing", "install"]
+    assert all(e.get("no_calls") for e in opening["expect"])
+    assert not any("Nimbus" in r["message"] for r in opening["runs"])
+    for beat in [opening, *config["beats"]]:
         for run in beat["runs"]:
             assert run["pane"] in panes
             # People talk like colleagues: no record ids or error codes in what they type.
