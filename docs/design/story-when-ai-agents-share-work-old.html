@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When AI agents share work</title>
+<meta name="claude:search" content="A four-tab story page, When AI agents share work, about what goes missing when each department in a company gets its own AI agent with its own private memory. It follows Ovenly and one customer, Nimbus Kitchens, through five step-through stories: a promise that lands nowhere, two agents answering one complaint, a credit undone without its reason, a customer repeating themselves, and one agent wrecking another\'s plan. It explains why agent memory, agents talking, company systems or one central database do not close the gap, introduces CommitmentOS as the company\'s shared memory kept in a graph database, shows the same gaps in other kinds of work, and replays all five with the shared memory, with screen mock-ups.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#faf9f5,#262624);--panel:light-dark(#f0eee6,#30302e);--card:light-dark(#ffffff,#1f1e1d);
+--ink:light-dark(#141413,#f5f4ef);--mute:light-dark(#5e5d59,#b4b2a7);--line:light-dark(#e2ded2,#45443f);
+--clay:light-dark(#c6613f,#e08a66);--clayb:light-dark(#f6e6dd,#45322a);
+--good:light-dark(#3f6f3a,#93c58a);--goodb:light-dark(#e4eedd,#2b3a29);
+--bad:light-dark(#a8382a,#f08b76);--badb:light-dark(#f7e0da,#46302b);
+--warn:light-dark(#9a6a12,#e6bb63);--warnb:light-dark(#f6ecd6,#433a27);
+--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 var(--sans);overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.4vw,50px)}h2{font-size:clamp(26px,3vw,36px)}h3{font-size:21px;line-height:1.2}
+p{margin:0 0 .8em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand b{font-family:var(--serif);font-weight:600;font-size:23px}
+.brand span{color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:12px;flex-wrap:wrap}
+.tabs button{border:0;background:none;min-height:44px;padding:0 18px;border-radius:9px;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+section[role=tabpanel]{display:none}section[role=tabpanel].on{display:block}
+.band{padding-block:clamp(28px,4vw,60px)}
+.alt{background:var(--panel)}
+.lead{font-size:19px;max-width:70ch;color:var(--mute)}
+.kicker{color:var(--clay);font-weight:600;margin-bottom:6px}
+.note{font-size:13.5px;color:var(--mute)}
+
+/* operations map */
+.ops{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.map{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;text-align:center;gap:8px}
+.node{border:2px solid var(--line);border-radius:14px;padding:12px 10px;background:var(--bg);line-height:1.3}
+.node b{display:block;font-family:var(--serif);font-size:19px;font-weight:600}
+.node small{display:block;color:var(--mute);font-size:13.5px}
+.node.sup{grid-column:2}
+.node.st{border-top:10px solid var(--clay)}.node.st.j{border-top-color:var(--good)}
+.node.sh{border-style:dashed;border-color:var(--clay);background:var(--clayb)}
+.drop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);height:54px;font-size:13px;color:var(--mute)}
+.drop div{position:relative}
+.drop .a::before,.drop .b::before{content:"";position:absolute;top:4px;bottom:4px;border-left:2px solid var(--mute);left:50%}
+.drop .a::after,.drop .b::after{content:"";position:absolute;bottom:0;left:calc(50% - 6px);border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--mute)}
+.drop .m{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.van{border-top:3px dashed var(--ink);position:relative;padding-top:8px;font-size:14px;line-height:1.3}
+.van b{display:block}
+.drop.up .a::after,.drop.up .b::after{bottom:auto;top:0;border-top:0;border-bottom:9px solid var(--mute)}
+.qa{display:grid;gap:10px}
+.qa div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.qa b{display:block;margin-bottom:2px}
+.qa p{margin:0;color:var(--mute);font-size:15.5px}
+.day{display:grid;gap:0;margin-top:20px;border-left:3px solid var(--line);margin-left:6px}
+.day div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:8px 0 8px 18px;position:relative}
+.day div::before{content:"";position:absolute;left:-8px;top:15px;width:13px;height:13px;border-radius:50%;background:var(--card);border:3px solid var(--mute)}
+.day div.k::before{border-color:var(--clay);background:var(--clay)}
+.day b{font-variant-numeric:tabular-nums}
+.day span small{display:block;color:var(--mute);font-size:14px}
+.words{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:20px}
+.words div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.words b{display:block;font-family:var(--serif);font-size:18px;font-weight:600}
+
+/* player */
+.player{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
+.list{display:flex;flex-direction:column;gap:6px}
+.list h4{margin:10px 0 2px;font-size:14px;color:var(--mute);font-weight:600}
+.sc{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px}
+.sc i{flex:none;width:11px;height:11px;border-radius:50%;margin-top:6px;background:var(--good)}
+.sc.b i{background:var(--bad)}
+.sc span{display:block}.sc small{display:block;color:var(--mute);font-size:13.5px;line-height:1.35}
+.sc[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 2px 14px rgba(20,20,19,.05)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap;margin-bottom:6px}
+.top h3{margin:0 0 4px}
+.gist{font-size:16.5px;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--panel)}
+.gist b{color:var(--clay)}
+.clock{font-family:var(--serif);font-size:30px;font-variant-numeric:tabular-nums}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+.store{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);transition:border-color .4s;display:flex}
+.store .awn{flex:none;width:12px;background:repeating-linear-gradient(180deg,var(--clay) 0 14px,var(--clayb) 14px 28px)}
+.store.J .awn{background:repeating-linear-gradient(180deg,var(--good) 0 14px,var(--goodb) 14px 28px)}
+.store .in{padding:10px 12px;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 14px;align-items:center;flex:1}
+.store h5{margin:0;font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.1}
+.store .who{font-size:13px;color:var(--mute);line-height:1.3}
+.bub{grid-row:1/3;grid-column:2;background:var(--panel);border-radius:12px;padding:9px 11px;font-size:15px;line-height:1.4;min-height:58px;animation:pop .35s ease}
+.store.ok{border-color:var(--good)}.store.bad{border-color:var(--bad)}.store.warn{border-color:var(--warn)}
+.store.ok .bub{background:var(--goodb)}.store.bad .bub{background:var(--badb)}.store.warn .bub{background:var(--warnb)}
+.store.idle{opacity:.6}
+.lane{position:relative;height:58px}
+.lane .ln{position:absolute;top:4px;bottom:4px;left:32px;border-left:2px dashed var(--mute);opacity:.6}
+.lane .lb{position:absolute;left:52px;right:0;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:var(--clay);line-height:1.2}
+.lane .dot{position:absolute;left:26px;width:14px;height:14px;border-radius:50%;background:var(--clay);animation:runD 1.3s ease-in-out infinite}
+.lane.up .dot{animation-name:runU}
+.lane .hd{position:absolute;left:26px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent}
+.lane .hd.d{bottom:0;border-top:10px solid var(--mute)}.lane .hd.u{top:0;border-bottom:10px solid var(--mute)}
+@keyframes runD{from{top:0}to{top:calc(100% - 14px)}}@keyframes runU{from{top:calc(100% - 14px)}to{top:0}}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes flash{0%{background:var(--clayb)}100%{background:transparent}}
+.hub{grid-column:1/3;border:2px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.hub.sys{border-color:var(--clay)}
+.hub .hh{padding:10px 14px;background:var(--panel);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.hub .hh b{font-family:var(--serif);font-size:19px;font-weight:600}
+.hub .hh span{font-size:13.5px;color:var(--mute)}
+.hub.sys .hh{background:var(--clayb)}
+.tw{overflow-x:auto}
+.hub table{width:100%;border-collapse:collapse;font-size:15.5px;min-width:560px}
+.hub th{text-align:left;font-weight:600;color:var(--mute);font-size:13.5px;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.hub td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}
+.hub tr:last-child td{border-bottom:0}
+.hub tr.chg td{animation:flash 1.6s ease}
+.hub tr.bad td{background:var(--badb);color:var(--bad);font-weight:600}
+.hub tr.good td{background:var(--goodb)}
+.appr{margin:10px 12px;border:1px dashed var(--clay);border-radius:10px;padding:9px 11px;font-size:15px;animation:pop .35s ease}
+.appr b{display:block}
+.cap{font-size:18.5px;line-height:1.45;margin:16px 0 0;min-height:3em;animation:pop .35s ease}
+.res{margin-top:12px;border-radius:12px;padding:12px 14px;animation:pop .4s ease}
+.res.good{background:var(--goodb)}.res.bad{background:var(--badb)}
+.res strong{display:block;font-size:17px;margin-bottom:2px}
+.res.good strong{color:var(--good)}.res.bad strong{color:var(--bad)}
+.res p{margin:0}.res .why{margin-top:6px;font-size:15.5px;color:var(--mute)}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.dots{display:flex;gap:6px;margin-left:auto;align-items:center}
+.dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--mute);background:none;padding:0}
+.dots button.on{background:var(--clay);border-color:var(--clay)}
+.dots span{font-size:13.5px;color:var(--mute);margin-left:6px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;background:var(--panel);border-radius:20px;padding:3px 10px;color:var(--mute)}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.col{background:var(--card);border-radius:16px;padding:20px 22px;border:1px solid var(--line)}
+.col h3{display:flex;gap:10px;align-items:center}
+.col h3 i{width:14px;height:14px;border-radius:50%;flex:none}
+.col.g h3 i{background:var(--good)}.col.r h3 i{background:var(--bad)}
+.col ul{margin:0;padding-left:20px}.col li{margin-bottom:6px}
+.sg{display:grid;gap:10px;margin-top:10px}
+.sgr,.sgh{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.5fr)}
+.sgr{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sgr>div{padding:14px 16px}
+.sgr .n{font-weight:600}
+.sgr .w{background:var(--goodb)}.sgr .x{background:var(--badb)}
+.sgr small{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:2px}
+.sgh{font-size:14px;font-weight:600;color:var(--mute);padding:0 16px;margin-top:18px}
+.close{font-family:var(--serif);font-size:clamp(22px,2.6vw,30px);line-height:1.25;max-width:36ch;margin:0}
+
+/* solution */
+.arch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px}
+.ad{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.ad h3{margin-bottom:12px}
+.adg{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1.2fr) 46px minmax(0,1fr);align-items:center;text-align:center}
+.box{border:2px solid var(--line);border-radius:12px;padding:10px 8px;font-weight:600;font-size:15px;background:var(--bg);line-height:1.25}
+.box small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.box.c{border-color:var(--clay);background:var(--clayb)}
+.box.sheet{border-style:dashed}
+.ar{height:2px;background:var(--mute);position:relative;opacity:.7}
+.ar.r::after,.ar.l::after{content:"";position:absolute;top:-6px;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.ar.r::after{right:-2px;border-left:10px solid var(--mute)}.ar.l::after{left:-2px;border-right:10px solid var(--mute)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1.2fr) 46px minmax(0,1fr);margin-top:12px;text-align:center;font-size:14px}
+.under .phone{grid-column:1/6;border-top:2px dotted var(--bad);padding-top:6px;color:var(--bad);font-weight:600}
+.under .mgr{grid-column:3;position:relative;padding-top:18px}
+.under .mgr::before{content:"";position:absolute;left:50%;top:0;height:14px;border-left:2px solid var(--mute)}
+.ad p{font-size:15px;color:var(--mute);margin:14px 0 0}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.mem div{background:var(--card);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.mem b{font-family:var(--serif);font-size:20px;font-weight:600;display:block;margin-bottom:4px}
+.mem p{margin:0;font-size:15px;color:var(--mute)}
+.dbt{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dbt table{width:100%;border-collapse:collapse;font-size:15.5px}
+.dbt th{text-align:left;font-size:13.5px;color:var(--mute);font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dbt td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.dbt tr:last-child td{border-bottom:0}
+.dbt td:first-child{font-weight:600}
+.y{color:var(--good);font-weight:600}.n{color:var(--bad);font-weight:600}.p{color:var(--warn);font-weight:600}
+.fix{display:grid;gap:10px;margin-top:18px}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.fx>div{padding:14px 16px}.fx .pr{background:var(--badb);font-weight:600}.fx .s{background:var(--goodb)}
+.layers{display:grid;gap:8px;margin-top:18px;max-width:760px}
+.layer{border-radius:12px;padding:14px 16px;border:1px solid var(--line);background:var(--card)}
+.layer.c{background:var(--clayb);border-color:var(--clay)}
+.layer b{font-family:var(--serif);font-size:19px;font-weight:600}
+.layer p{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.layer.dim{border-style:dashed;opacity:.8}
+
+/* mock screens */
+.screen{margin-top:26px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.win{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(20,20,19,.08)}
+.bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--mute)}
+.bar i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.bar b{margin-left:8px;color:var(--ink);font-weight:600}
+.wb{padding:14px}
+.why h3{margin-bottom:8px}.why p{color:var(--mute)}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pane{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.pane .ph{padding:8px 12px;font-weight:600;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.pane .ph span{font-weight:400;font-size:13px;color:var(--mute)}
+.pane .pb{padding:10px 12px;font-size:14.5px;min-height:270px}
+.msg{background:var(--panel);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.msg.me{background:var(--ink);color:var(--bg);margin-left:18px}
+.stp{display:flex;gap:8px;align-items:flex-start;padding:4px 0;animation:pop .3s ease}
+.stp i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--good);margin-top:7px}
+.stp.w i{background:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi small{display:block;color:var(--mute);font-size:13px}
+.kpi b{font-family:var(--serif);font-size:26px;font-weight:600}
+.kpi em{font-style:normal;font-size:13px;color:var(--good);display:block}
+.mt{width:100%;border-collapse:collapse;font-size:14px}
+.mt th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.mt td{padding:8px;border-bottom:1px solid var(--line)}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--panel)}
+.pill.g{background:var(--goodb);color:var(--good)}.pill.w{background:var(--warnb);color:var(--warn)}
+.mtabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.mtabs span{font-size:13.5px;padding:5px 12px;border-radius:8px;color:var(--mute)}
+.mtabs span.on{background:var(--panel);color:var(--ink);font-weight:600}
+.acard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.acard h4{margin:0 0 4px;font-size:17px}
+.acard .meta{font-size:13.5px;color:var(--mute);margin-bottom:10px}
+.wi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.wi div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.wi small{display:block;color:var(--mute);font-size:13px}
+.wi b{font-size:20px;font-family:var(--serif);font-weight:600}
+.meter{height:10px;border-radius:6px;background:var(--panel);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--clay);transition:width .6s}
+.abtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.done{margin-top:10px;border-radius:10px;padding:10px 12px;font-weight:600;animation:pop .3s ease}
+.done.g{background:var(--goodb);color:var(--good)}.done.r{background:var(--badb);color:var(--bad)}
+.audit{list-style:none;margin:0;padding:0}
+.audit li{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;animation:pop .3s ease}
+.audit li b{font-variant-numeric:tabular-nums}
+.audit li span small{display:block;color:var(--mute);font-size:13px}
+.morn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.mc{background:var(--card);border-radius:16px;border:1px solid var(--line);padding:18px 20px}
+.mc h3{margin-bottom:10px}
+.mc ol{list-style:none;margin:0;padding:0}
+.mc li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mc li:last-child{border-bottom:0}
+.mc li b{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600}
+.mc.bef li.x span{color:var(--bad)}
+.mc .end{margin-top:12px;font-weight:600;border-radius:10px;padding:10px 12px}
+.mc.bef .end{background:var(--badb);color:var(--bad)}.mc.aft .end{background:var(--goodb);color:var(--good)}
+.easy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.easy div{background:var(--card);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.easy b{font-family:var(--serif);font-size:19px;font-weight:600;display:block;margin-bottom:6px;line-height:1.2}
+.easy p{margin:0;font-size:15px;color:var(--mute)}
+.easy.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.rules div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.rules b{display:block;font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.2;margin-bottom:6px}
+.rules p{margin:0;font-size:15.5px;color:var(--mute)}
+.rules small{display:block;color:var(--bad);font-weight:600;font-size:13.5px;margin-bottom:4px}
+.rules em{display:block;font-style:normal;font-size:13.5px;color:var(--clay);font-weight:600;margin-top:10px}
+.res .hum{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:15.5px}
+.next{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+
+@media(max-width:1000px){.player,.ops,.screen{grid-template-columns:minmax(0,1fr)}.list{flex-direction:row;flex-wrap:wrap}.list h4{width:100%}.sc{flex:1 1 220px}.mem,.easy{grid-template-columns:repeat(2,minmax(0,1fr))}.words{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+.rules,.easy.three{grid-template-columns:minmax(0,1fr)}
+.store .in{grid-template-columns:minmax(0,1fr)}.bub{grid-row:auto;grid-column:auto}
+.two,.arch,.morn,.panes{grid-template-columns:minmax(0,1fr)}
+.sgr,.fx{grid-template-columns:minmax(0,1fr)}.sgh{display:none}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dots{margin-left:0;width:100%}
+.words{grid-template-columns:repeat(2,minmax(0,1fr))}
+.adg,.under{grid-template-columns:minmax(0,1fr) 24px minmax(0,1.2fr) 24px minmax(0,1fr)}.box{font-size:13.5px;padding:8px 4px}
+.day div{grid-template-columns:76px minmax(0,1fr)}.node b{font-size:16px}}
+@media(max-width:480px){.mem,.easy,.words{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.lane .dot{top:calc(50% - 7px)}}
+.co{margin-top:24px;border:2px dashed var(--line);border-radius:20px;padding:30px 18px 20px;position:relative;background:var(--card)}
+.colab{position:absolute;top:-13px;left:20px;background:var(--bg);padding:0 10px;font-family:var(--serif);font-size:18px;font-weight:600}
+.teams{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.teams b{display:block;font-family:var(--serif);font-size:18px;font-weight:600}
+.teams span{display:block;font-size:13.5px;color:var(--mute)}
+.cdrop{text-align:center;color:var(--mute);font-size:14px;padding:30px 0 10px;position:relative}
+.cdrop::before{content:"";position:absolute;left:50%;top:4px;height:22px;border-left:2px solid var(--mute)}
+.recs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.recs div{border:2px dashed var(--clay);background:var(--clayb);border-radius:12px;padding:12px 8px;text-align:center;font-weight:600}
+.pcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:20px}
+.pk{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;min-height:44px}
+.pk b{display:block;font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.2;margin-bottom:4px}
+.pk span{display:block;font-size:14px;color:var(--mute);line-height:1.35}
+.pk[aria-pressed=true]{border-color:var(--clay);box-shadow:0 0 0 2px var(--clay)}
+.player.solo{grid-template-columns:minmax(0,1fr);margin-top:16px}
+.think{display:block;height:6px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.think i{display:block;height:100%;width:100%;background:var(--warn);animation:think 2.6s linear infinite;transform-origin:left}
+@keyframes think{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.a2a{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:center}
+.aw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.ag{border:2px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center;font-weight:600;background:var(--bg)}
+.ag.late{border-color:var(--bad);color:var(--bad)}
+.call{display:flex;flex-direction:column;gap:8px;border-top:2px solid var(--mute);border-bottom:2px solid var(--mute);padding:10px 4px}
+.call span{background:var(--panel);border-radius:10px;padding:7px 10px;font-size:14.5px}
+.call span:last-child{align-self:flex-end}
+.a3{background:var(--badb);border-radius:16px;padding:16px}
+.a3 p{margin:10px 0 0;font-size:15px}
+.pairs{display:grid;gap:8px;margin-top:18px;max-width:640px}
+.pr{display:grid;grid-template-columns:90px minmax(0,1fr) 140px;gap:12px;align-items:center;font-size:15px}
+.pr div{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+.pr i{display:block;height:100%;background:var(--clay)}
+.lock{display:grid;gap:10px;margin-top:18px;max-width:820px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:center;font-size:15px}
+.lt{height:30px;background:var(--panel);border-radius:8px;overflow:hidden}
+.lt i{display:flex;align-items:center;height:100%;padding-left:10px;font-style:normal;font-size:13.5px;font-weight:600;white-space:nowrap}
+.lt .th{background:var(--warnb);color:var(--warn)}.lt .wt{background:var(--badb);color:var(--bad)}
+.stackd{display:grid;gap:8px;margin-top:22px;max-width:900px;text-align:center}
+.sa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative;padding-bottom:22px}
+.sa div{border:2px solid var(--line);border-radius:12px;padding:12px 8px;font-weight:600;background:var(--card)}
+.a2l{position:absolute;bottom:0;left:0;right:0;font-size:13.5px;color:var(--mute);border-top:2px dotted var(--mute);padding-top:2px}
+.sv{font-size:14px;color:var(--mute);position:relative;padding:20px 0 4px}
+.sv::before{content:"";position:absolute;left:50%;top:0;height:18px;border-left:2px solid var(--mute)}
+.sc2{border:2px solid var(--clay);background:var(--clayb);border-radius:14px;padding:16px}
+.sc2 b{display:block;font-family:var(--serif);font-size:24px;font-weight:600}
+.sc2 span{color:var(--mute)}
+.sdb{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);font-weight:600}
+.sp{border:2px solid var(--good);background:var(--goodb);border-radius:12px;padding:12px;margin-top:8px}
+.sp b{display:block}
+.sp span{font-size:15px}
+.fiver{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
+.fr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.fr small{display:block;color:var(--bad);font-weight:600;font-size:13.5px;margin-bottom:6px;line-height:1.3}
+.fr b{display:block;font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.2;margin-bottom:6px}
+.fr p{margin:0;font-size:15px;color:var(--mute)}
+.prom{max-width:820px;margin-top:18px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ph2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 18px;background:var(--clayb)}
+.ph2 b{font-family:var(--serif);font-size:21px;font-weight:600}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.pg div{padding:12px 18px;border-top:1px solid var(--line);font-size:15.5px}
+.pg small{display:block;color:var(--mute);font-size:13px}
+.life{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:14.5px}
+.life span{border:1px solid var(--line);border-radius:20px;padding:4px 12px;background:var(--card)}
+.life span.on{background:var(--goodb);border-color:var(--good);color:var(--good);font-weight:600}
+.life i{width:24px;border-top:2px solid var(--mute)}
+@media(max-width:1000px){.teams{grid-template-columns:repeat(4,minmax(0,1fr))}.pcards,.fiver{grid-template-columns:repeat(2,minmax(0,1fr))}.a2a{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.teams,.recs{grid-template-columns:repeat(2,minmax(0,1fr))}.sa{grid-template-columns:repeat(2,minmax(0,1fr))}.pg{grid-template-columns:repeat(2,minmax(0,1fr))}.lr{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:70px minmax(0,1fr) 110px}.aw{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.pcards,.fiver{grid-template-columns:minmax(0,1fr)}}
+.nbs{display:grid;grid-template-columns:minmax(0,1fr) 170px minmax(0,1fr);gap:16px;margin-top:20px;align-items:center}
+.nb{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(20,20,19,.06);background-image:repeating-linear-gradient(180deg,transparent 0 33px,var(--line) 33px 34px)}
+.nbh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--panel);border-bottom:2px solid var(--clay)}
+.nbh b{font-family:var(--serif);font-size:19px;font-weight:600}.nbh span{font-size:13px;color:var(--mute)}
+.nbd{margin:10px 14px;padding:8px 10px;border-radius:10px;background:var(--warnb);font-size:15px}
+.nbd small{display:block;font-size:12.5px;color:var(--warn);font-weight:600}
+.nb ul{list-style:none;margin:0;padding:4px 14px 14px}
+.nb li{padding:6px 0;font-size:15.5px;line-height:1.3}
+.nb li.pm{background:var(--clayb);border-radius:6px;padding:6px 8px;font-weight:600}
+.nbm{text-align:center;border:2px dashed var(--bad);border-radius:12px;padding:12px 8px;color:var(--bad)}
+.nbm b{display:block;font-size:15px}.nbm span{font-size:13px}
+@media(max-width:760px){.nbs{grid-template-columns:minmax(0,1fr)}}
+.rules.ide{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}.rules.ide small{color:var(--clay)}
+@media(max-width:760px){.rules.ide{grid-template-columns:minmax(0,1fr)}}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:14px}
+.kd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.kd.on{border:2px solid var(--clay)}
+.kt{font-family:var(--serif);font-size:20px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.kt span{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--clay);background:var(--clayb);border-radius:20px;padding:2px 10px}
+.kp{margin:12px 0;min-height:170px;display:flex;flex-direction:column;justify-content:center}
+.kapp{border:2px solid var(--good);border-radius:14px;padding:12px;background:var(--goodb);text-align:center}
+.kapp small{display:block;font-size:13px;color:var(--good);font-weight:600;margin-bottom:8px}
+.kpl{display:inline-block;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:6px 16px;font-weight:600}
+.khs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.khs span{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:6px 4px;font-size:14px}
+.kmem{margin-top:10px;font-size:13.5px;border-top:2px dotted var(--good);padding-top:6px;color:var(--good);font-weight:600}
+.ksep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.ksep div{border:2px solid var(--line);border-radius:10px;padding:8px 4px;background:var(--bg)}
+.ksep b{display:block;font-size:14.5px}.ksep small{display:block;font-size:12.5px;color:var(--mute)}
+.kline{text-align:center;font-size:13px;color:var(--mute);padding:22px 0 6px;position:relative}
+.kline::before{content:"";position:absolute;left:50%;top:2px;height:18px;border-left:2px solid var(--mute)}
+.kshared{border:2px dashed var(--clay);background:var(--clayb);border-radius:10px;padding:10px;text-align:center;font-weight:600}
+.kd>p{margin:0;font-size:15.5px;color:var(--mute)}
+@media(max-width:760px){.kinds{grid-template-columns:minmax(0,1fr)}}
+.teams.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.teams em{display:block;font-style:normal;font-size:12.5px;margin-top:6px;border:1px dashed var(--mute);border-radius:8px;padding:2px 4px;color:var(--mute)}
+.cust{max-width:520px;margin:0 auto;border:2px solid var(--clay);background:var(--clayb);border-radius:14px;padding:14px;text-align:center}
+.cust b{display:block;font-family:var(--serif);font-size:22px;font-weight:600}
+.cust span{font-size:14.5px;color:var(--mute)}
+.pmem{grid-column:1/-1;margin-top:6px;border:1px dashed var(--mute);border-radius:10px;padding:8px 10px;background:var(--card)}
+.pmem small{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:2px}
+.pmem div{font-size:14.5px;line-height:1.35;padding:2px 0}
+.pmem div.pr2{background:var(--clayb);border-radius:6px;padding:3px 6px;font-weight:600;margin-top:2px}
+.keep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.kp2{border-radius:16px;padding:16px 20px;border:1px solid var(--line)}
+.kp2 b{font-family:var(--serif);font-size:20px;font-weight:600}
+.kp2 ul{margin:10px 0;padding-left:20px}.kp2 li{margin-bottom:4px}
+.kp2 p{margin:0;font-weight:600}
+.kp2.y2{background:var(--goodb)}.kp2.y2 p{color:var(--good)}
+.kp2.n2{background:var(--badb)}.kp2.n2 p{color:var(--bad)}
+@media(max-width:1000px){.teams.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.teams.six{grid-template-columns:repeat(2,minmax(0,1fr))}.keep{grid-template-columns:minmax(0,1fr)}}
+.teams>*{border:2px solid var(--line);border-top:8px solid var(--clay);border-radius:12px;padding:10px;background:var(--bg);text-align:center}
+.teams>*:nth-child(even){border-top-color:var(--good)}
+.teams>button{font:inherit;color:inherit;width:100%;cursor:pointer}
+.teams>button:hover{border-color:var(--clay)}
+.teams>button[aria-pressed=true]{background:var(--clayb);border-color:var(--clay)}
+.dinfo{margin:12px auto 0;max-width:820px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-height:52px}
+.dinfo>b{font-family:var(--serif);font-size:19px;font-weight:600}
+.dinfo dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:15.5px}
+.dinfo dt{color:var(--mute);font-weight:600}.dinfo dd{margin:0}
+.khs i{display:block;font-style:normal;font-size:11.5px;color:var(--mute)}
+.gph{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;max-width:960px}
+.gph svg{width:100%;height:auto;display:block}
+.gph .n rect{fill:var(--bg);stroke:var(--line);stroke-width:2}.gph .n.c rect{fill:var(--clayb);stroke:var(--clay)}.gph .n.g rect{fill:var(--goodb);stroke:var(--good)}
+.gph text{fill:var(--ink);font-family:var(--sans);font-size:15px;font-weight:600}.gph text.s{fill:var(--mute);font-size:12.5px;font-weight:500}
+.gph line{stroke:var(--mute);stroke-width:1.6}.gph line.q{stroke:var(--clay);stroke-dasharray:6 5;stroke-width:2}
+@media(max-width:600px){.dinfo dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><b>When AI agents share work</b><span>A story in four parts</span></div>
+  <div class="tabs" role="tablist" aria-label="Story parts">
+    <button role="tab" id="t-problem" aria-controls="problem" aria-selected="true">The problem</button>
+    <button role="tab" id="t-why-not" aria-controls="why-not" aria-selected="false">Why today's tools miss it</button>
+    <button role="tab" id="t-idea" aria-controls="idea" aria-selected="false">The idea</button>
+    <button role="tab" id="t-example" aria-controls="example" aria-selected="false">One example</button>
+  </div>
+</div></header>
+
+<main>
+<!-- TAB 1: THE PROBLEM -->
+<section role="tabpanel" id="problem" aria-labelledby="t-problem" class="on">
+  <div class="band"><div class="wrap">
+    <p class="kicker">When every department gets its own AI agent</p>
+    <h1>Each agent does its own job well. Together, they forget what the company already knows.</h1>
+    <p class="lead">An AI agent is an assistant that doesn't only reply. It writes to customers, sends bills, makes calls. Companies are giving one to each department: Sales gets one, Support gets one, Billing gets one. Each agent remembers its own conversations and nothing else.</p>
+    <p class="lead">The systems underneath work fine. The sales tool, the help desk and the billing system all save their records safely. What doesn't travel is what each agent knows: what it promised, what it's working on, why it decided something, and what it learned about the customer. Between people, that travels in a quick word at the next desk or a "by the way" on a call. Between agents, nothing carries it.</p>
+    <div class="co">
+      <div class="colab">Ovenly, a company that sells and installs commercial ovens, and one of its customers</div>
+      <div class="teams six" id="depts">
+        <button data-d="0" aria-pressed="false"><b>Sales</b><span>sales agent</span><em>own memory</em></button>
+        <button data-d="1" aria-pressed="false"><b>Support</b><span>support agent</span><em>own memory</em></button>
+        <button data-d="2" aria-pressed="false"><b>Account team</b><span>account agent</span><em>own memory</em></button>
+        <button data-d="3" aria-pressed="false"><b>Finance</b><span>billing agent</span><em>own memory</em></button>
+        <button data-d="4" aria-pressed="false"><b>Collections</b><span>collections agent</span><em>own memory</em></button>
+        <button data-d="5" aria-pressed="false"><b>Marketing</b><span>marketing agent</span><em>own memory</em></button>
+      </div>
+      <div class="dinfo" id="dinfo" aria-live="polite"><p class="note" style="margin:0">Pick a department to see what its agent does.</p></div>
+      <div class="cdrop">all of them deal with the same customer</div>
+      <div class="cust"><b>Nimbus Kitchens</b><span>a fast-growing cloud-kitchen brand that cooks only for delivery, buying ovens for its new kitchens</span></div>
+    </div>
+    <p class="note" style="margin-top:10px">Each agent works through its own team's tools, and every tool saves its records correctly. That isn't where things go wrong.</p>
+    <h3 style="margin-top:34px">Two kinds of "many agents"</h3>
+    <div class="kinds">
+      <div class="kd"><div class="kt">One app, several agents</div>
+        <div class="kp"><div class="kapp"><small>One app, built by one team</small><div class="kpl">Planner</div><div class="khs"><span>Helper<i>own context</i></span><span>Helper<i>own context</i></span><span>Helper<i>own context</i></span></div><div class="kmem">the app's own code hands each helper what it needs</div></div></div>
+        <p>Each helper still has its own context, its own working memory. What makes them work together is the app's own code around them, often called the harness. It decides what each helper needs to know, fetches it, and passes it along. One team designed all of it together. This is what people usually mean by multi-agent system design, and the industry is still settling how a harness should do this well.</p></div>
+      <div class="kd on"><div class="kt">Separate agents in one company <span>this page</span></div>
+        <div class="kp"><div class="ksep"><div><b>Sales agent</b><small>built by Sales</small></div><div><b>Support agent</b><small>bought by Support</small></div><div><b>Billing agent</b><small>built by IT for Finance</small></div></div><div class="kline">each keeps its own memory, and no harness sits above them</div><div class="kshared">The same customers</div></div>
+        <p>Each team builds or buys its own agent, at a different time, on different tools. Nobody designed them to work together. There is no shared code above them deciding what each one should be told, and each has a memory only it can read.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>Five things that go missing</h2>
+    <p class="lead">One customer, one ordinary month. Pick one and step through it with Next. Each agent's own memory is shown on its card, next to what the company's systems record.</p>
+    <div class="pcards" id="pcards"></div>
+    <div class="player solo" id="p1"></div>
+  </div></div>
+
+
+  <div class="band alt"><div class="wrap">
+    <p class="close">None of this is an agent doing its job badly, and none of it is a system losing data. What's missing is a memory the whole company shares: what has been promised, who is handling what, why each decision was made, and what has been learned. The same five show up wherever separate agents serve the same people.</p>
+    <div class="next"><span class="note">Every company, person and number on this page is made up.</span><button class="btn pri" data-go="why-not">Next: why today's tools miss it</button></div>
+  </div></div>
+</section>
+
+<!-- TAB 2: WHY NOT -->
+<section role="tabpanel" id="why-not" aria-labelledby="t-why-not">
+  <div class="band"><div class="wrap">
+    <p class="kicker">Three fair questions</p>
+    <h1>Can't each agent just remember? Can't they talk to each other? Don't the systems already keep everything?</h1>
+    <p class="lead">All three help, and all three are worth using. None of them, on its own, closes the five gaps.</p>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>"Let each agent remember"</h2>
+    <p class="lead">Think of each agent as a new colleague. While it works it keeps what it's dealing with right now in its head, the way you hold a phone call in mind. For later, it keeps a notebook. That notebook is its memory, and it is a good one.</p>
+    <div class="nbs">
+      <div class="nb"><div class="nbh"><b>Sales agent</b><span>its own notebook</span></div>
+        <div class="nbd"><small>In its head right now</small>Closing Nimbus's 40-oven order</div>
+        <ul><li class="f">Nimbus opens a new kitchen almost every month</li><li class="f">Nimbus's owner prefers WhatsApp to email</li><li class="pm">Told Nimbus: installation is free</li></ul></div>
+      <div class="nbm"><b>Nobody else can read these pages</b><span>One agent, one notebook</span></div>
+      <div class="nb"><div class="nbh"><b>Billing agent</b><span>its own notebook</span></div>
+        <div class="nbd"><small>In its head right now</small>Sending this week's invoices</div>
+        <ul><li class="f">Installation fee is ₹15,000</li><li class="f">Nimbus pays by bank transfer</li><li class="pm">Bill Nimbus's installation on Monday</li></ul></div>
+    </div>
+    <p class="note" style="margin-top:8px">Plain lines are facts it remembers. Highlighted lines are promises and plans.</p>
+    <div class="rules three" style="margin-top:18px">
+      <div><b>It remembers its own work well</b><p>Each agent gets better at its own job over time. That part works.</p></div>
+      <div><b>Promises, reasons and lessons stay private</b><p>"Installation is free", "why I gave that credit", "don't call between 12 and 3" sit in one notebook. That's gaps one, three and four.</p></div>
+      <div><b>Plans in progress stay private too</b><p>Nobody else can see "I'm on this" or "I'm about to give them an extra week". That's gaps two and five.</p></div>
+    </div>
+    <p style="margin-top:16px;max-width:72ch">Putting every agent on one shared folder anyone can edit doesn't fix it either. Anyone could rub out anyone's line, and nothing would say whose line it is or who may change it.</p>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>"Let the agents talk to each other"</h2>
+    <p class="lead">A2A, short for Agent2Agent, is an open way for agents to find each other and send each other messages and tasks. Think of it as a phone line between agents. It's useful. But a phone call isn't a record.</p>
+    <div class="a2a">
+      <div class="aw">
+        <div class="ag">Support agent</div>
+        <div class="call"><span>"I'm handling Nimbus's late delivery."</span><span>"OK, I'll leave it with you."</span></div>
+        <div class="ag">Account agent</div>
+      </div>
+      <div class="a3"><div class="ag late">Collections agent</div><p>Wasn't on the call. Rings Nimbus the same morning about an overdue invoice.</p></div>
+    </div>
+    <div class="rules three" style="margin-top:20px">
+      <div><b>You have to know whom to ask</b><p>The billing agent would have to think of calling the sales agent before every invoice, for every customer.</p></div>
+      <div><b>Nothing is written down</b><p>What was agreed on the call lives in the call. A third agent, or the same agent next week, can't see it.</p></div>
+      <div><b>It grows fast</b><p>Every pair of agents needs its own conversation. Three agents have 3 pairs, six have 15, ten have 45.</p></div>
+    </div>
+    <div class="pairs" id="pairs"></div>
+    <p style="margin-top:16px;max-width:72ch">So A2A is the phone line, and it fits well with what's missing: agents can talk over A2A, and write down what they agreed in one shared place.</p>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>"The systems already keep everything"</h2>
+    <p class="lead">They keep everything that was done. Every save is safe, and two saves never clash. But they only keep what someone saves, in a field that exists for it.</p>
+    <div class="keep">
+      <div class="kp2 y2"><b>What the systems keep</b><ul><li>Orders, prices and delivery dates</li><li>Invoices and credit notes</li><li>Support tickets and replies</li><li>Call logs</li></ul><p>What was done.</p></div>
+      <div class="kp2 n2"><b>What never reaches them</b><ul><li>A promise made in a chat: "installation is free"</li><li>Who is already handling a complaint</li><li>Why a credit was given</li><li>What the customer asked for: "not between 12 and 3"</li><li>A plan that hasn't happened yet</li></ul><p>What was said, meant and planned.</p></div>
+    </div>
+    <p style="margin-top:16px;max-width:72ch">You could add a field for each of these to each system. But there are dozens of systems, and the agents would still have to know which field in which system to look at before they act.</p>
+    <h3 style="margin-top:28px">"Then put it all in one central database"</h3>
+    <div class="rules three">
+      <div><b>It already is the single source of truth</b><p>For what happened: orders, invoices and payments, each in a fixed field. That part works, and it stays.</p></div>
+      <div><b>What's missing never becomes a row</b><p>A promise said in a chat, a plan not yet carried out, the reason behind a credit. And reports built on the database look back at what has already happened.</p></div>
+      <div><b>It doesn't make an agent look first</b><p>Nothing in a table tells the billing agent to check before it bills, or says whose decision a row is and who must agree to change it.</p></div>
+    </div>
+    <p class="close" style="margin-top:20px;font-size:clamp(20px,2.2vw,25px);max-width:52ch">The database is the single source of truth for what happened. Agents also need one for what was promised, what is planned, and why.</p>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Side by side</h2>
+    <div class="dbt"><div class="tw"><table><thead><tr><th>What goes missing</th><th>Each agent's memory</th><th>Agents talking (A2A)</th><th>The company's systems</th><th>Still missing</th></tr></thead><tbody>
+      <tr><td>A promise made in a conversation lands nowhere</td><td><span class="n">No.</span> Only the agent that promised knows</td><td><span class="p">Only</span> if it thinks to call the right agent</td><td><span class="n">No.</span> No field for it</td><td>One place every promise is written down</td></tr>
+      <tr><td>Nobody knows someone is already on it</td><td><span class="n">No</span></td><td><span class="p">Only</span> if both happen to talk first</td><td><span class="p">Partly.</span> Each tool shows its own work only</td><td>"I'm on this", visible to every agent</td></tr>
+      <tr><td>A decision gets undone because the reason was lost</td><td><span class="n">No.</span> The reason is in one notebook</td><td><span class="n">No.</span> Nobody asks</td><td><span class="n">No.</span> It keeps the amount, not the why</td><td>The reason and the approver, kept with the decision</td></tr>
+      <tr><td>The customer has to say it again</td><td><span class="n">No.</span> Learned by one, unknown to the rest</td><td><span class="n">No</span></td><td><span class="p">Partly.</span> Only if someone types it in</td><td>What one agent learns, every agent can use</td></tr>
+      <tr><td>Agents work against each other's plans</td><td><span class="n">No.</span> Plans are private</td><td><span class="p">Only</span> if they talk before acting</td><td><span class="n">No.</span> Plans aren't records yet</td><td>Plans visible before they happen, and owners asked first</td></tr>
+    </tbody></table></div></div>
+    <div class="next"><span class="note">The systems and their databases stay. What's missing sits beside them.</span><button class="btn pri" data-go="idea">Next: the idea</button></div>
+  </div></div>
+</section>
+
+<!-- TAB 3: THE IDEA -->
+<section role="tabpanel" id="idea" aria-labelledby="t-idea">
+  <div class="band"><div class="wrap">
+    <p class="kicker">The idea, kept simple</p>
+    <h1>CommitmentOS: the company's shared memory of what every agent has promised, planned and decided.</h1>
+    <p class="lead">Agents keep using their own team's tools to do the work. Before they act on a customer, they check CommitmentOS. After they promise, plan or decide something, they write it there. That is the quick word at the next desk, written down where every agent can read it.</p>
+    <div class="rules ide">
+      <div><small>The memory part</small><b>The company's shared memory</b><p>Each agent keeps its own notebook for its own work. Promises, who is handling what, reasons, lessons and plans go into one memory the whole company shares, with rules about who may write what and who must agree.</p></div>
+      <div><small>The MCP part</small><b>One plug every agent can use</b><p>MCP, the Model Context Protocol, is a common plug that lets any AI agent use a tool. Whoever built the agent and whichever model it runs on, it reaches the shared memory the same way.</p></div>
+    </div>
+    <div class="stackd">
+      <div class="sa"><div>Sales agent</div><div>Support agent</div><div>Billing agent</div><div>Collections agent</div><span class="a2l">agents still talk to each other over A2A</span></div>
+      <div class="sv">check before acting, write down after promising or deciding</div>
+      <div class="sc2"><b>CommitmentOS, the company's shared memory</b><span>promises, who is handling what, why each decision was made, what was learned, plans in progress</span></div>
+      <div class="sv">kept in</div>
+      <div class="sdb">Kept in a graph database, beside the tools each team already uses</div>
+      <div class="sp"><b>People</b><span>approve in their own screen. An agent can never approve for itself.</span></div>
+    </div>
+    <h3 style="margin-top:30px">Why a graph database</h3>
+    <p style="max-width:76ch">A graph database keeps things and the links between them. In the company's shared memory, every promise, plan, reason and lesson is linked to the customer and order it is about, to the agent that made it, and to the person who owns it. So before an agent acts, it can ask one simple question, "what is linked to this?", and get back every promise and plan that touches what it is about to do, whichever team made it.</p>
+    <div class="gph"><svg viewBox="0 0 900 300" role="img" aria-label="Nimbus Kitchens placed an order of 40 ovens. A free installation promise is linked to that order, made by the sales agent and agreed by the Sales head. A plan for an extra week on invoice 881 is linked to Nimbus Kitchens. The billing agent asks what is linked to the order.">
+      <line x1="450" y1="66" x2="450" y2="122"/><line x1="350" y1="147" x2="240" y2="147"/><line x1="660" y1="135" x2="550" y2="52"/><line x1="140" y1="172" x2="140" y2="232"/><line x1="210" y1="172" x2="360" y2="232"/><line class="q" x1="720" y1="232" x2="540" y2="172"/>
+      <text class="s" x="460" y="99">placed</text><text class="s" x="295" y="139" text-anchor="middle">on this order</text><text class="s" x="618" y="84">plan for</text><text class="s" x="150" y="207">made by</text><text class="s" x="292" y="196">agreed by</text>
+      <g class="n"><rect x="350" y="16" width="200" height="50" rx="10"/><text x="450" y="46" text-anchor="middle">Nimbus Kitchens</text></g>
+      <g class="n"><rect x="350" y="122" width="200" height="50" rx="10"/><text x="450" y="152" text-anchor="middle">Order: 40 ovens</text></g>
+      <g class="n c"><rect x="40" y="122" width="200" height="50" rx="10"/><text x="140" y="143" text-anchor="middle">Free installation</text><text class="s" x="140" y="162" text-anchor="middle">promise</text></g>
+      <g class="n c"><rect x="660" y="110" width="220" height="50" rx="10"/><text x="770" y="131" text-anchor="middle">Extra week on invoice 881</text><text class="s" x="770" y="150" text-anchor="middle">plan</text></g>
+      <g class="n"><rect x="40" y="232" width="200" height="50" rx="10"/><text x="140" y="262" text-anchor="middle">Sales agent</text></g>
+      <g class="n"><rect x="270" y="232" width="200" height="50" rx="10"/><text x="370" y="262" text-anchor="middle">Sales head</text></g>
+      <g class="n g"><rect x="620" y="232" width="260" height="50" rx="10"/><text x="750" y="253" text-anchor="middle">Billing agent</text><text class="s" x="750" y="272" text-anchor="middle">asks: what is linked to this order?</text></g>
+    </svg></div>
+    <p class="note" style="margin-top:8px">The answer comes back in one step: free installation, promised by Sales, agreed by the Sales head. A table of invoices would never have pointed there.</p>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>Built for agents, not adapted for them</h2>
+    <div class="rules three">
+      <div><b>Agents use it like any other tool</b><p>Checking, promising and asking for approval are tools the agent can call, the same way it calls a weather or search tool.</p></div>
+      <div><b>A "no" says what to do next</b><p>Not "error 500", but "Sales promised free installation on this order, so don't bill it".</p></div>
+      <div><b>Approvals come from people</b><p>An approval only counts when a person gives it in their own screen.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Five problems, five rules</h2>
+    <div class="fiver" id="fiver"></div>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>What one promise looks like</h2>
+    <p class="lead">Each promise is a small record with an owner, a reason and an end, so any agent can see what it is and why it exists.</p>
+    <div class="prom">
+      <div class="pc">
+        <div class="ph2"><b>Free installation, order of 40 ovens</b><span class="pill g">Active</span></div>
+        <div class="pg">
+          <div><small>Promised to</small>Nimbus Kitchens</div>
+          <div><small>Promised by</small>Sales agent</div>
+          <div><small>Why</small>To win a ₹24 lakh order</div>
+          <div><small>Agreed by</small>Sales head</div>
+          <div><small>Ends</small>When installation is done</div>
+          <div><small>Seen by</small>Billing, Support, Installation</div>
+        </div>
+      </div>
+      <div class="life"><span>Made</span><i></i><span>Agreed</span><i></i><span class="on">Seen by every agent</span><i></i><span>Kept, or changed only by its owner</span></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>One core, many uses</h2>
+    <p class="lead">CommitmentOS knows about promises, plans, reasons, owners and approvals. It knows nothing about ovens, invoices or tomatoes. A small add-on teaches it each kind of work.</p>
+    <div class="layers">
+      <div class="layer"><b>Customer accounts</b><p>For a company like Ovenly: customers, orders, invoices, credits, and how each customer likes to be contacted. The example in the next tab.</p></div>
+      <div class="layer dim"><b>Other add-ons</b><p>A grocer's stores and stock; new-hire onboarding across HR and IT; a hotel's guests and rooms.</p></div>
+      <div class="layer c"><b>CommitmentOS</b><p>Promises, who is handling what, reasons, lessons, plans and approvals, the same for every kind of work.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>The same five, in other kinds of work</h2>
+    <p class="lead">Nothing here is about ovens. Wherever separate agents serve the same people, the same five gaps show up, and the same shared memory closes them.</p>
+    <div class="dbt"><div class="tw"><table><thead><tr><th>What goes missing</th><th>At a two-store grocer</th><th>Inside a company, HR and IT</th><th>At a hotel</th></tr></thead><tbody>
+      <tr><td>A promise made in a conversation lands nowhere</td><td>One store's agent says "I'll keep 30 kg of tomatoes for you", and the other store's sales agent sells them</td><td>HR promises a new hire a laptop on day one, and IT never hears</td><td>The front desk promises a late checkout, and housekeeping is sent to the room at 11</td></tr>
+      <tr><td>Nobody knows someone is already on it</td><td>One store sends spare bananas while the buying agent orders the same bananas from the supplier</td><td>Two agents both start the same month-end report</td><td>Two agents both rebook the same guest's airport car</td></tr>
+      <tr><td>A decision gets undone because the reason was lost</td><td>A discount on bruised spinach is put back to full price overnight</td><td>An approved exception to policy is flagged and undone</td><td>A free upgrade given for a complaint is charged at checkout</td></tr>
+      <tr><td>The customer has to say it again</td><td>A restaurant's "deliver before 10" is relearned every week</td><td>A new hire is asked for the same papers by three teams</td><td>A guest's feather allergy, told at booking, is missed by housekeeping</td></tr>
+      <tr><td>Agents work against each other's plans</td><td>One store plans to send spare tomatoes on Saturday's van, and the pricing agent sells them cheap on Friday</td><td>Marketing plans a launch on the day Operations planned maintenance</td><td>Maintenance plans to close the pool on the day Sales booked a pool party</td></tr>
+    </tbody></table></div></div>
+    <div class="next"><span class="note">How it is built comes in the design document.</span><button class="btn pri" data-go="example">Next: one example</button></div>
+  </div></div>
+</section>
+
+<!-- TAB 4: EXAMPLE -->
+<section role="tabpanel" id="example" aria-labelledby="t-example">
+  <div class="band"><div class="wrap">
+    <p class="kicker">One example, start to finish</p>
+    <h1>Ovenly and Nimbus Kitchens: the same month, with one shared memory.</h1>
+    <p class="lead">Ovenly sells and installs commercial ovens. Nimbus Kitchens is opening new delivery-only kitchens across the city and is one of Ovenly's biggest customers. Each of Ovenly's departments still runs its own agent, on its own tools. The only change is that every agent now checks the company's shared memory before it acts, and writes to it after it promises, plans or decides something.</p>
+    <div class="dbt"><div class="tw"><table><thead><tr><th>Department</th><th>Its agent does</th><th>Works in</th><th>The person who decides for it</th></tr></thead><tbody>
+      <tr><td>Sales</td><td>Closes orders and agrees terms</td><td>Sales tool</td><td>Sales head</td></tr>
+      <tr><td>Support</td><td>Answers complaints, gives goodwill credits</td><td>Help desk</td><td>Support head</td></tr>
+      <tr><td>Account team</td><td>Looks after the biggest customers</td><td>Account inbox</td><td>Account manager</td></tr>
+      <tr><td>Finance</td><td>Sends invoices, checks credits at month end</td><td>Billing system</td><td>Finance head</td></tr>
+      <tr><td>Collections</td><td>Chases unpaid invoices, puts accounts on hold</td><td>Billing system and phone</td><td>Collections lead</td></tr>
+    </tbody></table></div></div>
+    <p class="note" style="margin-top:10px">The tools stay as they are. The shared memory sits beside them.</p>
+    <h3 style="margin-top:30px">Who starts each agent, and who approves</h3>
+    <div class="dbt"><div class="tw"><table><thead><tr><th>Agent</th><th>Who starts it</th><th>When it needs a person</th><th>Who that person is</th></tr></thead><tbody>
+      <tr><td>Sales agent</td><td>A sales rep asks it in plain words</td><td>A promise goes above the set limit, such as ₹15,000 of free installation</td><td>Sales head</td></tr>
+      <tr><td>Support agent</td><td>It starts by itself when a new ticket comes in</td><td>A credit goes above the set limit, such as ₹10,000</td><td>Support head</td></tr>
+      <tr><td>Account agent</td><td>It starts by itself when a big customer writes</td><td>Never here: it only leaves notes for Support</td><td>None</td></tr>
+      <tr><td>Billing agent</td><td>It starts by itself for the Monday invoice run, or a finance clerk asks it</td><td>It wants to undo another team's decision, such as a credit</td><td>The head of the team that made it</td></tr>
+      <tr><td>Collections agent</td><td>It starts by itself when an invoice goes overdue</td><td>A hold would cut across another team's promise or plan</td><td>The head of that team, here the Sales head</td></tr>
+    </tbody></table></div></div>
+    <p style="margin-top:14px;max-width:76ch">The rule is simple: whoever owns the promise or plan being crossed decides. An agent never approves, and neither does the person who asked it. In the demo one person plays every role, typing as the sales rep, letting the billing agent run, and then approving or declining as the Sales head in the Approvals screen.</p>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>The five problems, replayed</h2>
+    <p class="lead">These are the five stories from the first tab, with the same people and the same month. Pick one and step through it with Next. This time the middle box is the company's shared memory.</p>
+    <div class="player" id="p2"></div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>What people at Ovenly see</h2>
+    <p class="lead">Four screens carry the month. Agents do the work; people see what was promised and decide what is theirs to decide.</p>
+    <div class="screen">
+      <div class="win"><div class="bar"><i></i><i></i><i></i><b>Agent console</b></div><div class="wb">
+        <div class="panes">
+          <div class="pane"><div class="ph">Sales agent<span>works for Sales, asked by a sales rep</span></div><div class="pb" id="hpane"></div></div>
+          <div class="pane"><div class="ph">Billing agent<span>works for Finance, started by the Monday invoice run</span></div><div class="pb" id="jpane"></div></div>
+        </div>
+        <div class="abtn"><button class="btn" id="runc">Replay</button></div>
+      </div></div>
+      <div class="why"><h3>Agent console</h3><p>A sales rep asks the sales agent in plain words. The billing agent starts by itself for the Monday invoice run. Each agent has its own identity, so the shared memory always knows who wrote what.</p><p>Before the billing agent sends anything, it checks what other teams have promised this customer, so the installation fee never goes out.</p></div>
+    </div>
+
+    <div class="screen">
+      <div class="win"><div class="bar"><i></i><i></i><i></i><b>Shared memory: Nimbus Kitchens</b></div><div class="wb">
+        <div class="mtabs"><span class="on">Overview</span><span>Promises</span><span>Being handled</span><span>Decisions</span><span>Learned</span><span>Plans</span><span>History</span></div>
+        <div class="kpis">
+          <div class="kpi"><small>Promises in force</small><b>1</b></div>
+          <div class="kpi"><small>Being handled now</small><b>1</b></div>
+          <div class="kpi"><small>Things the customer told us</small><b>2</b></div>
+          <div class="kpi"><small>Waiting for a person</small><b>1</b></div>
+        </div>
+        <div class="tw"><table class="mt"><thead><tr><th>What</th><th>Kind</th><th>Owner</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Free installation on the 40-oven order</td><td>Promise</td><td>Sales</td><td><span class="pill g">In force</span></td></tr>
+          <tr><td>Late delivery complaint</td><td>Being handled</td><td>Support</td><td><span class="pill">In progress</span></td></tr>
+          <tr><td>₹10,000 credit for the late delivery</td><td>Decision, with its reason</td><td>Support</td><td><span class="pill g">Agreed by Support head</span></td></tr>
+          <tr><td>Don't call between 12 and 3, lunch rush</td><td>Learned</td><td>Support</td><td><span class="pill g">Every agent sees it</span></td></tr>
+          <tr><td>Extra week on invoice 881, part of the new order</td><td>Plan</td><td>Sales</td><td><span class="pill w">Waiting for Sales head</span></td></tr>
+        </tbody></table></div>
+      </div></div>
+      <div class="why"><h3>Shared memory</h3><p>One page per customer: what has been promised, who is handling what, why each decision was made, what the customer has told us, and what is planned.</p><p>Every row has an owner, so everyone knows whose it is and who may change it.</p></div>
+    </div>
+
+    <div class="screen">
+      <div class="win"><div class="bar"><i></i><i></i><i></i><b>Approvals</b></div><div class="wb">
+        <div class="acard">
+          <h4>Collections asks to put Nimbus Kitchens on hold</h4>
+          <div class="meta">Sent by the collections agent. Needs the Sales head, because Sales has a plan for invoice 881.</div>
+          <div class="wi">
+            <div><small>Invoice 881</small><b>₹50,000</b><span class="note"> 6 days overdue</span></div>
+            <div><small>New order Sales is closing</small><b id="wiR">₹40 lakh</b><span id="wiR2" class="note"> closing Friday, at risk if the account goes on hold</span></div>
+          </div>
+          <div id="adec" class="abtn"><button class="btn" id="ap">Approve the hold</button><button class="btn" id="rj">Decline, keep Sales' plan</button></div>
+          <div id="aout"></div>
+        </div>
+      </div></div>
+      <div class="why"><h3>Approvals</h3><p>Only changes that cut across another team's promise or plan reach a person, and they reach the person who owns it.</p><p>Each card shows what is at stake before anyone decides. An agent can never approve its own request.</p></div>
+    </div>
+
+    <div class="screen">
+      <div class="win"><div class="bar"><i></i><i></i><i></i><b>History</b></div><div class="wb"><ul class="audit" id="aud"></ul></div></div>
+      <div class="why"><h3>History</h3><p>Every promise, plan and decision, which agent made it, and who agreed. "Who said installation was free?" has an answer in seconds.</p></div>
+    </div>
+
+    <p class="note" style="margin-top:18px">Screens are mock-ups with sample numbers.</p>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>Meera, Ovenly's account manager for Nimbus, over one month</h2>
+    <div class="morn">
+      <div class="mc bef"><h3>Agents on their own</h3><ol>
+        <li class="x"><b>Week 1</b><span>Nimbus calls about the ₹15,000 installation charge Sales promised was free.</span></li>
+        <li class="x"><b>Week 2</b><span>Nimbus asks for both offers it got for the late delivery.</span></li>
+        <li class="x"><b>Week 3</b><span>Apologises after the agreed credit is reversed.</span></li>
+        <li class="x"><b>Week 3</b><span>Takes an angry call: Collections rang during the lunch rush.</span></li>
+        <li class="x"><b>Week 4</b><span>Spends Friday saving a ₹40 lakh order after the account went on hold.</span></li></ol>
+        <div class="end">A month spent saying sorry for things the company already knew.</div></div>
+      <div class="mc aft"><h3>With CommitmentOS</h3><ol>
+        <li><b>Week 1</b><span>The invoice goes out without the installation fee.</span></li>
+        <li><b>Week 2</b><span>One reply to the late delivery, with one offer.</span></li>
+        <li><b>Week 3</b><span>The credit stays; billing sees why it was given.</span></li>
+        <li><b>Week 3</b><span>Collections calls at 3:30, after the lunch rush.</span></li>
+        <li><b>Week 4</b><span>One approval card about the hold; the Sales head declines it and the order closes.</span></li></ol>
+        <div class="end">The customer hears one company, and Meera spends her time on the customer.</div></div>
+    </div>
+    <p class="note" style="margin-top:12px">Times are illustrative.</p>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Why life gets easier</h2>
+    <div class="easy three">
+      <div><b>A promise is kept by everyone</b><p>Once one agent promises something, every other agent sees it before it acts.</p></div>
+      <div><b>The customer says it once</b><p>What one agent learns about the customer, every agent can use.</p></div>
+      <div><b>Your team's plans stay yours</b><p>A change that cuts across your promise or plan comes to you first, with what is at stake shown.</p></div>
+    </div>
+  </div></div>
+
+</section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- the five problems ---------- */
+const P=[
+{id:'p1',title:'A promise made in a conversation lands nowhere',sub:'Sales said installation is free. Billing never heard.',
+ A:{n:'Sales agent',s:'closes new orders'},B:{n:'Billing agent',s:'sends invoices'},
+ hub:'What the company\'s systems show for Nimbus Kitchens',hubSub:'sales tool and billing system',cols:['System','What it shows','Saved by'],
+ gist:'The sales agent promised free installation in a chat. The order system had no place for that promise, so the billing agent never knew.',steps:[
+ {t:'Monday, 11:00 AM',cap:'Nimbus Kitchens is about to order 40 ovens and asks in the chat: will you install them for free?',H:'Nimbus wants free installation on a 40-oven order.',J:'Not involved yet.',jm:'idle',ma:['Nimbus opens a new kitchen almost every month'],mb:['Installation fee is ₹15,000'],rows:[['Sales tool','Order: 40 ovens, ₹24 lakh, not yet confirmed',''],['Billing system','Nothing for this order yet','']]},
+ {t:'Monday, 11:05 AM',cap:'The sales agent says yes in the chat: installation is free. Nimbus confirms the order.',H:'Told Nimbus: installation is free. Order confirmed.',hm:'ok',J:'Not involved yet.',jm:'idle',fl:['H>S','order: 40 ovens'],ma:['Nimbus opens a new kitchen almost every month','!Promised Nimbus: installation is free'],rows:[['Sales tool','Order: 40 ovens, ₹24 lakh, confirmed','Sales agent','chg'],['Billing system','Nothing for this order yet','']]},
+ {t:'Monday, 11:06 AM',cap:'The order has places for the ovens, the price and the delivery date. It has no place for "free installation". So the promise stays where it was made: in the chat and in the sales agent\'s own memory.',H:'Order saved.',J:'Not involved yet.',jm:'idle',rows:[['Sales tool','Order: 40 ovens, ₹24 lakh, confirmed','Sales agent'],['Sales tool','Installation terms: no place to write them','','bad'],['Billing system','Nothing for this order yet','']]},
+ {t:'Next Monday',cap:'The ovens are installed. The billing agent sends the invoice with the usual installation fee, as it always does.',H:'Busy with other customers.',hm:'idle',J:'Invoice sent, installation ₹15,000 included.',fl:['J>S','invoice with installation'],mb:['Installation fee is ₹15,000','!Billed Nimbus\'s installation'],rows:[['Sales tool','Order: 40 ovens, ₹24 lakh, confirmed','Sales agent'],['Billing system','Invoice: ovens ₹24 lakh, installation ₹15,000','Billing agent','bad']]},
+ {t:'Next Tuesday',cap:'Nimbus calls, upset: "Your own salesperson told me installation was free."',H:'I did promise that.',hm:'bad',J:'Nothing told me it was free.',jm:'bad',rows:[['Sales tool','Order: 40 ovens, ₹24 lakh, confirmed','Sales agent'],['Billing system','Invoice: ovens ₹24 lakh, installation ₹15,000','Billing agent','bad']],
+  res:['bad','What went missing','The company broke its own promise, and now the customer trusts neither agent.','The promise was made in a conversation. Systems keep orders and invoices, not promises, and the only memory that held it belonged to one agent.','A salesperson would have told billing, or written "free installation" on the order note, because they know billing comes later.']}
+]},
+{id:'p2',title:'Nobody knows someone is already on it',sub:'Two agents answer the same complaint',
+ A:{n:'Support agent',s:'answers the help desk'},B:{n:'Account agent',s:'looks after big customers'},
+ hub:'What the company\'s systems show for Nimbus Kitchens',hubSub:'help desk and the account manager\'s inbox',cols:['System','What it shows','Saved by'],
+ gist:'Nimbus wrote to two places. Each agent started on it without knowing the other had, and both replied.',steps:[
+ {t:'9:00 AM',cap:'Nimbus writes: "Our delivery is three days late. What\'s going on?" The email goes to the help desk and to the account manager, as many customers do.',H:'New ticket: late delivery for Nimbus.',J:'New email from Nimbus: late delivery.',rows:[['Help desk','Ticket 4471: late delivery, open',''],['Account inbox','Same email from Nimbus','']]},
+ {t:'9:05 AM',cap:'The support agent picks up the ticket and starts working on it: checking the courier, drafting a reply.',H:'Checking the courier and drafting a reply.',th:'H',J:'Reading the email.',ma:['!I\'m handling Nimbus\'s late delivery'],rows:[['Help desk','Ticket 4471: late delivery, being worked on','Support agent','chg'],['Account inbox','Same email from Nimbus','']]},
+ {t:'9:06 AM',cap:'A minute later the account agent starts on the same problem. The help desk is not its tool, so it can\'t see the ticket is taken.',H:'Still drafting.',th:'H',J:'Checking stock and drafting a reply.',mb:['!I\'m handling Nimbus\'s late delivery'],rows:[['Help desk','Ticket 4471: late delivery, being worked on','Support agent'],['Account inbox','Same email from Nimbus, being worked on','Account agent','chg']]},
+ {t:'9:40 AM',cap:'The support agent replies: sorry, here is 5% off your next order.',H:'Replied: 5% off the next order.',hm:'ok',J:'Still drafting.',th:'J',fl:['H>S','reply: 5% off'],rows:[['Help desk','Ticket 4471: replied, 5% off next order','Support agent','chg'],['Account inbox','Same email from Nimbus, being worked on','Account agent']]},
+ {t:'9:55 AM',cap:'The account agent replies too: sorry, we will refund your ₹8,000 delivery charge.',H:'Replied: 5% off the next order.',J:'Replied: delivery charge refunded.',fl:['J>S','reply: ₹8,000 refund'],rows:[['Help desk','Ticket 4471: replied, 5% off next order','Support agent','bad'],['Account inbox','Replied: ₹8,000 delivery refund','Account agent','bad']]},
+ {t:'10:30 AM',cap:'Nimbus now has two apologies with two different offers, and asks for both.',H:'Nimbus wants both offers.',hm:'bad',J:'Nimbus wants both offers.',jm:'bad',rows:[['Help desk','Ticket 4471: replied, 5% off next order','Support agent','bad'],['Account inbox','Replied: ₹8,000 delivery refund','Account agent','bad']],
+  res:['bad','What went missing','The company looks disorganised, and it will probably pay for both offers.','Each agent knew what it was doing. Neither knew the other had started. "I\'m on this" lived in two private memories.','A person would have said across the desk: "I\'ve got Nimbus\'s delivery, leave it with me."']}
+]},
+{id:'p3',title:'A decision gets undone because the reason was lost',sub:'A goodwill credit looks like a mistake',
+ A:{n:'Support agent',s:'answers the help desk'},B:{n:'Billing agent',s:'checks the accounts'},
+ hub:'What the company\'s systems show for Nimbus Kitchens',hubSub:'billing system',cols:['System','What it shows','Saved by'],
+ gist:'Support gave a credit for a good reason. The reason never reached the billing system, so the billing agent saw a mistake and reversed it.',steps:[
+ {t:'Tuesday',cap:'To make up for the late delivery, the support agent gives Nimbus a ₹10,000 credit. The support head agrees on a call.',H:'₹10,000 credit given, the support head agreed.',hm:'ok',J:'Not involved yet.',jm:'idle',fl:['H>S','credit ₹10,000'],ma:['!Gave Nimbus ₹10,000: late delivery, support head agreed'],rows:[['Billing system','Credit note: ₹10,000','Support agent','chg']]},
+ {t:'Tuesday',cap:'The billing system takes the amount. The reason and the support head\'s yes stay in the support agent\'s memory and the call.',H:'Credit saved.',J:'Not involved yet.',jm:'idle',rows:[['Billing system','Credit note: ₹10,000','Support agent'],['Billing system','Reason: not recorded','','bad']]},
+ {t:'Month end',cap:'The billing agent checks every credit before closing the month. A ₹10,000 credit with no reason looks like a mistake.',H:'Busy with other tickets.',hm:'idle',J:'Unexplained ₹10,000 credit. Our rule says reverse it.',jm:'warn',fl:['S>J','credit, no reason'],mb:['Rule: reverse credits that have no reason'],rows:[['Billing system','Credit note: ₹10,000','Support agent'],['Billing system','Reason: not recorded','','bad']]},
+ {t:'Month end',cap:'It reverses the credit, as its rule says.',H:'Busy with other tickets.',hm:'idle',J:'Credit reversed.',fl:['J>S','reverse the credit'],rows:[['Billing system','Credit note: ₹10,000, reversed','Billing agent','bad']]},
+ {t:'Next week',cap:'Nimbus sees the credit disappear from the statement and asks why the company took back what it gave.',H:'That credit was agreed.',hm:'bad',J:'It had no reason on it.',jm:'bad',rows:[['Billing system','Credit note: ₹10,000, reversed','Billing agent','bad']],
+  res:['bad','What went missing','A decision made with care was undone by someone who never saw why it was made.','Systems keep what was done, not why. The reason lived only in the support agent\'s memory.','A finance person would have asked support, "What\'s this credit for?", before touching it.']}
+]},
+{id:'p4',title:'The customer has to say it again',sub:'"Don\'t call between 12 and 3" was heard once',
+ A:{n:'Support agent',s:'answers the help desk'},B:{n:'Collections agent',s:'chases unpaid invoices'},
+ hub:'What the company\'s systems show for Nimbus Kitchens',hubSub:'sales tool contact card and call log',cols:['System','What it shows','Saved by'],
+ gist:'Nimbus told support not to call between 12 and 3. Support remembered it. Collections had never heard it.',steps:[
+ {t:'Monday',cap:'On a support call, Nimbus\'s owner says: please don\'t call between 12 and 3, that\'s our lunch rush.',H:'Noted: Nimbus doesn\'t want calls between 12 and 3.',J:'Not involved yet.',jm:'idle',ma:['!Nimbus: don\'t call between 12 and 3'],rows:[['Sales tool','Contact: Anjali Rao, owner, phone number',''],['Call log','Support call, 20 minutes','Support agent']]},
+ {t:'Monday',cap:'The support agent keeps the note in its own memory, ready for next time. The contact card has a phone number, but no place for "not between 12 and 3".',H:'Saved for next time.',J:'Not involved yet.',jm:'idle',rows:[['Sales tool','Contact: Anjali Rao, owner, phone number',''],['Sales tool','Best time to call: not recorded','','bad'],['Call log','Support call, 20 minutes','Support agent']]},
+ {t:'Thursday, 1:10 PM',cap:'Invoice 881 is due today. The collections agent looks up the number and calls.',H:'Not involved.',hm:'idle',J:'Calling Nimbus about invoice 881.',fl:['S>J','phone number'],mb:['Invoice 881 due today'],rows:[['Sales tool','Contact: Anjali Rao, owner, phone number',''],['Call log','Collections call, 1:10 PM','Collections agent','chg']]},
+ {t:'Thursday, 1:11 PM',cap:'Nimbus is in the middle of the lunch rush: "I told your people this on Monday."',H:'Not involved.',hm:'idle',J:'Customer annoyed. Call ended.',jm:'bad',rows:[['Sales tool','Contact: Anjali Rao, owner, phone number',''],['Call log','Collections call, 1:10 PM, customer annoyed','Collections agent','bad']],
+  res:['bad','What went missing','The customer told the company once, and the company acted as if it never heard.','What one agent learns about a customer stays in that agent\'s memory. Every other agent starts from zero.','A colleague would have mentioned it at the next desk: "Nimbus hates calls during the lunch rush."']}
+]},
+{id:'p5',title:'Agents work against each other\'s plans',sub:'Collections puts the account on hold during a big deal',
+ A:{n:'Sales agent',s:'closes new orders'},B:{n:'Collections agent',s:'chases unpaid invoices'},
+ hub:'What the company\'s systems show for Nimbus Kitchens',hubSub:'sales tool and billing system',cols:['System','What it shows','Saved by'],
+ gist:'Sales had a plan for Nimbus. Collections couldn\'t see it, followed its own rule, and wrecked it.',steps:[
+ {t:'Wednesday',cap:'The sales agent is two days from closing a ₹40 lakh order with Nimbus. Its plan: give Nimbus an extra week to pay an old invoice, as part of the deal.',H:'Closing ₹40 lakh on Friday. Will offer an extra week on invoice 881.',th:'H',J:'Checking overdue invoices.',ma:['!Plan: close ₹40 lakh order on Friday','!Plan: offer an extra week on invoice 881'],mb:['Rule: hold accounts more than 5 days overdue'],rows:[['Sales tool','Deal: ₹40 lakh, in progress','Sales agent'],['Billing system','Invoice 881: ₹50,000, 6 days overdue','']]},
+ {t:'Wednesday',cap:'The sales tool shows a deal in progress. Nothing shows the plan to give extra time, because it hasn\'t happened yet.',H:'Preparing the offer.',th:'H',J:'Checking overdue invoices.',rows:[['Sales tool','Deal: ₹40 lakh, in progress','Sales agent'],['Sales tool','Plan for invoice 881: not recorded','','bad'],['Billing system','Invoice 881: ₹50,000, 6 days overdue','']]},
+ {t:'Wednesday',cap:'The collections agent follows its rule: more than 5 days overdue means the account goes on hold.',H:'Preparing the offer.',J:'Nimbus is 6 days overdue. Account on hold.',jm:'warn',fl:['J>S','account on hold'],rows:[['Sales tool','Deal: ₹40 lakh, in progress','Sales agent'],['Billing system','Account: on hold','Collections agent','bad']]},
+ {t:'Thursday',cap:'Nimbus tries to place a small urgent order and is refused. Then Nimbus calls sales: "You put us on hold, and you want ₹40 lakh more from us?"',H:'The deal is at risk.',hm:'bad',J:'I followed the rule.',jm:'bad',rows:[['Sales tool','Deal: ₹40 lakh, at risk','Sales agent','bad'],['Billing system','Account: on hold','Collections agent','bad']],
+  res:['bad','What went missing','One agent\'s plan was wrecked by another agent doing its job correctly.','Plans in progress live inside the agent making them. Other agents only see what is already finished, so they can\'t tell they are about to get in the way.','A collections person would have checked first: "Sales, anything going on with Nimbus before I put them on hold?"','The same thing happens when Marketing sends an upsell to a customer Support is still calming down.']}
+]}];
+
+/* ---------- the same five, with the company's shared memory ---------- */
+const MEM='The company\'s shared memory',MSUB='CommitmentOS, for Nimbus Kitchens';
+const EX=[
+{id:'e1',title:'The free installation, replayed',sub:'Problem 1: a promise made in a conversation',tag:'Replays problem 1: a promise made in a conversation lands nowhere',
+ A:{n:'Sales agent',s:'closes new orders'},B:{n:'Billing agent',s:'sends invoices'},cols:['What','For','Made by','Agreed by','Status'],
+ gist:'The promise is written down where it is made, and the billing agent checks before it bills.',steps:[
+ {t:'Monday, 11:05 AM',cap:'Nimbus asks for free installation on its 40-oven order. The sales agent says yes, and writes the promise into the shared memory as it says it.',H:'Told Nimbus: installation is free. Writing it down.',J:'Not involved yet.',jm:'idle',fl:['H>S','a promise, free installation'],rows:[['Free installation','Order of 40 ovens','Sales agent','Not yet','Waiting for the Sales head','chg']]},
+ {t:'Monday, 11:20 AM',cap:'A ₹15,000 promise needs the Sales head\'s yes. The Sales head agrees in their own screen. The promise is now in force, and every agent that deals with Nimbus can see it.',H:'The Sales head agreed.',hm:'ok',J:'Not involved yet.',jm:'idle',ap:'Agreed by the Sales head: free installation, order of 40 ovens',rows:[['Free installation','Order of 40 ovens','Sales agent','Sales head','In force','chg']]},
+ {t:'Next Monday',cap:'The ovens are installed. Before sending the invoice, the billing agent asks what is linked to this order.',H:'Busy with other customers.',hm:'idle',J:'Anything linked to the Nimbus order before I invoice?',th:'J',fl:['J>S','what is linked to this order?'],rows:[['Free installation','Order of 40 ovens','Sales agent','Sales head','In force']]},
+ {t:'Next Monday',cap:'It is told about the promise and who made it, so it leaves the installation fee off.',H:'Busy with other customers.',hm:'idle',J:'Free installation, promised by Sales. Leaving the fee off.',jm:'ok',fl:['S>J','free installation, promised by Sales'],rows:[['Free installation','Order of 40 ovens','Sales agent','Sales head','In force']]},
+ {t:'Next Monday',cap:'The invoice goes out for the ovens only. Nimbus never has to call.',H:'Promise kept.',hm:'ok',J:'Invoice sent: ovens ₹24 lakh, installation free.',jm:'ok',rows:[['Free installation','Order of 40 ovens','Sales agent','Sales head','Kept','good']],
+  res:['good','Fixed','The promise Sales made is the promise the company keeps.','It was written down where it was made, and the billing agent checked before it acted.']}
+]},
+{id:'e2',title:'The late delivery, replayed',sub:'Problem 2: two agents on one complaint',tag:'Replays problem 2: nobody knows someone is already on it',
+ A:{n:'Support agent',s:'answers the help desk'},B:{n:'Account agent',s:'looks after big customers'},cols:['Customer','Matter','Handled by','Since','Notes from others'],
+ gist:'The first agent says "I\'m on this". The second sees it, adds what it knows, and steps back.',steps:[
+ {t:'9:00 AM',cap:'Nimbus writes to the help desk and to its account manager: the ovens are three days late.',H:'New ticket: late delivery.',J:'New email: late delivery.',rows:[['Nimbus Kitchens','Late delivery','Nobody yet','','']]},
+ {t:'9:05 AM',cap:'The support agent picks up the ticket and says so in the shared memory before it starts.',H:'I\'m on Nimbus\'s late delivery.',th:'H',J:'Reading the email.',fl:['H>S','I\'m on this'],rows:[['Nimbus Kitchens','Late delivery','Support agent','9:05 AM','','chg']]},
+ {t:'9:06 AM',cap:'A minute later the account agent starts on the same email, and checks first. It is told Support already has it.',H:'Checking the courier.',th:'H',J:'Support has this. I\'ll add what I know and step back.',jm:'ok',fl:['S>J','Support is on it, since 9:05'],rows:[['Nimbus Kitchens','Late delivery','Support agent','9:05 AM','']]},
+ {t:'9:07 AM',cap:'It leaves one useful note for Support: Nimbus is a big customer, and refunding the ₹8,000 delivery charge is fine.',H:'Checking the courier.',th:'H',J:'Note left for Support.',jm:'ok',fl:['J>S','a note, an ₹8,000 refund is fine'],rows:[['Nimbus Kitchens','Late delivery','Support agent','9:05 AM','Account agent: an ₹8,000 refund is fine','chg']]},
+ {t:'9:40 AM',cap:'Support sends one reply with one offer: the ₹8,000 delivery charge refunded.',H:'Replied: delivery charge refunded.',hm:'ok',J:'Nothing more to do.',jm:'ok',fl:['H>S','replied, one offer'],rows:[['Nimbus Kitchens','Late delivery, replied','Support agent','9:05 AM','Account agent: an ₹8,000 refund is fine','good']],
+  res:['good','Fixed','Nimbus gets one apology and one offer, from one company.','Before starting, each agent checked who was already on it.']}
+]},
+{id:'e3',title:'The goodwill credit, replayed',sub:'Problem 3: a decision and its reason',tag:'Replays problem 3: a decision gets undone because the reason was lost',
+ A:{n:'Support agent',s:'answers the help desk'},B:{n:'Billing agent',s:'checks the accounts'},cols:['Decision','Amount','Why','Agreed by','Made by'],
+ gist:'The reason and the person who agreed are kept with the credit, so nobody undoes it blind.',steps:[
+ {t:'Tuesday',cap:'To make up for the late delivery, the support agent gives Nimbus a ₹10,000 credit, and writes down why.',H:'Credit given. Writing down the reason.',J:'Not involved yet.',jm:'idle',fl:['H>S','credit, with its reason'],rows:[['Goodwill credit','₹10,000','Ovens delivered 3 days late','Waiting for the Support head','Support agent','chg']]},
+ {t:'Tuesday',cap:'The Support head agrees in their own screen.',H:'The Support head agreed.',hm:'ok',J:'Not involved yet.',jm:'idle',ap:'Agreed by the Support head: ₹10,000 credit for the late delivery',rows:[['Goodwill credit','₹10,000','Ovens delivered 3 days late','Support head','Support agent','chg']]},
+ {t:'Month end',cap:'The billing agent checks every credit before closing the month. For this one, it asks the shared memory.',H:'Busy with other tickets.',hm:'idle',J:'A ₹10,000 credit. Why was it given?',th:'J',fl:['J>S','why this credit?'],rows:[['Goodwill credit','₹10,000','Ovens delivered 3 days late','Support head','Support agent']]},
+ {t:'Month end',cap:'It gets the reason and who agreed, and leaves the credit alone. Had it still wanted to reverse it, the request would have gone to the Support head first.',H:'Busy with other tickets.',hm:'idle',J:'Late delivery, agreed by the Support head. Keeping it.',jm:'ok',fl:['S>J','late delivery, agreed by the Support head'],rows:[['Goodwill credit','₹10,000','Ovens delivered 3 days late','Support head','Support agent','good']],
+  res:['good','Fixed','A decision made with care stays made.','The reason and the person who agreed travel with the decision.']}
+]},
+{id:'e4',title:'The lunch rush, replayed',sub:'Problem 4: something the customer told us',tag:'Replays problem 4: the customer has to say it again',
+ A:{n:'Support agent',s:'answers the help desk'},B:{n:'Collections agent',s:'chases unpaid invoices'},cols:['What we learned','About','Learned by','Use it'],
+ gist:'What one agent hears from the customer is written where every agent looks before it acts.',steps:[
+ {t:'Monday',cap:'On a support call, Nimbus\'s owner says: please don\'t call between 12 and 3, that\'s our lunch rush. The support agent writes it down for every agent, not only for itself.',H:'Noted for every agent: no calls 12 to 3.',J:'Not involved yet.',jm:'idle',fl:['H>S','no calls between 12 and 3'],rows:[['Don\'t call between 12 and 3, lunch rush','Nimbus Kitchens','Support agent','Before any call','chg']]},
+ {t:'Thursday, 1:05 PM',cap:'Invoice 881 is due. Before calling, the collections agent checks what the company knows about Nimbus.',H:'Not involved.',hm:'idle',J:'Calling Nimbus about invoice 881. Checking first.',th:'J',fl:['J>S','anything before I call?'],rows:[['Don\'t call between 12 and 3, lunch rush','Nimbus Kitchens','Support agent','Before any call']]},
+ {t:'Thursday, 1:05 PM',cap:'It is told about the lunch rush, so it moves the call to 3:30.',H:'Not involved.',hm:'idle',J:'Lunch rush. Calling at 3:30 instead.',jm:'ok',fl:['S>J','no calls between 12 and 3'],rows:[['Don\'t call between 12 and 3, lunch rush','Nimbus Kitchens','Support agent','Before any call','good']]},
+ {t:'Thursday, 3:30 PM',cap:'The call happens after the rush, and Nimbus agrees a date to pay.',H:'Not involved.',hm:'idle',J:'Payment date agreed.',jm:'ok',rows:[['Don\'t call between 12 and 3, lunch rush','Nimbus Kitchens','Support agent','Before any call','good']],
+  res:['good','Fixed','The customer said it once, and the whole company heard it.','What one agent learned was written where every agent looks.']}
+]},
+{id:'e5',title:'The big order, replayed',sub:'Problem 5: two plans for one customer',tag:'Replays problem 5: agents work against each other\'s plans',
+ A:{n:'Sales agent',s:'closes new orders'},B:{n:'Collections agent',s:'chases unpaid invoices'},cols:['Plan','For','Owner','Status'],
+ gist:'The sales plan is visible before Collections acts, and the call that crosses teams goes to a person.',steps:[
+ {t:'Wednesday',cap:'The sales agent is two days from closing a ₹40 lakh order for Nimbus\'s new kitchens. It writes its plan into the shared memory: an extra week on invoice 881, as part of the deal.',H:'Plan written: extra week on invoice 881.',J:'Checking overdue invoices.',fl:['H>S','a plan, extra week on invoice 881'],rows:[['Close the ₹40 lakh order','Nimbus Kitchens','Sales','Closing Friday'],['Extra week on invoice 881','Nimbus Kitchens','Sales','Planned','chg']]},
+ {t:'Wednesday',cap:'Invoice 881 is 6 days late, and the collections agent\'s rule says to hold the account. Before it does, it checks.',H:'Preparing the offer.',th:'H',J:'Nimbus is 6 days overdue. Checking before a hold.',fl:['J>S','may I hold the Nimbus account?'],rows:[['Close the ₹40 lakh order','Nimbus Kitchens','Sales','Closing Friday'],['Extra week on invoice 881','Nimbus Kitchens','Sales','Planned']]},
+ {t:'Wednesday',cap:'A hold would cut across the Sales plan, so it is not done. The request goes to the Sales head, with what is at stake.',H:'A request about my plan.',hm:'warn',J:'Sales has a plan here. I asked the Sales head.',jm:'ok',fl:['S>J','Sales has a plan for invoice 881'],ap:'Waiting for the Sales head: put Nimbus Kitchens on hold?',rows:[['Close the ₹40 lakh order','Nimbus Kitchens','Sales','Closing Friday'],['Extra week on invoice 881','Nimbus Kitchens','Sales','Planned']]},
+ {t:'Wednesday',cap:'The Sales head declines the hold and keeps the extra week. Collections will follow up after Friday.',H:'Plan kept.',hm:'ok',J:'No hold. I\'ll follow up next week.',jm:'ok',ap:'Declined by the Sales head: the extra week stays, as part of the new order',rows:[['Close the ₹40 lakh order','Nimbus Kitchens','Sales','Closing Friday'],['Extra week on invoice 881','Nimbus Kitchens','Sales','Agreed by the Sales head','chg']]},
+ {t:'Friday',cap:'The order closes. Invoice 881 is paid the next week.',H:'Order closed: ₹40 lakh.',hm:'ok',J:'Invoice 881 paid.',jm:'ok',rows:[['Close the ₹40 lakh order','Nimbus Kitchens','Sales','Closed','good'],['Extra week on invoice 881','Nimbus Kitchens','Sales','Kept, invoice paid','good']],
+  res:['good','Fixed','Two agents doing their jobs no longer wreck each other\'s work.','The plan was visible before anyone acted, and the decision that crossed teams went to a person.']}
+]}];
+EX.forEach(s=>{s.good=1;s.sys=1;s.hub=MEM;s.hubSub=MSUB;});
+
+/* ---------- step-through player ---------- */
+function player(root,list,groups){
+  let sc=list[0],i=0;
+  const nm=k=>k==='H'?sc.A.n:k==='J'?sc.B.n:(sc.sys?'CommitmentOS':sc.hub.toLowerCase());
+  root.innerHTML=(groups?'<div class="list">'+groups.map(g=>'<h4>'+g[0]+'</h4>'+list.filter(g[1]).map(s=>'<button class="sc'+(s.good?'':' b')+'" data-id="'+s.id+'" aria-pressed="false"><i></i><span>'+esc(s.title)+'<small>'+esc(s.sub)+'</small></span></button>').join('')).join('')+'</div>':'')+'<div class="stage"></div>';
+  const st=root.querySelector('.stage');
+  function lane(k,f){
+    if(!f)return '<div class="lane"></div>';
+    const [a,b]=f[0].split('>');
+    if(a!==k&&b!==k)return '<div class="lane"></div>';
+    const down=a===k;
+    const lab=sc.sys?(down?nm(k)+(/\?$/.test(f[1])?' asks: ':' writes: '):'Shared memory answers: '):(nm(k)+(down?' writes: ':' sees: '));
+    return '<div class="lane'+(down?'':' up')+'"><div class="ln"></div><span class="hd '+(down?'d':'u')+'"></span><span class="dot"></span><div class="lb">'+esc(lab+f[1])+'</div></div>';
+  }
+  function store(k,s){
+    const m=k==='H'?(s.hm||''):(s.jm||''),who=k==='H'?sc.A:sc.B;
+    return '<div class="store '+k+' '+m+'"><div class="awn"></div><div class="in"><h5>'+esc(who.n)+'</h5><div class="bub">'+esc(k==='H'?s.H:s.J)+(s.th===k?'<span class="think"><i></i></span>':'')+'</div><div class="who">'+esc(who.s)+'</div>'+memBox(k)+'</div></div>';
+  }
+  function memBox(k){
+    const key=k==='H'?'ma':'mb';let m=null;
+    for(let x=i;x>=0;x--){if(sc.steps[x][key]){m=sc.steps[x][key];break;}}
+    if(!m||!m.length)return '';
+    return '<div class="pmem"><small>Its own memory</small>'+m.map(t=>t[0]==='!'?'<div class="pr2">'+esc(t.slice(1))+'</div>':'<div>'+esc(t)+'</div>').join('')+'</div>';
+  }
+  function draw(){
+    const s=sc.steps[i],n=sc.steps.length,L=sc.cols.length;
+    const rows=s.rows.map(r=>'<tr class="'+(r[L]||'')+'">'+sc.cols.map((c,j)=>'<td>'+esc(r[j]||'')+'</td>').join('')+'</tr>').join('');
+    const r=s.res;
+    st.innerHTML='<div class="top"><div><h3>'+esc(sc.title)+'</h3>'+(sc.tag?'<div class="tags"><span class="tag">'+esc(sc.tag)+'</span></div>':'')+'</div><div class="clock">'+esc(s.t)+'</div></div>'+
+      '<p class="gist"><b>In one line:</b> '+esc(sc.gist)+'</p>'+
+      '<div class="g2">'+store('H',s)+store('J',s)+lane('H',s.fl)+lane('J',s.fl)+
+      '<div class="hub'+(sc.sys?' sys':'')+'"><div class="hh"><b>'+esc(sc.hub)+'</b><span>'+esc(sc.hubSub)+'</span></div><div class="tw"><table><thead><tr>'+sc.cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+(s.ap?'<div class="appr"><b>Approval</b>'+esc(s.ap)+'</div>':'')+'</div></div>'+
+      '<p class="cap">'+esc(s.cap)+'</p>'+
+      (r?'<div class="res '+r[0]+'"><strong>'+esc(r[1])+'</strong><p>'+esc(r[2])+'</p><p class="why">Why: '+esc(r[3])+'</p>'+(r[4]?'<p class="hum"><b>What a person did without thinking:</b> '+esc(r[4])+'</p>':'')+(r[5]?'<p class="why">'+esc(r[5])+'</p>':'')+'</div>':'')+
+      '<div class="ctl"><button class="btn" data-a="prev"'+(i?'':' disabled')+'>Back</button>'+(i<n-1?'<button class="btn pri" data-a="next">Next step</button>':'<button class="btn pri" data-a="again">Start again</button>')+
+      '<div class="dots">'+sc.steps.map((x,j)=>'<button data-j="'+j+'" class="'+(j===i?'on':'')+'" aria-label="Step '+(j+1)+'"></button>').join('')+'<span>Step '+(i+1)+' of '+n+'</span></div></div>';
+  }
+  function pick(id){
+    sc=list.find(s=>s.id===id);i=0;
+    root.querySelectorAll('.sc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+    draw();
+  }
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.id){pick(b.dataset.id);return;}
+    const a=b.dataset.a;
+    if(a==='prev'){i=Math.max(0,i-1);draw();}
+    else if(a==='next'){i=Math.min(sc.steps.length-1,i+1);draw();root.querySelector('[data-a=next],[data-a=again]')?.focus();}
+    else if(a==='again'){i=0;draw();}
+    else if(b.dataset.j!==undefined){i=+b.dataset.j;draw();}
+  });
+  root.addEventListener('keydown',e=>{
+    if(e.target.closest('.list'))return;
+    if(e.key==='ArrowRight'){i=Math.min(sc.steps.length-1,i+1);draw();e.preventDefault();}
+    if(e.key==='ArrowLeft'){i=Math.max(0,i-1);draw();e.preventDefault();}
+  });
+  pick(list[0].id);
+  return {pick};
+}
+const P1=player($('#p1'),P,null);
+const pc=$('#pcards');
+pc.innerHTML=P.map(p=>'<button class="pk" data-p="'+p.id+'" aria-pressed="false"><b>'+esc(p.title)+'</b><span>'+esc(p.sub)+'</span></button>').join('');
+const mark=id=>pc.querySelectorAll('.pk').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===id));
+mark('p1');
+pc.addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;P1.pick(b.dataset.p);mark(b.dataset.p);});
+player($('#p2'),EX,[['The same month, with the shared memory',()=>true]]);
+
+/* ---------- A2A pairs bars ---------- */
+$('#pairs').innerHTML=[3,6,10].map(n=>{const p=n*(n-1)/2;return '<div class="pr"><span>'+n+' agents</span><div><i style="width:'+(p/45*100)+'%"></i></div><b>'+p+' conversations</b></div>';}).join('');
+
+/* ---------- five rules ---------- */
+const FR=[['A promise made in a conversation lands nowhere','Every promise is written down','When an agent promises something, it records it in one shared place, and every agent that deals with that customer sees it.'],
+ ['Nobody knows someone is already on it','Everyone can see who is handling what','An agent says "I\'m on this" before it starts. The next agent sees it and steps back or joins in.'],
+ ['A decision gets undone because the reason was lost','Every decision keeps its reason','Who decided, why, and who agreed travel with the decision, so nobody undoes it blind.'],
+ ['The customer has to say it again','What one agent learns, every agent can use','"Don\'t call between 12 and 3" is learned once, and every agent that calls Nimbus knows it.'],
+ ['Agents work against each other\'s plans','Plans show up before they happen','An agent\'s plan for a customer is visible before it acts, and a change to something another team owns goes to that team\'s person first.']];
+$('#fiver').innerHTML=FR.map(r=>'<div class="fr"><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b><p>'+esc(r[2])+'</p></div>').join('');
+
+const HC=[['me','Nimbus Kitchens wants free installation on the 40-oven order. Say yes and close it.'],
+ ['s','Checked the shared memory: nothing against it'],['s','Told Nimbus: installation is free'],['s','Wrote the promise: free installation, order of 40 ovens'],['w','A ₹15,000 promise needs the Sales head, so I sent it to them'],['a','Order confirmed. The promise is in the shared memory, waiting for the Sales head.']];
+const JC=[['s','Started by the Monday invoice run: 12 invoices to send'],
+ ['s','Checked the shared memory for each customer'],['w','Nimbus Kitchens: free installation was promised by Sales, so I left the ₹15,000 fee off'],['s','Sent 12 invoices'],['a','Done. 12 invoices sent. I left Nimbus\'s installation fee off because Sales promised it free.']];
+const line=x=>x[0]==='me'?'<div class="msg me">'+esc(x[1])+'</div>':x[0]==='a'?'<div class="msg">'+esc(x[1])+'</div>':'<div class="stp'+(x[0]==='w'?' w':'')+'"><i></i><span>'+esc(x[1])+'</span></div>';
+let ct=[];
+function runConsole(){
+  ct.forEach(clearTimeout);ct=[];
+  const h=$('#hpane'),j=$('#jpane');
+  if(reduce){h.innerHTML=HC.map(line).join('');j.innerHTML=JC.map(line).join('');return;}
+  h.innerHTML='';j.innerHTML='';
+  HC.forEach((x,k)=>ct.push(setTimeout(()=>h.insertAdjacentHTML('beforeend',line(x)),k*700)));
+  JC.forEach((x,k)=>ct.push(setTimeout(()=>j.insertAdjacentHTML('beforeend',line(x)),HC.length*700+k*800)));
+}
+$('#runc').addEventListener('click',runConsole);
+
+const AUD=[['Mon 11:05','Sales agent promised free installation on the 40-oven order','Sent to the Sales head'],['Mon 11:20','Sales head agreed to the free installation','Promise in force'],['Tue 9:05','Support agent took the late delivery complaint','Being handled'],['Tue 2:40','Support agent gave a ₹10,000 credit: ovens 3 days late','Agreed by the Support head'],['Wed 4:10','Sales agent planned an extra week on invoice 881','Part of the ₹40 lakh order'],['Wed 4:30','Collections agent asked to put Nimbus Kitchens on hold','Sent to the Sales head']];
+const drawAud=x=>{$('#aud').innerHTML=AUD.concat(x?[x]:[]).map(a=>'<li><b>'+esc(a[0])+'</b><span>'+esc(a[1])+'<small>'+esc(a[2])+'</small></span></li>').join('');};
+drawAud();
+function decide(ok){
+  $('#adec').style.display='none';
+  $('#wiR2').textContent=ok?' now at risk: the account is on hold':' still closing Friday';
+  $('#aout').innerHTML='<div class="done '+(ok?'r':'g')+'">'+(ok?'Approved by the Sales head. The account is on hold, and the ₹40 lakh order is at risk.':'Declined by the Sales head. No hold. The extra week stays, and Collections follows up after Friday.')+'</div><div class="abtn"><button class="btn" id="rs">Reset the card</button></div>';
+  drawAud(ok?['Wed 4:42','Sales head approved the hold','Account on hold']:['Wed 4:42','Sales head declined the hold','Extra week stays']);
+}
+$('#ap').addEventListener('click',()=>decide(true));
+$('#rj').addEventListener('click',()=>decide(false));
+$('#aout').addEventListener('click',e=>{if(e.target.id!=='rs')return;$('#adec').style.display='';$('#aout').innerHTML='';$('#wiR2').textContent=' closing Friday, at risk if the account goes on hold';drawAud();});
+
+/* ---------- departments ---------- */
+const DEP=[['Sales','Finds and closes orders, and agrees prices and terms with customers.','Sales tool and customer chats','Promises Nimbus free installation (problem 1) and plans a ₹40 lakh order (problem 5).'],
+ ['Support','Answers complaints and questions, and gives goodwill credits.','Help desk','Handles the late delivery (problem 2), gives a credit (problem 3) and hears "don\'t call between 12 and 3" (problem 4).'],
+ ['Account team','Looks after the biggest customers and keeps them happy.','Account inbox','Answers the same late-delivery email as Support (problem 2).'],
+ ['Finance','Sends invoices, and checks every credit before the month closes.','Billing system','Bills the free installation (problem 1) and reverses the credit (problem 3).'],
+ ['Collections','Chases unpaid invoices and puts late payers on hold.','Billing system and phone','Calls during the lunch rush (problem 4) and puts the account on hold (problem 5).'],
+ ['Marketing','Sends offers and campaigns to customers.','Email and campaign tool','Can send an upsell while Support is still calming a customer down (problem 5).']];
+const dp=$('#depts');
+dp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=DEP[+b.dataset.d];
+  dp.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#dinfo').innerHTML='<b>'+esc(d[0])+': what its agent does</b><dl><dt>Its job</dt><dd>'+esc(d[1])+'</dd><dt>Works in</dt><dd>'+esc(d[2])+'</dd><dt>In this story</dt><dd>'+esc(d[3])+'</dd></dl>';});
+
+
+/* ---------- tabs ---------- */
+const ids=['problem','why-not','idea','example'];
+let shown=false;
+function show(id){
+  if(!ids.includes(id))id='problem';
+  ids.forEach(x=>{$('#'+x).classList.toggle('on',x===id);$('#t-'+x).setAttribute('aria-selected',x===id);});
+  if(id==='example'&&!shown){shown=true;runConsole();}
+}
+const go=id=>{try{history.replaceState(null,'','#'+id);}catch(e){}show(id);scrollTo(0,0);};
+document.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>go(b.getAttribute('aria-controls'))));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

@@ -17,6 +17,7 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 ## Layout
 
 ```
+docs/                     the PRD, TDD, story pages, mockup and feature list (docs/README.md), and screenshots
 docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
 src/commitmentos/         core: graph store, rules, error envelope, MCP server, approvals, screens
 packs/accounts/           customer-accounts pack: Ovenly's seed data, pincode lookup, install-area tools, invoices, holds
