@@ -2,6 +2,13 @@
 
 Every design document for CommitmentOS. Open the `.html` files in a browser; they need no server. Every company, person and number in them is made up.
 
+## Start here
+
+| Document | What it is |
+|---|---|
+| [handover/claude-code-brief.md](handover/claude-code-brief.md) | The brief for anyone, or any coding agent, joining the project: what it is, how to run it, decisions already made, and what to review |
+| [handover/dec-29-changes.md](handover/dec-29-changes.md) | What changed on Dec 29, after the brief was first written |
+
 ## The current build
 
 These match what the code does now: four team agents (Sales, Customer care, Finance, Installation), Lata the read-only auditor in Claude Desktop, an opening beat and nine beats.
