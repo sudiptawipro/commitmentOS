@@ -22,6 +22,7 @@ docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
 src/commitmentos/         core: graph store, rules, error envelope, MCP server, approvals, screens
 packs/accounts/           customer-accounts pack: Ovenly's seed data, pincode lookup, install-area tools, invoices, holds
 plugins/commitmentos-auditor/  the auditor's plugin: the connection and the audit-a-customer skill
+controlplane/             the demo onboarding page: `uv run onboard` onboards Ovenly on one click
 agent/                    agent runner (one loop per team, own MCP client and token) and the console
 files/install_areas.json  the local file: districts Ovenly installs in
 tests/                    store, contract and runner tests; output.txt is the last run
@@ -170,6 +171,19 @@ uv run timings --steps   # every step of the newest run, with its model, seconds
 ```
 
 It prints, per run, the model calls and their seconds, the slowest model call, tool calls and their seconds, tokens in, out and thinking, retries, and the total.
+
+## Onboard Ovenly in one click (demo)
+
+`uv run onboard` opens a page on http://127.0.0.1:8760 in the look of the control plane's company admin, with Ovenly and the B2B equipment seller template already chosen. Stop `ovenly serve` and `console` in other terminals first, because the page starts them itself. One press of Onboard Ovenly:
+
+1. makes a fresh token for each of the four agents and for Lata, shows them once, and writes them into `.env` (every other line of `.env` stays as it was);
+2. starts the shared memory from blank with the Ovenly pack (`ovenly reset`);
+3. starts the MCP server and the console with the new tokens, because the server reads its tokens only when it starts;
+4. checks each token with `whoami` over MCP, and each agent's row turns green when the server names the right agent.
+
+The page also shows the address and the connect blocks for Claude Desktop, Python and curl. Ctrl+C in that terminal stops the page, the server and the console. Restart Claude Desktop after a new onboarding, so the auditor connector reads the new `AUDITOR_TOKEN`.
+
+For the demo, this is one company on one local server, using what the core already has. Real onboarding needs a separate memory space per company and a token registry in place of `.env`. That is future core work, in `docs/design/control-plane.md`, and none of it is built. The department heads' tokens and `ADMIN_TOKEN` are not changed.
 
 ## Lata in Claude Desktop
 

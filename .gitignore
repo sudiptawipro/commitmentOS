@@ -13,6 +13,7 @@ dist/
 # Runtime data
 data/
 logs/*.jsonl
+logs/*.log
 .cache/
 
 # OS

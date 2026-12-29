@@ -18,14 +18,16 @@ dev = [
     "pytest>=8",
     "commitmentos-accounts",
     "commitmentos-agent",
+    "commitmentos-controlplane",
 ]
 
 [tool.uv.workspace]
-members = ["packs/accounts", "agent"]
+members = ["packs/accounts", "agent", "controlplane"]
 
 [tool.uv.sources]
 commitmentos-accounts = { workspace = true }
 commitmentos-agent = { workspace = true }
+commitmentos-controlplane = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
