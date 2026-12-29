@@ -98,6 +98,7 @@
   <section class="box hpanel" id="h-msg" hidden>
     <div class="filter" id="runpick"></div>
     <p class="tl">Read top to bottom. Solid arrows are calls, dashed arrows are answers, clay is a no, purple is a write.</p>
+    <p class="seqsum" id="seqsum"></p>
     <div class="seqw" id="seq"></div></section>
   <section class="box hpanel" id="h-tools" hidden><div id="checks"></div></section>
   <section class="box hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
@@ -150,15 +151,34 @@ function ago(iso) {
 // and time of the beat it sends; anything typed freely, and anything that happens after a run
 // (a head's answer, a write), takes the day of the latest run before it.
 const DAYS = {Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri"};
+// The opening beat comes before Beat 1, so beats 1 to 9 keep the numbers the story page uses.
+function storyBeats() {
+  const c = cfg || {};
+  return [...(c.opening ? [{...c.opening, label: "Opening"}] : []),
+          ...(c.beats || []).map((b, i) => ({...b, label: `Beat ${i + 1}`}))];
+}
 function beatOf(run) {
-  const i = ((cfg || {}).beats || []).findIndex(b => b.runs.some(r => r.pane === run.pane && r.message === run.message));
-  return i < 0 ? null : {n: i + 1, day: cfg.beats[i].day, time: cfg.beats[i].time};
+  const b = storyBeats().find(b => b.runs.some(r => r.pane === run.pane && r.message === run.message));
+  return b ? {label: b.label, day: b.day, time: b.time} : null;
+}
+// What reaches the shared memory: the memory tools, and the two actions the server checks against it first.
+const MEMORY_TOOLS = new Set(["memory_check", "commitment_record", "commitment_update", "commitment_close",
+  "show_memory", "approval_request", "invoice_send", "account_hold"]);
+function serverCalls(run) {
+  const tools = (run.events || []).filter(e => e.kind === "tool_call" || e.kind === "tool_rejected").map(e => e.tool);
+  return {all: tools.length, memory: tools.filter(t => MEMORY_TOOLS.has(t)).length};
+}
+function workTag(run) {
+  const n = serverCalls(run);
+  if (n.memory) return `<span class="worktag mem" title="${n.memory} of its ${n.all} calls went to the shared memory">Used shared memory</span>`;
+  const why = n.all ? "Only its own team's tools; nothing from the shared memory" : "No calls to the server";
+  return `<span class="worktag own" title="${why}">Own work</span>`;
 }
 function storyOfRuns() {
   let last = null;
   return allRuns.map(r => {
     const b = beatOf(r);
-    if (b) last = {day: b.day, time: b.time, n: b.n};
+    if (b) last = {day: b.day, time: b.time, label: b.label};
     return {at: Date.parse((r.events[0] || {}).t || "") || 0, story: last ? {...last} : null};
   }).sort((a, b) => a.at - b.at);
 }
@@ -248,7 +268,7 @@ function runHtml(p, run) {
   let body;
   if (!run.done) body = `<div class="bubble agent typing"><span class="who">${esc(agent)}</span><span class="muted">${esc(liveLine(run))}</span></div>`;
   else if (run.error) body = `<div class="bubble agent bad"><span class="who">${esc(agent)}</span>Sorry, I couldn't finish that. ${esc(run.error)}</div>`;
-  else body = `<div class="bubble agent"><span class="who">${esc(agent)}</span>${linkify(run.reply || "Done.")}</div>`;
+  else body = `<div class="bubble agent"><span class="who">${esc(agent)}</span>${linkify(run.reply || "Done.")}</div>${workTag(run)}`;
   // The agent drew the Prefab screen with show_memory: offer it here, in a panel on this page.
   const drew = (run.events || []).some(e => e.kind === "tool_result" && e.tool === "show_memory" && (e.result || {}).ok !== false);
   const screenBtn = drew ? `<button type="button" class="screen-btn" data-screen>Open the screen the agent drew</button>` : "";
@@ -262,8 +282,8 @@ function noteHtml(n) {
 
 function chips(p) {
   const beats = [];
-  (cfg.beats || []).forEach((b, i) => b.runs.forEach(r => {
-    if (r.pane === p.spec.id) beats.push({label: `${DAYS[b.day] || b.day || ""} ${b.time || ""} · Beat ${i + 1}: ${b.title}`.trim(), message: r.message, title: b.server});
+  storyBeats().forEach(b => b.runs.forEach(r => {
+    if (r.pane === p.spec.id) beats.push({label: `${DAYS[b.day] || b.day || ""} ${b.time || ""} · ${b.label}: ${b.title}`.trim(), message: r.message, title: b.server});
   }));
   return {beats, extras: (p.spec.extras || []).map(x => ({label: x.label, message: x.message, title: "Try this after the beats"}))};
 }
@@ -384,7 +404,7 @@ async function sync() {
   if (running || wasRunning) refreshMemory();
   wasRunning = running;
   const story = storyOfRuns().filter(r => r.story).pop();
-  $("#storyday").innerHTML = story ? `Today in the story: <b>${esc(story.story.day)} ${esc(story.story.time)}</b> · Beat ${story.story.n} of ${(cfg.beats || []).length}`
+  $("#storyday").innerHTML = story ? `Today in the story: <b>${esc(story.story.day)} ${esc(story.story.time)}</b> · ${esc(story.story.label)}${story.story.label === "Opening" ? ", before Beat 1" : ` of ${(cfg.beats || []).length}`}`
     : "The story starts on <b>Monday</b>";
   if (view === "hood") renderHood();
   return running;
@@ -648,7 +668,7 @@ function showHood(h) {
 function renderHood() {
   const done = allRuns.filter(r => r.done);
   if (!done.length) {
-    setHtml($("#runpick"), "");
+    setHtml($("#runpick"), ""); setHtml($("#seqsum"), "");
     setHtml($("#seq"), `<p class="muted small">Send a message in a team chat, and each call it makes is drawn here.</p>`);
     return;
   }
@@ -658,6 +678,9 @@ function renderHood() {
   setHtml($("#runpick"), `<span>Pick a message:</span>` + done.slice(-6).map(r =>
     `<button type="button" aria-pressed="${r.key === pick.key}" data-runpick="${esc(r.key)}">${esc(label(r))}</button>`).join(""));
   const p = panes[pick.pane];
+  const n = serverCalls(pick);
+  setHtml($("#seqsum"), !n.all ? "No calls to the server: the agent did this on its own, so nothing reached the shared memory."
+    : `${n.all} ${n.all === 1 ? "call" : "calls"} to the server, ${n.memory ? `${n.memory} of them to the shared memory` : "none of them to the shared memory"}.`);
   setHtml($("#seq"), window.CosHood.sequence(pick, p ? p.spec.person : "Person", p ? p.spec.title : "Agent", window.CosSteps.MEMORY_RULES, $("#seq").clientWidth - 8));
 }
 document.addEventListener("click", ev => {

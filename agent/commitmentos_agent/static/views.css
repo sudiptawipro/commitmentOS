@@ -258,3 +258,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--clay-ink); t
   .team .msg .face, .team .msg .mark { width: 26px; height: 26px; font-size: 11px; }
   .expand { min-height: 26px; padding: 2px 9px; font-size: 12px; }
 }
+
+/* Own work or used shared memory, under each answer */
+.worktag{display:inline-block;align-self:flex-start;margin:4px 0 0;padding:1px 8px;border-radius:999px;font-size:11px;line-height:18px;font-weight:600;letter-spacing:.01em;border:1px solid var(--line,#e5e0d6)}
+.worktag.own{color:light-dark(#5E5D59,#BFBAB0);background:light-dark(#F5F3EE,#2a2926)}
+.worktag.mem{color:light-dark(#A4502F,#F0A585);background:light-dark(#FBEDE6,#3a2a22);border-color:light-dark(#EBC3B0,#6b4433)}
+.seqsum{margin:2px 0 6px;font-size:13px;color:light-dark(#3D3D3A,#D9D5CC)}

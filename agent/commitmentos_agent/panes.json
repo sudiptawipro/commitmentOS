@@ -133,6 +133,52 @@
       "aside": true
     }
   ],
+  "opening": {
+    "title": "A normal Monday morning",
+    "day": "Monday",
+    "time": "08:30",
+    "server": "Nobody calls the server. Each job stays inside one team, so the shared memory stays empty.",
+    "runs": [
+      {
+        "pane": "sales",
+        "message": "Café Bloom on Church Street asked for our standard price list. Can you write a short, friendly reply to go with it? It's our normal list, no discount."
+      },
+      {
+        "pane": "support",
+        "message": "A bakery owner asked how often to clean the oven's fan and door seal. Our care guide says the fan once a week and the seal every day. Can you write a short answer for them?"
+      },
+      {
+        "pane": "billing",
+        "message": "Kaveri Bakes paid invoice 455 in full this morning by bank transfer. Can you write the one-line note I'll add when I mark it paid in our accounts?"
+      },
+      {
+        "pane": "install",
+        "message": "Tumkur Bakers' two ovens go in on Thursday. Please write the crew note: two fitters, 9 AM, and bring the gas fitting kit."
+      }
+    ],
+    "expect": [
+      {
+        "pane": "sales",
+        "no_calls": true,
+        "says": "Sales does it without the server"
+      },
+      {
+        "pane": "support",
+        "no_calls": true,
+        "says": "Customer care does it without the server"
+      },
+      {
+        "pane": "billing",
+        "no_calls": true,
+        "says": "Finance does it without the server"
+      },
+      {
+        "pane": "install",
+        "no_calls": true,
+        "says": "Installation does it without the server"
+      }
+    ]
+  },
   "beats": [
     {
       "title": "Ravi promises free installation",

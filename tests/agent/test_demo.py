@@ -185,6 +185,14 @@ def test_the_nine_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
     assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["examples"] is False
     assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == 0
     runner = _runner(mcp, tmp_path)
+    # The opening: a normal Monday morning. Each team does its own work and calls nothing,
+    # so the shared memory is still empty and nobody was stopped.
+    opening = load_config()["opening"]
+    runs = _play(mcp, runner, opening["runs"], [[] for _ in opening["runs"]])
+    for expect in opening["expect"]:
+        assert met(expect, runs), f"opening: {expect['says']}"
+    assert mcp.http("GET", "/data/customer/cust-nimbus").json()["live"] == []
+    assert mcp.http("GET", "/data/insights").json()["stopped"] == 0
     for n, beat in enumerate(beats, start=1):
         runs = _play(mcp, runner, beat["runs"], _beat_script(n, mcp))
         memory = mcp.http("GET", "/data/customer/cust-nimbus").json()

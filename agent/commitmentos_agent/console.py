@@ -307,6 +307,7 @@ class Console:
                 "model": main_model,
                 "backup_model": backup_model,
                 "model_ready": model_ready,
+                "opening": console.config.get("opening"),
                 "beats": console.config.get("beats", []),
                 "company": console.config.get("company", {}),
                 "customer": console.config.get("customer", {}),
