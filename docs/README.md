@@ -8,7 +8,7 @@ These match what the code does now: four team agents plus a read-only auditor, a
 
 | Document | What it is |
 |---|---|
-| [design/story-a-week-with-nimbus.html](design/story-a-week-with-nimbus.html) | The story the demo opens with: Ovenly, Nimbus Kitchens, a normal day per team, the opening beat and the nine beats from Monday to Friday, and "Beyond Ovenly" on where CommitmentOS goes next |
+| [design/story-a-week-with-nimbus.html](design/story-a-week-with-nimbus.html) | The story the demo opens with: Ovenly, Nimbus Kitchens, a normal day per team, the opening beat and the nine beats from Monday to Friday, and "Beyond Ovenly" on where CommitmentOS goes next, including "From demo to platform" |
 | [design/expected-state.html](design/expected-state.html) | The recording script: for the opening and each of the nine beats, what the person types, what every view shows after it, and one line to say. Ends with Lata in Claude Desktop |
 | [design/console-mockup.html](design/console-mockup.html) | The mockup the console was built from: team chats, Shared memory (columns, approvals, map) and Under the hood (the parts, one message step by step, the 14 tools, the tests) |
 | [screens/](screens/) | Screenshots of the built console at 1440x800, taken in headless Chrome |
