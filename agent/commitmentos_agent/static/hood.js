@@ -18,7 +18,7 @@ const GROUPS = [
   ["Install-area file", "var(--k-learned)", "#6F8F72", [
     ["install_area_read", "Reads the list of districts Ovenly installs in."],
     ["install_area_add", "Adds or updates a district. Installation only."],
-    ["install_area_remove", "Removes a district. Installation only."]]],
+    ["install_area_remove", "Removes a district. Installation only. The server also writes it to the shared memory as Installation's decision, with the reason."]]],
   ["Internet", "var(--k-decision)", "#8A6FB0", [
     ["pincode_lookup", "Asks the India Post API which district a pincode is in, then checks the install-area file."]]],
   ["Screen", "var(--k-note)", "#8A857A", [
@@ -97,7 +97,8 @@ function testsHtml() {
 
 const LANES = {P: ["Person", "var(--k-note)", "#8A857A"], A: ["Agent", "var(--k-promise)", "#D97757"], M: ["MCP server", "var(--k-handling)", "#5B7FA8"],
   G: ["Neo4j graph", "var(--k-decision)", "#8A6FB0"], F: ["install_areas.json", "var(--k-learned)", "#6F8F72"], I: ["India Post API", "var(--k-plan)", "#C09A3A"], H: ["Head", "var(--k-learned)", "#3FA35B"]};
-const WRITES = new Set(["commitment_record", "commitment_update", "commitment_close", "approval_request", "invoice_send", "account_hold"]);
+const WRITES = new Set(["commitment_record", "commitment_update", "commitment_close", "approval_request", "invoice_send", "account_hold",
+  "install_area_remove", "install_area_add"]);
 const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
 function argWords(tool, a) {
@@ -133,9 +134,20 @@ function okWords(tool, r) {
 
 function backend(tool) {
   if (tool === "pincode_lookup") return ["I", "F"];
+  // Taking a district off, or putting one back, is also written to the shared memory as a decision.
+  if (tool === "install_area_remove" || tool === "install_area_add") return ["F", "G"];
   if (tool && tool.startsWith("install_area")) return ["F"];
   if (tool === "whoami") return [];
   return ["G"];
+}
+
+function policyHtml(d) {
+  const tint = ["#5B7FA8", "#D97757", "#8A6FB0"];
+  const layers = d.layers.map((l, i) => `<div class="pl" style="--g:${tint[i % 3]}"><div class="plh"><span class="pln">${i + 1}</span><b>${esc(l.name)}</b><em>${esc(l.who)}</em></div>
+    <p class="plw">${esc(l.why)}</p><ul>${l.rules.map(r => `<li>${esc(r.when)}${r.writes ? ` <span class="arrow">→</span> ${esc(r.writes)}` : ""}${r.code ? ` <code>${esc(r.code)}</code>` : ""}${r.tool ? ` <small>${esc(r.tool)}</small>` : ""}</li>`).join("")}</ul></div>`).join("");
+  return `<p class="ptest">The test for every line: <b>${esc(d.test)}</b></p><div class="pgrid">${layers}</div>
+    <div class="pown"><b>Stays as own work</b>, with no call to the shared memory: ${d.own_work.map(esc).join(" · ")}</div>
+    <p class="tl">The list lives in the Ovenly pack. The server serves it at /data/policy, and the core reads it without importing the pack.</p>`;
 }
 
 function sequence(run, personName, agentName, rules, width) {
@@ -165,7 +177,7 @@ function sequence(run, personName, agentName, rules, width) {
     }
     for (const b of backend(c.tool)) {
       const write = WRITES.has(c.tool) && b === "G";
-      const what = write ? `write ${c.tool === "invoice_send" ? "the invoice" : c.tool === "account_hold" ? "the hold" : "the item"}`
+      const what = write ? `write ${c.tool === "invoice_send" ? "the invoice" : c.tool === "account_hold" ? "the hold" : c.tool.startsWith("install_area_") ? "the decision" : "the item"}`
         : b === "I" ? "which district?" : b === "F" ? (c.tool.startsWith("install_area_") && c.tool !== "install_area_read" ? "change the list" : "check the list")
         : c.tool === "memory_check" ? "read what's in force" : c.tool === "customer_read" ? "read Nimbus's records" : c.tool === "show_memory" ? "read for the screen" : "read";
       steps.push(["M", b, write ? "write" : "read", what]);
@@ -211,5 +223,5 @@ function sequence(run, personName, agentName, rules, width) {
   return out.join("");
 }
 
-window.CosHood = {partsHtml, checksHtml, testsHtml, sequence, esc};
+window.CosHood = {partsHtml, checksHtml, testsHtml, policyHtml, sequence, esc};
 })();

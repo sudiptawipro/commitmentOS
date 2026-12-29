@@ -1,4 +1,4 @@
-CommitmentOS test run: 93 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 96 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -65,6 +65,9 @@ PASSED  tests/contract/test_contract.py::test_install_area_crud[memory]
 PASSED  tests/contract/test_contract.py::test_pincode_timeout[memory]
 PASSED  tests/contract/test_contract.py::test_a_lesson_must_come_from_a_person[memory]
 PASSED  tests/contract/test_contract.py::test_the_prompt_uses_the_internet_the_file_and_the_screen[memory]
+PASSED  tests/contract/test_contract.py::test_a_second_offer_for_the_same_issue_is_sent_back_with_a_hint[memory]
+PASSED  tests/contract/test_contract.py::test_taking_a_district_off_the_list_is_written_to_the_shared_memory[memory]
+PASSED  tests/contract/test_contract.py::test_the_memory_rule_list_is_served_and_matches_the_server[memory]
 PASSED  tests/contract/test_envelope.py::test_bad_arguments_get_the_envelope[memory]
 PASSED  tests/contract/test_envelope.py::test_unknown_ids_get_not_found[memory]
 PASSED  tests/contract/test_envelope.py::test_bad_pincode_is_a_validation_error[memory]

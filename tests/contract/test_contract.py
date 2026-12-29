@@ -227,3 +227,62 @@ def test_the_prompt_uses_the_internet_the_file_and_the_screen(mcp):
     for tool in ("pincode_lookup", "install_area_read", "commitment_record", "show_memory"):
         assert tool in text
     assert "560034" in text and "ord-nimbus-40" in text
+
+
+def test_a_second_offer_for_the_same_issue_is_sent_back_with_a_hint(mcp):
+    # Blank memory: only the company's records.
+    assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
+    # Customer care sets up the credit without writing that it's handling the ticket.
+    credit = mcp.call("support", "commitment_record", {
+        "kind": "decision", "what": "₹10,000 goodwill credit to Nimbus Kitchens", "about": ["tkt-311"],
+        "terms": {"credit": 10000}, "reason": "Six ovens came nine days late"})
+    assert credit["ok"], credit
+    # The server writes down that Customer care is handling it, since whoever gives a credit owns the issue.
+    handling = credit["also_recorded"]
+    assert handling["kind"] == "handling"
+    [held] = mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["being_handled"]
+    assert held["id"] == handling["id"] and held["made_by"] == "support-agent"
+    # Sales then offers a discount for the same late ovens, about the next order: sent back with a hint.
+    second = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": "10% discount on the follow-on order to make up for the late ovens",
+        "about": ["ord-nimbus-next"], "ends_when": "the 60-oven order is invoiced"})
+    err = assert_refused(second, "ALREADY_HANDLED")
+    assert "₹10,000" in err["message"] and "Customer care head" in err["message"]
+    assert err["next_action"]["tool"] == "commitment_record"
+    assert err["next_action"]["arguments"]["kind"] == "note" and err["next_action"]["arguments"]["on"] == handling["id"]
+    # Nothing was written for Sales, and a promise that isn't compensation still goes through.
+    assert not mcp.call("auditor", "memory_check", {"subject_id": "ord-nimbus-next"})["promises"]
+    ok = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": "Delivery of the 60 ovens in two batches", "about": ["ord-nimbus-next"],
+        "ends_when": "both batches are delivered"})
+    assert ok["ok"], ok
+
+
+def test_taking_a_district_off_the_list_is_written_to_the_shared_memory(mcp):
+    assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
+    out = mcp.call("install", "install_area_remove", {"district": "Mysore", "reason": "Our Mysuru crew moved to Hubballi"})
+    assert out["ok"] and out["recorded"]["kind"] == "decision"
+    # Sales sees it before promising anything, with Installation's reason.
+    [decision] = mcp.call("sales", "memory_check", {"subject_id": "cust-nimbus"})["decisions"]
+    assert decision["what"] == "Ovenly no longer installs in Mysore"
+    assert decision["reason"] == "Our Mysuru crew moved to Hubballi" and decision["owner"] == "installation"
+    # Putting the district back closes that decision, and the auditor can still read why it was closed.
+    assert mcp.call("install", "install_area_add", {"district": "Mysore", "state": "Karnataka", "aliases": ["Mysuru"]})["ok"]
+    assert mcp.call("sales", "memory_check", {"subject_id": "cust-nimbus"})["decisions"] == []
+    [closed] = mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus", "include_closed": True})["closed"]
+    assert closed["closed_reason"] == "Mysore is back on the install-area list"
+
+
+def test_the_memory_rule_list_is_served_and_matches_the_server(mcp):
+    from commitmentos.errors import CODES
+
+    policy = mcp.http("GET", "/data/policy").json()
+    assert policy["test"] == "Would another team act differently if they knew it?"
+    fixed, judged, checks = policy["layers"]
+    tools = set(mcp.tools())
+    for rule in fixed["rules"]:  # every fixed rule names a real tool or the approvals screen
+        assert rule["tool"] in tools or rule["tool"] == "approvals screen", rule
+    assert len(judged["rules"]) >= 5
+    for rule in checks["rules"]:  # every check names a real error code
+        assert rule["code"] in CODES, rule
+    assert any("crew note" in w for w in policy["own_work"])

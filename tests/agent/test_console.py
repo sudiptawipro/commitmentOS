@@ -190,7 +190,7 @@ def test_every_view_fits_one_laptop_frame():
         rule = re.search(re.escape(inner) + r"\s*\{([^}]*)\}", block)
         assert rule and ("overflow-y: auto" in rule.group(1) or "flex: 1" in rule.group(1)), inner
     page = (static / "console.html").read_text(encoding="utf-8")
-    for sub in ("parts", "msg", "tools", "tests"):
+    for sub in ("parts", "policy", "msg", "tools", "tests"):
         assert f'data-hsub="{sub}"' in page and f'id="h-{sub}"' in page
-    assert page.count('hpanel" id="h-') == 4
-    assert page.count('hpanel" id="h-') - page.count('" hidden>') <= 4  # only The parts shows at first
+    assert page.count('hpanel" id="h-') == 5
+    assert page.count('hpanel" id="h-') - page.count('" hidden>') <= 5  # only The parts shows at first
