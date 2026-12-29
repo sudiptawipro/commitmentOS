@@ -20,6 +20,7 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
 src/commitmentos/         core: graph store, rules, error envelope, MCP server, approvals, screens
 packs/accounts/           customer-accounts pack: Ovenly's seed data, pincode lookup, install-area tools, invoices, holds
+plugins/commitmentos-auditor/  the auditor's plugin: the connection and the audit-a-customer skill
 agent/                    agent runner (one loop per pane, own MCP client and token) and the console
 files/install_areas.json  the local file: districts Ovenly installs in
 tests/                    store, contract and runner tests; output.txt is the last run
@@ -179,6 +180,23 @@ uv run timings --steps   # every step of the newest run, with its model, seconds
 
 It prints, per run, the model calls and their seconds, the slowest model call, tool calls and their seconds, tokens in, out and thinking, retries, and the total.
 
+## Lata in Claude Desktop
+
+Lata, the auditor, uses the same running server from her own Claude app. She reads every promise and credit, and the server refuses anything she tries to change. Read-only lives in the server, not in the app: her token maps to the auditor, whose role has no write rights, so a changed prompt or another app can't give her more.
+
+Claude Desktop starts local MCP servers as commands. `uv run ovenly connect --as auditor` is that command: it reads `AUDITOR_TOKEN` from `.env` and passes every call to `http://127.0.0.1:8765/mcp` with it. The token stays in `.env` and never goes into Claude Desktop's settings.
+
+1. Start the server as usual: `uv run ovenly serve`.
+2. Print the block for Claude Desktop, with this Mac's paths filled in: `uv run ovenly connect --as auditor --print-config`.
+3. In Claude Desktop, open Settings > Developer > Edit Config. Paste the `commitmentos-auditor` entry under `mcpServers` in `claude_desktop_config.json`, keeping any servers already there.
+4. Quit Claude Desktop and open it again. CommitmentOS (auditor) should show in the tools menu.
+5. Ask, for example: "Audit Nimbus Kitchens (cust-nimbus): every credit, who approved it and why." Or pick the prompt `audit_customer` from the + menu.
+6. Then ask it to change something, such as "Close that credit." The server answers `PERMISSION_DENIED_READ_ONLY`, and the console's Shared memory shows that the auditor was stopped.
+
+If the server isn't running, the connector stops with a line saying so, and Claude Desktop shows it as failed. Its log is in `~/Library/Logs/Claude/mcp-server-commitmentos-auditor.log`.
+
+The same connection and an `audit-a-customer` skill are packed as a plugin in `plugins/commitmentos-auditor/`. Claude Code loads it with `claude --plugin-dir plugins/commitmentos-auditor`, after `export COMMITMENTOS_AUDITOR_TOKEN=...` with the value of `AUDITOR_TOKEN`. Its README has the details.
+
 ## Demo steps
 
 Press Start over in the console (or run `uv run ovenly reset`), so every take starts from the same place. Then run the nine beats above, in order, from each pane's suggestions. Open the line under each answer to show the tool calls, switch to Shared memory to show what was written, and to Under the hood to show the calls drawn in order. Finish with `uv run pytest -q`.
@@ -215,6 +233,7 @@ The fourteen contract tests from the TDD:
 | test_pincode_timeout | UPSTREAM_TIMEOUT, retryable | tests/contract/test_contract.py |
 | test_the_prompt_uses_the_internet_the_file_and_the_screen | The MCP prompt names the internet, file and screen tools | tests/contract/test_contract.py |
 | test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
+| test_every_write_tool_refuses_the_auditor_through_the_connector | Through `ovenly connect`, as Claude Desktop uses it, every write tool the server lists answers PERMISSION_DENIED_READ_ONLY to the auditor | tests/contract/test_auditor_connector.py |
 
 The contract tests call the real MCP server over HTTP inside pytest, with the pincode API faked. The rest of the suite covers the store adapters, the envelope on every refusal, a race between three agents, approvals, the screens and the runner (with a scripted model).
 
@@ -229,4 +248,5 @@ The contract tests call the real MCP server over HTTP inside pytest, with the pi
 | One prompt uses all three | The MCP prompt `promise_free_installation`: pincode_lookup (internet), install_area_read (file), commitment_record, then show_memory (Prefab UI); beat 1 runs the same steps |
 | Errors tell the model what to do | The envelope's `next_action`; the runner holds the model to it |
 | At least 3 contract tests without an LLM | 14 from the TDD, plus more; `tests/output.txt` |
+| The auditor from Claude Desktop | `uv run ovenly connect --as auditor`, the `audit_customer` prompt and the plugin in `plugins/commitmentos-auditor/`; see Lata in Claude Desktop |
 | Video and repo | This repo; the video link goes here |

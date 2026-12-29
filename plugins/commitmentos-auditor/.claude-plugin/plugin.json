@@ -1,0 +1,10 @@
+{
+  "name": "commitmentos-auditor",
+  "version": "0.1.0",
+  "description": "Lets an auditor read Ovenly's shared memory in CommitmentOS: promises, credits, who agreed and why. Read-only, enforced by the server.",
+  "author": {
+    "name": "Sudipta Das"
+  },
+  "repository": "https://github.com/sudiptawipro/commitmentOS",
+  "keywords": ["mcp", "audit", "shared-memory", "commitmentos"]
+}

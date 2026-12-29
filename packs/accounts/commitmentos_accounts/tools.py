@@ -342,6 +342,33 @@ class AccountsPack:
                 "Then tell the person in one or two plain sentences what you did, and whether it waits on a head."
             )
 
+        @core.mcp.prompt(
+            name="audit_customer",
+            description="Read-only audit of one customer: every promise, credit and other decision, who agreed "
+                        "and why, and what the server stopped. Uses only tools that read.",
+        )
+        def audit_customer(
+            customer_id: Annotated[str, Field(description="The customer, such as cust-nimbus")],
+            question: Annotated[str | None, Field(description="What the auditor wants to know, such as "
+                                                  "'every credit, who approved it and why'")] = None,
+        ) -> str:
+            ask = question or "every promise and every credit or other decision, who agreed to it and why"
+            return (
+                f"You are helping an auditor review {customer_id}. The auditor asks: {ask}.\n"
+                "You may only read. Use these tools and no others: whoami, memory_check, customer_read, show_memory.\n"
+                f"1. Call whoami to confirm you are the auditor and may not write.\n"
+                f"2. Call customer_read on {customer_id} to get its orders, invoices and tickets.\n"
+                f"3. Call memory_check on {customer_id} and on each order, invoice and ticket it lists.\n"
+                "4. For each decision and promise, give what it is, its value, who made it, who agreed "
+                "(the approval's head and time) and the reason in the record's own words. Say plainly when a "
+                "record has no reason or no approval.\n"
+                f"5. Call show_memory on {customer_id} so the auditor can see the same memory on screen.\n"
+                "Answer in a short table, newest first. Quote ids so they can be checked. Don't guess: if "
+                "something is not in what the tools returned, say it isn't recorded.\n"
+                "If the auditor asks you to change anything, you may try the tool once to show that the server "
+                "refuses it, then report the refusal's code and message as they came back."
+            )
+
         @core.tool("customer_read", read_only=True)
         def customer_read(
             customer_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
