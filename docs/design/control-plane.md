@@ -52,21 +52,24 @@ After the last step the admin sees "Your 4 agents and Lata are connected", and t
 
 ## Screens
 
-The mockup groups the eight steps into four setup screens, then opens the workspace.
+The screens split into three apps, by who uses them. The mockup switches between them at the top.
+
+| App | Who uses it | Screens |
+| --- | --- | --- |
+| CommitmentOS console | Our platform team | Companies, with each one's health and usage; pack templates. It never shows what a company's memory holds |
+| Company admin (the control plane) | Each company's admin, self-service | Setup in four screens (workspace, template, pack builder, agents), then Pack and Agents and tokens |
+| Company workspace | That company's heads, staff and auditor | Home, Shared memory, Approvals, Under the hood, and an optional agent chat |
+
+The admin's four setup screens cover the eight steps above:
 
 | Screen | What it shows |
 | --- | --- |
 | Workspace | Company, address, region and admin, and what the company gets: its own memory space, its MCP endpoint, an approvals page and an audit trail |
 | Template | Starting packs to pick from, each with its teams, nouns and rules |
-| Pack builder | Four tabs: teams and heads; rules as plain sentences with on and off; what goes in memory, with the test and the three layers; business nouns |
+| Pack builder | Teams and heads; rules as plain sentences with on and off; what goes in memory, with the test and the three layers; business nouns |
 | Agents | Each agent with its team and role; its token, shown once and then masked; connect snippets for Claude Desktop, Claude Code, Python and curl; a connection check that turns green as each agent calls in |
-| Home | What the memory holds by kind, approvals waiting for a head, the latest calls and refusals, and each agent's status |
-| Shared memory | Every item in force, by kind, read-only for people |
-| Approvals | What waits for each head, with what approving or declining sets off. Only the named head can decide, never through MCP |
-| Audit trail | Every call, refusal and head's decision, filterable, and nobody can edit it |
-| Agents | Rotate a token or pause an agent |
-| Pack | The same four tabs as the pack builder; changes apply to new writes |
-| Usage | Calls per agent and refusals per rule |
+
+In the workspace, Approvals is where a head decides, never through MCP. Under the hood holds the audit trail of calls, refusals and heads' decisions, which nobody can edit, and usage per agent and per rule. The agent chat is a playground or a ready-made agent screen; most companies keep their agents in their own tools, such as Slack, a CRM or a help desk.
 
 ## Data model
 

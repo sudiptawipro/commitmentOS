@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CommitmentOS control plane, mockup</title>
-<meta name="claude:search" content="A clickable product mockup of the CommitmentOS control plane. Ovenly's admin creates a workspace with its own memory space and MCP endpoint, picks the B2B equipment seller template, edits the pack (teams and heads, rules as plain sentences, what goes in memory, business nouns), registers four agents and an auditor with one-time tokens and connect snippets, watches each connect, then lands on a home screen with memory by kind, approvals for heads, an audit trail and usage. Made-up data.">
+<meta name="claude:search" content="A clickable product mockup of CommitmentOS as three apps: the CommitmentOS console for the platform team (companies, health, usage, pack templates, never a company's memory), the company admin where Ovenly onboards itself, and the company workspace where heads and staff see shared memory, approvals, under the hood and an optional agent chat playground. Ovenly's admin creates a workspace with its own memory space and MCP endpoint, picks the B2B equipment seller template, edits the pack (teams and heads, rules as plain sentences, what goes in memory, business nouns), registers four agents and an auditor with one-time tokens and connect snippets, watches each connect, then lands on a home screen with memory by kind, approvals for heads, an audit trail and usage. Made-up data.">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
@@ -31,7 +31,27 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
 .env.live{color:var(--good);background:var(--good-bg)}
 .me{width:32px;height:32px;border-radius:50%;background:var(--clay-bg);color:var(--clay-d);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 @media(max-width:640px){.ws small{display:none}.top{padding:0 14px;gap:10px}.logo span{display:none}}
-.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 92px)}
+.appbar{position:sticky;top:58px;z-index:19;display:flex;gap:8px;align-items:center;padding:8px 20px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.appbar::-webkit-scrollbar{display:none}
+.appbar .lbl{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;margin-right:4px}
+.apps{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;flex:none}
+.apps button{border:0;background:none;border-radius:9px;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer;white-space:nowrap;text-align:left;line-height:1.25}
+.apps button small{display:block;font-weight:500;font-size:11.5px}
+.apps button.on{background:var(--panel);color:var(--ink);box-shadow:var(--sh)}
+.apps .shn{display:none}
+@media(max-width:640px){.appbar{padding:8px 12px}.appbar .lbl{display:none}.apps button small,.apps .lg{display:none}.apps .shn{display:inline}.apps{flex:1}.apps button{flex:1;text-align:center}}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 150px)}
+.side .grp{display:none}.side .grp.on{display:contents}
+.health{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px 20px}
+@media(max-width:700px){.health{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.health div{background:var(--soft);border-radius:10px;padding:10px 12px}.health span{font-size:12px;color:var(--muted);font-weight:600}.health b{display:block;font-size:18px;font-family:"Source Serif 4",Georgia,serif}
+.chat{display:flex;flex-direction:column;gap:12px;padding:18px 20px;min-height:300px}
+.msg{max-width:min(560px,88%);padding:11px 14px;border-radius:14px;font-size:14.5px}
+.msg.u{align-self:flex-end;background:var(--clay-bg);border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.msg .used{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.composer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.composer .in{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--muted)}
 .side{border-right:1px solid var(--line);padding:18px 12px;background:var(--panel)}
 .side h5{margin:14px 10px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 .side button{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:9px;font-weight:500;color:var(--ink2);cursor:pointer;font-size:14.5px}
@@ -41,7 +61,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
 .side button[disabled]{opacity:.45;cursor:default}
 .side .lock{font-size:11.5px;color:var(--muted);margin:10px 10px 0}
 .content{padding:26px clamp(16px,3vw,40px) 60px;max-width:1180px;width:100%}
-@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:sticky;top:58px;z-index:15;display:flex;gap:4px;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}.side::-webkit-scrollbar{display:none}.side h5,.side .lock{display:none}.side button{width:auto;white-space:nowrap;flex:none;gap:6px}}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:sticky;top:116px;z-index:15;display:flex;gap:4px;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}.side::-webkit-scrollbar{display:none}.side h5,.side .lock{display:none}.side button{width:auto;white-space:nowrap;flex:none;gap:6px}}
 .stepper{display:flex;gap:6px;margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
 .stepper::-webkit-scrollbar{display:none}
 .st{display:flex;align-items:center;gap:8px;flex:none;padding:7px 12px 7px 7px;border-radius:999px;background:var(--soft);font-size:13.5px;font-weight:600;color:var(--muted);border:0;cursor:pointer}
@@ -197,25 +217,43 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#D97757"/><circle cx="9" cy="10" r="2.6" fill="#fff"/><circle cx="19" cy="10" r="2.6" fill="#fff"/><circle cx="14" cy="19" r="2.6" fill="#fff"/><path d="M9 10H19L14 19Z" fill="none" stroke="#fff" stroke-width="1.4"/></svg>
     <span>CommitmentOS</span>
   </div>
-  <div class="ws"><i>O</i>Ovenly <small>· India, Mumbai</small></div>
+  <div class="ws" id="wschip"><i>O</i><span id="wsname">Ovenly</span> <small id="wssub">· Admin</small></div>
   <div class="sp"></div>
   <span class="env" id="envpill">Setting up</span>
-  <div class="me" title="Priya, operations at Ovenly">PR</div>
+  <div class="me" id="me" title="Priya, operations at Ovenly">PR</div>
 </div>
 
+<div class="appbar"><span class="lbl">Three apps, by who uses them</span><div class="apps" id="apps">
+  <button data-app="console"><span class="lg">CommitmentOS console</span><span class="shn">Our console</span><small>Our platform team</small></button>
+  <button data-app="admin" class="on"><span class="lg">Ovenly admin</span><span class="shn">Admin</span><small>Ovenly's admin sets it up</small></button>
+  <button data-app="ws"><span class="lg">Ovenly workspace</span><span class="shn">Workspace</span><small>Ovenly's heads and staff</small></button>
+</div></div>
 <div class="shell">
   <aside class="side" id="side">
-    <h5>Set up</h5>
-    <button data-go="setup" class="on" id="setupbtn">Set up Ovenly <span class="ct" id="stepct">1/4</span></button>
-    <h5>Workspace</h5>
-    <button data-go="home" disabled>Home</button>
-    <button data-go="memory" disabled>Shared memory</button>
-    <button data-go="approvals" disabled>Approvals <span class="ct" id="apct">2</span></button>
-    <button data-go="audit" disabled>Audit trail</button>
-    <button data-go="agents" disabled>Agents</button>
-    <button data-go="pack" disabled>Pack</button>
-    <button data-go="usage" disabled>Usage</button>
-    <p class="lock" id="lock">Opens once setup is done.</p>
+    <div class="grp" data-app="console">
+      <h5>Platform</h5>
+      <button data-go="companies">Companies <span class="ct">3</span></button>
+      <button data-go="templates">Pack templates</button>
+      <p class="lock">We see each company's health and usage, never its memory.</p>
+    </div>
+    <div class="grp on" data-app="admin">
+      <h5>Set up</h5>
+      <button data-go="setup" class="on" id="setupbtn">Set up Ovenly <span class="ct" id="stepct">1/4</span></button>
+      <h5>Settings</h5>
+      <button data-go="pack">Pack</button>
+      <button data-go="agents">Agents and tokens</button>
+      <p class="lock">Only Ovenly's admin sees these.</p>
+    </div>
+    <div class="grp" data-app="ws">
+      <h5>Ovenly</h5>
+      <button data-go="home">Home</button>
+      <button data-go="memory">Shared memory</button>
+      <button data-go="approvals">Approvals <span class="ct" id="apct">2</span></button>
+      <button data-go="audit">Under the hood</button>
+      <h5>Playground</h5>
+      <button data-go="chat">Agent chat</button>
+      <p class="lock">Ovenly's heads, staff and auditor sign in here.</p>
+    </div>
   </aside>
 
   <main class="content">
@@ -331,14 +369,37 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
           </div>
         </div>
       </div>
-      <div class="actions"><button class="btn" data-back>Back</button><button class="btn pri" id="finish" disabled>Open Ovenly's control plane</button></div>
+      <div class="actions"><button class="btn" data-back>Back</button><button class="btn pri" id="finish" disabled>Open Ovenly's workspace</button></div>
     </div>
+  </section>
+
+  <section class="view" id="v-companies">
+    <div class="eyebrow">CommitmentOS console</div>
+    <h1 class="h1">Companies on the platform</h1>
+    <p class="lead">Each company has its own memory space and endpoint. We see whether it's healthy and how much it uses, never what its memory holds.</p>
+    <div class="card" style="margin-bottom:18px"><div class="rows" id="cos"></div></div>
+    <div class="card" id="cohealth"></div>
+  </section>
+
+  <section class="view" id="v-templates">
+    <div class="eyebrow">CommitmentOS console</div>
+    <h1 class="h1">Pack templates</h1>
+    <p class="lead">Templates are where a company starts. Each company then keeps its own copy, so changing a template never changes a company's rules.</p>
+    <div class="card"><div class="rows" id="tplrows"></div></div>
+  </section>
+
+  <section class="view" id="v-chat">
+    <div class="eyebrow">Playground · optional</div>
+    <h1 class="h1">Agent chat</h1>
+    <p class="lead">Most companies keep their agents in their own tools, like Slack, a CRM or a help desk. This ready-made chat is for trying the memory, or for teams that don't have an agent yet.</p>
+    <div class="tabs" id="chattabs"><button class="on" data-ch="0">Ravi · Sales</button><button data-ch="1">Meera · Customer care</button><button data-ch="2">Anita · Finance</button></div>
+    <div class="card"><div class="chat" id="chat"></div><div class="composer"><div class="in">Message the agent</div><button class="btn pri">Send</button></div></div>
   </section>
 
   <section class="view" id="v-home">
     <div class="hero">
-      <div><div class="eyebrow">Ovenly · live</div><h2>Your 4 agents and Lata are connected</h2><p>Agents do the work in your own tools. This is where people watch what the memory holds, approve what needs a head, and audit every call.</p></div>
-      <button class="btn" data-go="audit">Open the audit trail</button>
+      <div><div class="eyebrow">Ovenly workspace</div><h2>Your 4 agents and Lata are connected</h2><p>Agents do the work in Ovenly's own tools. This is where Ovenly's people see what the memory holds, approve what needs a head, and look under the hood.</p></div>
+      <button class="btn" data-go="audit">Look under the hood</button>
     </div>
     <div class="cols4" style="margin-bottom:18px">
       <div class="card kpi"><span>In memory now</span><b>9</b><small>items across 6 kinds</small></div>
@@ -385,26 +446,31 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
   </section>
 
   <section class="view" id="v-audit">
-    <div class="eyebrow">Audit trail</div>
+    <div class="eyebrow">Under the hood</div>
     <h1 class="h1">Every call, refusal and approval</h1>
-    <p class="lead">Kept for the life of the workspace. Nobody, the admin included, can edit it.</p>
+    <p class="lead">The audit trail is kept for the life of the workspace, and nobody, the admin included, can edit it. Lata, the auditor, reads it here.</p>
     <div class="card">
       <div class="filters" id="filters">
         <button class="on" data-f="all">All</button><button data-f="saved">Saved</button><button data-f="hint">Sent back with a hint</button><button data-f="blocked">Blocked by a rule</button><button data-f="head">Heads' decisions</button>
       </div>
       <div class="ev" id="evfull"></div>
     </div>
+    <h3 style="font-size:20px;margin:26px 0 12px">This month</h3>
+    <div class="cols">
+      <div class="card"><div class="ch"><h3>Calls by agent</h3><span class="r">4,912 in all</span></div><div class="hb" id="usage" style="padding:8px 0"></div></div>
+      <div class="card"><div class="ch"><h3>Stopped by rule</h3><span class="r">38 in all</span></div><div class="hb" id="usage2" style="padding:8px 0"></div></div>
+    
   </section>
 
   <section class="view" id="v-agents">
-    <div class="eyebrow">Agents</div>
+    <div class="eyebrow">Ovenly admin · Agents and tokens</div>
     <h1 class="h1">Who connects to Ovenly's memory</h1>
     <p class="lead">Rotate a token if it may have leaked; the old one stops at once. Pause an agent to stop its calls without losing what it wrote.</p>
     <div class="card"><div class="rows" id="agfull"></div></div>
   </section>
 
   <section class="view" id="v-pack">
-    <div class="eyebrow">Pack · B2B equipment seller, version 3</div>
+    <div class="eyebrow">Ovenly admin · Pack, from B2B equipment seller version 3</div>
     <h1 class="h1">How Ovenly's memory is shaped</h1>
     <p class="lead">Changes apply to new writes. Items already in memory keep the rules they were saved under.</p>
     <div class="tabs" id="ptabs2">
@@ -416,15 +482,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
     <div id="pbody2"></div>
   </section>
 
-  <section class="view" id="v-usage">
-    <div class="eyebrow">Usage</div>
-    <h1 class="h1">This month</h1>
-    <p class="lead">Calls per agent and what the server stopped. Most refusals come with a next step the agent then takes.</p>
-    <div class="cols">
-      <div class="card"><div class="ch"><h3>Calls by agent</h3><span class="r">4,912 in all</span></div><div class="hb" id="usage" style="padding:8px 0"></div></div>
-      <div class="card"><div class="ch"><h3>Stopped by rule</h3><span class="r">38 in all</span></div><div class="hb" id="usage2" style="padding:8px 0"></div></div>
-    </div>
-  </section>
+
 
   </main>
 </div>
@@ -445,9 +503,18 @@ const mask=t=>t.slice(0,9)+'••••••••••••'+t.slice(-4);
 const av=(c,l)=>`<span class="av" style="background:${C[c][0]};color:${C[c][1]}">${l}</span>`;
 const bar=(label,v,max,color)=>`<div><span>${label}</span><span class="tr"><i style="width:${v/max*100}%;background:${color}"></i></span><b>${v.toLocaleString('en-IN')}</b></div>`;
 
-let unlocked=false;
-function go(v){if(!unlocked&&v!=='setup')return;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('#side button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));window.scrollTo({top:0})}
+const APP={console:{home:'companies',name:'CommitmentOS',sub:'· Platform team',i:'C',me:'PT',meT:'CommitmentOS platform team',env:['Platform','live']},
+ admin:{home:'setup',name:'Ovenly',sub:'· Admin',i:'O',me:'PR',meT:'Priya, Ovenly admin',env:null},
+ ws:{home:'home',name:'Ovenly',sub:'· Workspace',i:'O',me:'SH',meT:'Signed in as the Sales head',env:['Live','live']}};
+const VIEWAPP={companies:'console',templates:'console',setup:'admin',pack:'admin',agents:'admin',home:'ws',memory:'ws',approvals:'ws',audit:'ws',chat:'ws'};
+let app='admin',setupDone=false;
+function setApp(a,v){app=a;const A=APP[a];$$('#apps button').forEach(b=>b.classList.toggle('on',b.dataset.app===a));$$('#side .grp').forEach(g=>g.classList.toggle('on',g.dataset.app===a));
+ $('#wschip i').textContent=A.i;$('#wsname').textContent=A.name;$('#wssub').textContent=A.sub;$('#me').textContent=A.me;$('#me').title=A.meT;
+ const env=a==='admin'?(setupDone?['Set up','live']:['Setting up','']):A.env;$('#envpill').textContent=env[0];$('#envpill').classList.toggle('live',env[1]==='live');
+ go(v||A.home)}
+function go(v){if(VIEWAPP[v]!==app){setApp(VIEWAPP[v],v);return}$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('#side button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));window.scrollTo({top:0})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.disabled)go(b.dataset.go)});
+$('#apps').onclick=e=>{const b=e.target.closest('button');if(b)setApp(b.dataset.app)};
 
 let step=0,maxStep=0,ran=false;
 function setStep(i){step=Math.max(0,Math.min(3,i));$$('#v-setup .sub').forEach(s=>s.classList.toggle('on',+s.dataset.step===step));
@@ -543,14 +610,14 @@ function connRows(){$('#conn').innerHTML=AG.map((a,i)=>{const s=st[i];return `<d
 function runCheck(){ran=true;$('#check').disabled=true;AG.forEach((a,i)=>{setTimeout(()=>{st[i]='run';connRows()},400+i*650);setTimeout(()=>{st[i]='ok';connRows();if(i===AG.length-1){$('#finish').disabled=false;$('#check').disabled=false;$('#check').textContent='Run again';toast('All 5 agents connected')}},1000+i*650)})}
 $('#check').onclick=()=>{st.fill('wait');connRows();runCheck()};
 connRows();agentRows();tokenBox();snippet();
-$('#finish').onclick=()=>{unlocked=true;$$('#side button').forEach(b=>b.disabled=false);$('#lock').style.display='none';$('#setupbtn').innerHTML='Setup <span class="pill good" style="padding:0 7px">Done</span>';$('#envpill').textContent='Live';$('#envpill').classList.add('live');go('home')};
+$('#finish').onclick=()=>{setupDone=true;$('#setupbtn').innerHTML='Setup <span class="pill good" style="padding:0 7px">Done</span>';setApp('ws','home');toast("Ovenly's workspace is live")};
 
 const KINDS=[['Promises',2,'k1'],["Who's handling what",1,'k2'],['Decisions and why',3,'k3'],["What we've learned",1,'k4'],['Plans',1,'k5'],['Notes',1,'k6']];
 $('#bars').innerHTML=KINDS.map(k=>bar(k[0],k[1],3,`var(--${k[2]})`)).join('');
 const APPR=[
  {h:'Free installation on the 40-oven order',who:'Sales head',ask:'Sales agent, for Ravi',why:'Nimbus Kitchens, Koramangala kitchen. Worth ₹15,000, the installation line on invoice 902.',tags:['Promise','₹15,000','waiting 2 h'],yes:'Approving keeps the installation line off every invoice for this order.',no:'Declining tells Ravi in his chat.'},
  {h:'Hold on Nimbus Kitchens for invoice 881',who:'Sales head',ask:'Finance agent, for Anita',why:"Crosses Sales's plan: an extra week on invoice 881 while the 60-oven order is signed.",tags:['Crosses a plan','Invoice 881','waiting 40 min'],yes:'Approving puts the account on hold now.',no:"Declining keeps Sales's plan, and Anita is told why."}];
-function apprHTML(full){return APPR.map((a,i)=>`<div class="appr ${a.done?'done':''}"><div class="top2"><h4>${a.h}</h4><span class="pill clay">For the ${a.who}</span></div><p>${a.why} Asked by the ${a.ask}.</p><div class="meta">${a.tags.map(t=>`<span class="pill">${t}</span>`).join('')}</div>${a.done?`<span class="pill ${a.done==='Approved'?'good':'bad'}"><span class="dot"></span>${a.done} by the ${a.who} just now</span>`:`${full?`<p class="small muted" style="margin:0 0 10px">${a.yes} ${a.no}</p>`:''}<div class="btns"><button class="btn sm good" data-ap="${i}" data-d="Approved">Approve as Sales head</button><button class="btn sm bad" data-ap="${i}" data-d="Declined">Decline</button></div>`}</div>`).join('')+`<div class="note" style="margin:0;border-radius:0 0 var(--r) var(--r)"><span>Only the named head can decide. Priya, as admin, sees these but can't decide for a head. <b>This mockup lets you press as the Sales head.</b></span></div>`}
+function apprHTML(full){return APPR.map((a,i)=>`<div class="appr ${a.done?'done':''}"><div class="top2"><h4>${a.h}</h4><span class="pill clay">For the ${a.who}</span></div><p>${a.why} Asked by the ${a.ask}.</p><div class="meta">${a.tags.map(t=>`<span class="pill">${t}</span>`).join('')}</div>${a.done?`<span class="pill ${a.done==='Approved'?'good':'bad'}"><span class="dot"></span>${a.done} by the ${a.who} just now</span>`:`${full?`<p class="small muted" style="margin:0 0 10px">${a.yes} ${a.no}</p>`:''}<div class="btns"><button class="btn sm good" data-ap="${i}" data-d="Approved">Approve</button><button class="btn sm bad" data-ap="${i}" data-d="Declined">Decline</button></div>`}</div>`).join('')+`<div class="note" style="margin:0;border-radius:0 0 var(--r) var(--r)"><span>You're signed in as the <b>Sales head</b>, so you see what waits for you. Only the named head can decide, and no agent can approve through MCP.</span></div>`}
 const EV=[
  ['10:42','Finance agent','account_hold on Nimbus Kitchens',"Crosses Sales's plan on invoice 881; next step: ask the Sales head",'hint','CROSSES_PLAN'],
  ['10:41','Finance agent','memory_check on invoice 881','2 items in force, 1 plan','saved','Read'],
@@ -573,6 +640,23 @@ const MEMC=[['Promises','k1',[['Free installation on the 40-oven order','Sales �
 $('#memcols').innerHTML=MEMC.map(m=>`<div class="card memcol"><div class="lh" style="background:var(--${m[1]})"><b>${m[0]}</b><span class="pill" style="background:var(--panel)">${m[2].length}</span></div>${m[2].map(i=>`<div class="it">${i[0]}<small>${i[1]}</small></div>`).join('')}</div>`).join('');
 $('#usage').innerHTML=AG.map(a=>bar(a.p+' · '+a.t,a.calls,1820,C[a.c][1])).join('');
 $('#usage2').innerHTML=[['Already handled',14],['Promise in force',9],['Crosses a plan',6],['Reads only',5],['Reason missing',4]].map(r=>bar(r[0],r[1],14,'var(--clay)')).join('');
+
+const COS=[
+ {n:'Ovenly',i:'O',bg:'#D97757',tpl:'B2B equipment seller',st:['Live','good'],ag:5,calls:'1,284',h:[['Requests answered','99.98%'],['Median reply','28 ms'],['Calls this week','1,284'],['Memory size','9 items, 1.2 MB']],note:'Healthy. Refusals are steady, and each came with a next step.'},
+ {n:'Pagewise',i:'P',bg:'#3F6FA8',tpl:'Software incident response',st:['Live','good'],ag:9,calls:'6,410',h:[['Requests answered','99.95%'],['Median reply','34 ms'],['Calls this week','6,410'],['Memory size','212 items, 18 MB']],note:'Refusals doubled on Tuesday after their admin turned on a new rule. Worth a word with their admin.',warn:1},
+ {n:'Harbor Clinics',i:'H',bg:'#3E6B4A',tpl:'Clinic front desk',st:['Setting up, step 3 of 4','warn'],ag:0,calls:'0',h:[['Requests answered','none yet'],['Median reply','none yet'],['Calls this week','0'],['Memory size','empty']],note:'Their admin is shaping the pack. No agent has connected yet.'}];
+let co=0;
+function renderCos(){$('#cos').innerHTML=COS.map((c,k)=>`<div style="cursor:pointer;${k===co?'background:var(--soft)':''}" data-co="${k}"><span class="av" style="background:${c.bg};color:#fff;border-radius:9px">${c.i}</span><div class="grow"><b>${c.n}</b><div class="small muted">${c.tpl} · ${c.ag} agents · ${c.calls} calls this week</div></div><span class="pill ${c.st[1]}"><span class="dot"></span>${c.st[0]}</span>${c.warn?'<span class="pill warn">Refusals up</span>':''}</div>`).join('');
+ const c=COS[co];$('#cohealth').innerHTML=`<div class="ch"><h3>${c.n}: health and usage</h3><span class="r">Its own memory space and endpoint</span></div><div class="health">${c.h.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div><div class="note" style="margin:0 20px 18px"><span>${c.note} <b>What ${c.n}'s memory holds is not shown here.</b> Only ${c.n}'s own people can read it, in their workspace.</span></div>`;
+ $$('[data-co]').forEach(r=>r.onclick=()=>{co=+r.dataset.co;renderCos()})}
+renderCos();
+$('#tplrows').innerHTML=[['B2B equipment seller','Version 3','Sales, Customer care, Finance, Installation, Audit','1 company'],['Software incident response','Version 2','On-call, Support, Comms, Account','1 company'],['Clinic front desk','Version 1','Front desk, Billing, Care coordination','1 company setting up'],['Stock and suppliers','Draft','Buying, Stores, Finance','Not offered yet']].map(t=>`<div><div class="grow"><b>${t[0]}</b><div class="small muted">${t[2]}</div></div><span class="pill">${t[1]}</span><span class="pill ${t[3].startsWith('Not')?'':'clay'}">${t[3]}</span><button class="btn sm">Edit template</button></div>`).join('');
+const CHATS=[
+ [['u','Nimbus is opening a kitchen at 560034. Can we confirm free installation on their 40-oven order?'],['a',"Koramangala is in Bengaluru Urban, and we install there. I've saved the free installation as a promise. It's worth ₹15,000, so it now waits for the Sales head.",['pincode_lookup','install_area_read','commitment_record'],'Used shared memory']],
+ [['u','Nimbus says two ovens came nine days late. Their lunch rush is 12 to 3, so no calls then.'],['a',"I'm on the complaint for Customer care, and every team now sees no calls between 12 and 3. A ₹10,000 goodwill credit is set up and waits for the Customer care head.",['memory_check','commitment_record'],'Used shared memory']],
+ [['u',"Send this week's invoice to Nimbus, and book a reminder call for 1:30."],['a','Invoice 902 went out without the installation line, because Sales promised free installation. I moved the call to after 3, since Nimbus asked for no calls between 12 and 3.',['memory_check','invoice_send'],'Used shared memory']]];
+function renderChat(k){$('#chat').innerHTML=CHATS[k].map(m=>`<div class="msg ${m[0]}">${m[1]}${m[2]?`<div class="used">${m[2].map(t=>`<span class="pill mono" style="font-size:11px">${t}</span>`).join('')}<span class="pill clay">${m[3]}</span></div>`:''}</div>`).join('');$$('#chattabs button').forEach((b,i)=>b.classList.toggle('on',i===k))}
+$('#chattabs').onclick=e=>{const b=e.target.closest('button');if(b)renderChat(+b.dataset.ch)};renderChat(0);
 setStep(0);
 }
 </script>
