@@ -5,7 +5,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 
 const GROUPS = [
   ["Memory", "var(--k-promise)", "#D97757", [
-    ["memory_check", "Reads everything in force about a customer, order, invoice or ticket. Every agent calls it before it acts."],
+    ["memory_check", "Reads everything in force about a customer, order, invoice or ticket. Every agent calls it before it acts. With include_closed, it adds what was kept, withdrawn or declined, for an audit."],
     ["commitment_record", "Writes a promise, who's handling what, a decision with its reason, a lesson, a plan or a note. The rules run first."],
     ["commitment_update", "Changes an item. Refused if someone changed it since you read it."],
     ["commitment_close", "Closes an item as kept or withdrawn, with a reason."]]],

@@ -53,6 +53,8 @@ FIELD_EXAMPLES: dict[str, str] = {
 EXCLUSIVE_KINDS = ("handling",)
 
 CLOSE_OUTCOMES = {"kept": "kept", "withdrawn": "closed"}
+# Statuses a commitment ends in. memory_check returns them only when asked for history.
+CLOSED_STATUSES = ("kept", "closed", "declined")
 
 
 def now() -> str:

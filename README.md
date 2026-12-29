@@ -55,7 +55,7 @@ Fourteen tools. Each returns `{"ok": true, ...}` or the error envelope below.
 | Tool | Part | What it does |
 |---|---|---|
 | whoami | core | The caller's agent id, team and whether it may write |
-| memory_check | core | Every live commitment linked to a customer, order, invoice or ticket |
+| memory_check | core | Every live commitment linked to a customer, order, invoice or ticket, with its approvals. With `include_closed`, also what was kept, withdrawn or declined, with who closed it, when and why (for audits) |
 | commitment_record | core | Writes a promise, handling item, decision, lesson, plan or note; takes a request_id |
 | commitment_update | core | Changes one, with expected_version |
 | commitment_close | core | Closes one as kept or withdrawn |

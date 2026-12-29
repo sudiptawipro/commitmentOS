@@ -56,7 +56,8 @@ def _apply_close(tx: GraphTx, approval: Node, target: Node, approver: Approver) 
     tx.update(
         target["id"],
         {"status": CLOSE_OUTCOMES.get(outcome, "closed"), "version": target["version"] + 1,
-         "updated_at": now(), "closed_reason": approval.get("reason")},
+         "updated_at": now(), "closed_reason": approval.get("reason"), "closed_by": approver.person_id,
+         "closed_at": now()},
     )
     return f"{approver.name} agreed to close as {outcome}: {target['what']}"
 
@@ -114,7 +115,9 @@ class Approvals:
             subjects = list(target.get("about_ids", []))
             if decision == "decline":
                 if approval["action"] == "agree":
-                    tx.update(target["id"], {"status": "declined", "version": target["version"] + 1, "updated_at": now()})
+                    tx.update(target["id"], {"status": "declined", "version": target["version"] + 1, "updated_at": now(),
+                                             "closed_reason": note or f"Declined by the {approver.name}",
+                                             "closed_by": approver.person_id, "closed_at": now()})
                 summary = f"{approver.name} declined {approval['action']}" + (f": {note}" if note else "")
                 return self._finish(tx, approval, approver, "declined", summary, note, subjects)
             if target["version"] != approval.get("target_version") or target.get("status") not in LIVE_STATUSES_SET:

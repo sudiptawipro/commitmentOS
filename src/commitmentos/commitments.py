@@ -29,6 +29,9 @@ _PUBLIC_FIELDS = (
     "on",
     "created_at",
     "updated_at",
+    "closed_reason",
+    "closed_by",
+    "closed_at",
 )
 
 
