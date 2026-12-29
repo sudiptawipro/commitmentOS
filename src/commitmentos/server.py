@@ -109,6 +109,8 @@ class CommitmentServer:
         self.service = MemoryService(store)
         self.approvals = Approvals(store, identities)
         self.mcp = FastMCP(name, instructions=INSTRUCTIONS)
+        # What goes into the shared memory: a pack sets it, the console's Under the hood shows it.
+        self.memory_policy: dict[str, Any] = {}
         self.mcp.add_middleware(EnvelopeMiddleware())
         self._register_core_tools()
         self.approvals.register_routes(self.mcp)
@@ -342,6 +344,13 @@ class CommitmentServer:
                     return insights_data(tx)
 
             return JSONResponse(await run_in_threadpool(read), headers={"Cache-Control": "no-store"})
+
+        @self.mcp.custom_route("/data/policy", methods=["GET"])
+        async def policy_json(request: Request) -> Response:
+            """What goes into the shared memory and who writes it, as the pack set it. Read only."""
+            from starlette.responses import JSONResponse
+
+            return JSONResponse(core.memory_policy, headers={"Cache-Control": "no-store"})
 
         @self.mcp.custom_route("/admin/reset", methods=["POST"])
         async def admin_reset(request: Request) -> Response:

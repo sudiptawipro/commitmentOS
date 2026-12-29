@@ -344,6 +344,9 @@ class Console:
             data["runs"] = console.run_logs(since=data.get("since"))
             return JSONResponse(data)
 
+        async def policy(request: Request) -> JSONResponse:
+            return JSONResponse(await console.server_json("/data/policy"))
+
         async def runlog(request: Request) -> JSONResponse:
             events = console.run_log(request.path_params["run_id"])
             if events is None:
@@ -428,6 +431,7 @@ class Console:
             Route("/static/{name}", static),
             Route("/api/memory", memory),
             Route("/api/insights", insights),
+            Route("/api/policy", policy),
             Route("/api/runlog/{run_id}", runlog),
             Route("/api/runs/{key}", poll),
         ])

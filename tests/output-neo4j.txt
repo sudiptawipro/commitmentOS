@@ -1,4 +1,4 @@
-CommitmentOS test run: 75 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 78 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
@@ -48,6 +48,9 @@ PASSED  tests/contract/test_contract.py::test_install_area_crud[neo4j]
 PASSED  tests/contract/test_contract.py::test_pincode_timeout[neo4j]
 PASSED  tests/contract/test_contract.py::test_a_lesson_must_come_from_a_person[neo4j]
 PASSED  tests/contract/test_contract.py::test_the_prompt_uses_the_internet_the_file_and_the_screen[neo4j]
+PASSED  tests/contract/test_contract.py::test_a_second_offer_for_the_same_issue_is_sent_back_with_a_hint[neo4j]
+PASSED  tests/contract/test_contract.py::test_taking_a_district_off_the_list_is_written_to_the_shared_memory[neo4j]
+PASSED  tests/contract/test_contract.py::test_the_memory_rule_list_is_served_and_matches_the_server[neo4j]
 PASSED  tests/contract/test_envelope.py::test_bad_arguments_get_the_envelope[neo4j]
 PASSED  tests/contract/test_envelope.py::test_unknown_ids_get_not_found[neo4j]
 PASSED  tests/contract/test_envelope.py::test_bad_pincode_is_a_validation_error[neo4j]

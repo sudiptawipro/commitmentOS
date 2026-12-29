@@ -264,3 +264,15 @@ button.link { background: none; border: 0; padding: 0; color: var(--clay-ink); t
 .worktag.own{color:light-dark(#5E5D59,#BFBAB0);background:light-dark(#F5F3EE,#2a2926)}
 .worktag.mem{color:light-dark(#A4502F,#F0A585);background:light-dark(#FBEDE6,#3a2a22);border-color:light-dark(#EBC3B0,#6b4433)}
 .seqsum{margin:2px 0 6px;font-size:13px;color:light-dark(#3D3D3A,#D9D5CC)}
+
+/* What goes in memory: the pack's three layers */
+.ptest{margin:0 0 10px;font-size:15px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pl{border:1px solid var(--line,#e5e0d6);border-top:4px solid var(--g);border-radius:12px;padding:10px 12px;background:var(--surface,transparent)}
+.plh{display:flex;align-items:center;gap:8px}.plh b{font-size:14px}.plh em{margin-left:auto;font-style:normal;font-size:11px;color:var(--g);font-weight:600}
+.pln{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--g);color:#fff;font-size:12px;font-weight:600}
+.plw{margin:6px 0;font-size:12.5px;color:light-dark(#6B6A65,#B0AEA5)}
+.pl ul{margin:0;padding-left:16px;font-size:13px;line-height:1.45}.pl li{margin:3px 0}.pl code{font-size:11px}.pl small{color:light-dark(#8A857A,#9A968C);font-size:11px}
+.pl .arrow{display:inline;width:auto;height:auto;margin:0;padding:0;border:0;background:none;color:var(--g)}
+.pown{margin-top:12px;padding:8px 12px;border-radius:10px;background:light-dark(#F5F3EE,#2a2926);font-size:13px}
+@media (max-width:1000px){.pgrid{grid-template-columns:1fr}}

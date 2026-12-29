@@ -49,6 +49,35 @@ GROUP_NAMES = {
 }
 
 
+_COMPENSATION_WORDS = ("discount", "credit", "goodwill", "compensat", "refund", "rebate", "% off", "percent off",
+                       "make it right", "make up for")
+
+
+def _customers_of(tx: GraphTx, ids: list[str]) -> list[str]:
+    found: list[str] = []
+    for start in ids:
+        frontier = [start]
+        for _ in range(3):
+            nxt = []
+            for node_id in frontier:
+                node = tx.get(node_id) or {}
+                if node.get("label") == "Customer":
+                    if node_id not in found:
+                        found.append(node_id)
+                    continue
+                nxt.extend(n["id"] for n in tx.out(node_id, "FOR"))
+            frontier = nxt
+    return found
+
+
+def _is_compensation(what: str, fields: dict[str, Any]) -> bool:
+    terms = fields.get("terms") or {}
+    if any(k in terms for k in ("credit", "discount", "refund")):
+        return True
+    text = (what or "").lower()
+    return any(w in text for w in _COMPENSATION_WORDS)
+
+
 def _when_words(iso: str | None) -> str:
     """A time as a person reads it, such as 28 Dec, 18:50, from an ISO timestamp."""
     from datetime import datetime
@@ -378,6 +407,8 @@ class MemoryService:
             for subject_id in about:
                 get_or_404(tx, subject_id, "customer, order, invoice or ticket")
             self._check_kind_allowed(tx, caller, kind)
+            if kind in ("promise", "decision") and _is_compensation(what, fields):  # rule 5, for a second offer
+                self._check_second_compensation(tx, caller, list(about))
             self._check_credit(kind, what, fields, args, list(about))
             for field in MUST_CARRY[kind]:
                 if field == "reason":
@@ -485,8 +516,70 @@ class MemoryService:
                     f"Saved as pending until the {approval['approver_name']} agrees. "
                     "Tell the person it is written down and waiting on that approval."
                 )
+            if kind == "decision" and (fields.get("terms") or {}).get("credit") is not None:
+                handling = self._handling_for_credit(tx, caller, node, list(about))
+                if handling:
+                    result["also_recorded"] = public(handling)
+                    result["also_recorded_note"] = (
+                        "Nobody was handling this yet, so the server also wrote down that your team is: "
+                        "whoever gives a credit owns the issue behind it.")
             tx.update(node["id"], {"result": result})
             return result
+
+    def _live_linked(self, tx: GraphTx, about: list[str]) -> list[dict[str, Any]]:
+        seen: dict[str, dict[str, Any]] = {}
+        for subject_id in about:
+            for item in check(tx, subject_id):
+                seen.setdefault(item["id"], item)
+        return list(seen.values())
+
+    def _check_second_compensation(self, tx: GraphTx, caller: Caller, about: list[str]) -> None:
+        """A second team offering something for an issue another team already made good on.
+        Without this, Sales offers a discount for the same late ovens Customer care gave a credit for."""
+        # Look from the customer, so a discount on the next order still finds the credit on the ticket.
+        linked = self._live_linked(tx, about + _customers_of(tx, about))
+        credits = [c for c in linked if c.get("kind") == "decision" and (c.get("terms") or {}).get("credit") is not None
+                   and c.get("owner") != caller.team]
+        if not credits:
+            return
+        credit = credits[0]
+        team = (tx.get(credit["owner"]) or {}).get("name", credit["owner"])
+        if credit.get("status") == "pending":
+            state = f"waiting on the {team} head's OK"
+        elif credit.get("agreed_by"):
+            state = f"in force, approved by the {(tx.get(credit['agreed_by']) or {}).get('name', credit['agreed_by'])}"
+        else:
+            state = "in force"
+        handling = next((c for c in linked if c.get("kind") == "handling" and c.get("owner") == credit["owner"]), None)
+        target = handling or credit
+        holder = target.get("made_by") or ""
+        holder_name = (tx.get(holder) or {}).get("name", holder)
+        amount = (credit.get("terms") or {}).get("credit")
+        raise Refusal(
+            "ALREADY_HANDLED",
+            f"{team} already made this good: a ₹{amount:,} credit, {state} ({credit['what']}). "
+            "Don't offer a second thing for the same issue; tell the person about the credit, "
+            f"and leave the {holder_name} a note.",
+            tool="commitment_record",
+            arguments={"kind": "note", "on": target["id"],
+                       "what": f"Note for the {holder_name}: <what you wanted to tell them>"},
+            details={"handled_by": holder, "credit_id": credit["id"], "credit": amount, "credit_status": credit.get("status"),
+                     "item_id": target["id"]},
+        )
+
+    def _handling_for_credit(self, tx: GraphTx, caller: Caller, credit: Node, about: list[str]) -> Node | None:
+        """A credit means the team that gives it owns the issue. If nobody is handling it yet, say so."""
+        if any(c.get("kind") == "handling" for c in self._live_linked(tx, about) if c["id"] != credit["id"]):
+            return None
+        team = (tx.get(caller.team) or {}).get("name", caller.team)
+        node = create_commitment(
+            tx, kind="handling", what=f"{team} is handling the issue behind the {credit['what']}",
+            made_by=caller.agent_id, owner=caller.team, about=about, status="in_force", request_id=None,
+            fields={"since": now()},
+        )
+        write_event(tx, actor=caller.agent_id, action="record_handling", target=node["id"], summary=node["what"],
+                    subjects=about)
+        return node
 
     def _load_owned(self, tx: GraphTx, caller: Caller, commitment_id: str) -> tuple[Node, str]:
         node = get_or_404(tx, commitment_id, "commitment")

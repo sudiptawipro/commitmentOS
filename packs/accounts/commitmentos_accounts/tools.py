@@ -19,7 +19,7 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from commitmentos.commitments import check, write_event
+from commitmentos.commitments import check, create_commitment, public, write_event
 from commitmentos.errors import Refusal
 from commitmentos.model import now
 from commitmentos.org import Caller
@@ -290,6 +290,31 @@ class AccountsPack:
                 details={"agent": caller.agent_id, "file": str(self.areas.path)},
             )
 
+    def _area_decision(self, tx: GraphTx, caller: Caller, district: str, reason: str) -> Node:
+        """A district off the list is news for every team that promises installs, so the server
+        writes it to the shared memory as Installation's decision, about every customer."""
+        customers = [c["id"] for c in tx.find("Customer")]
+        node = create_commitment(
+            tx, kind="decision", what=f"Ovenly no longer installs in {district}", made_by=caller.agent_id,
+            owner=caller.team, about=customers, status="in_force", request_id=None,
+            fields={"reason": reason, "terms": {"district": district, "install_area": "removed"}},
+        )
+        write_event(tx, actor=caller.agent_id, action="record_decision", target=node["id"], summary=node["what"],
+                    subjects=customers)
+        return node
+
+    def _close_area_decisions(self, tx: GraphTx, caller: Caller, district: str) -> list[str]:
+        closed = []
+        for node in tx.find("Commitment"):
+            terms = node.get("terms") or {}
+            if (node.get("kind") == "decision" and terms.get("install_area") == "removed"
+                    and str(terms.get("district", "")).lower() == district.lower() and node.get("status") == "in_force"):
+                tx.update(node["id"], {"status": "closed", "version": node["version"] + 1, "updated_at": now(),
+                                       "closed_reason": f"{district} is back on the install-area list",
+                                       "closed_by": caller.agent_id, "closed_at": now()})
+                closed.append(node["id"])
+        return closed
+
     def _file_event(self, tx: GraphTx, caller: Caller, action: str, summary: str) -> None:
         write_event(tx, actor=caller.agent_id, action=action, target=None, summary=summary,
                     details={"file": str(self.areas.path)})
@@ -319,6 +344,9 @@ class AccountsPack:
 
         core.on_reset(reset_demo)
         core.affects = self.affects
+        from commitmentos_accounts.policy import MEMORY_POLICY
+
+        core.memory_policy = MEMORY_POLICY
 
         @core.mcp.prompt(
             name="promise_free_installation",
@@ -441,13 +469,21 @@ class AccountsPack:
             with store.transaction() as tx:
                 pack._file_event(tx, caller, "install_area_add" if created else "install_area_update",
                                  f"{'Added' if created else 'Updated'} {entry['district']} in the install-area list")
-            return {"ok": True, "area": entry, "created": created, "file": str(pack.areas.path)}
+                reopened = pack._close_area_decisions(tx, caller, entry["district"])
+            out = {"ok": True, "area": entry, "created": created, "file": str(pack.areas.path)}
+            if reopened:
+                out["closed_in_memory"] = reopened
+            return out
 
         @core.tool("install_area_remove")
         def install_area_remove(
             district: Annotated[str, Field(description="The district to remove, such as Mysore")],
+            reason: Annotated[str, Field(description="Why, in the person's words, such as "
+                                         "'our Mysuru crew moved to Hubballi'")] = "",
         ) -> dict[str, Any]:
-            """Remove a district from the install-area list. Only the installation agent may do this."""
+            """Remove a district from the install-area list. Only the installation agent may do this.
+            The server also writes it to the shared memory as Installation's decision, with the reason,
+            so Sales and Customer care see it before they promise an install there."""
             caller = current_caller()
             pack._may_change_areas(caller)
             removed = pack.areas.remove(district)
@@ -458,4 +494,8 @@ class AccountsPack:
             with store.transaction() as tx:
                 pack._file_event(tx, caller, "install_area_remove",
                                  f"Removed {removed['district']} from the install-area list")
-            return {"ok": True, "removed": removed, "file": str(pack.areas.path)}
+                decision = pack._area_decision(tx, caller, removed["district"],
+                                               reason.strip() or "Installation took it off the install-area list")
+            return {"ok": True, "removed": removed, "file": str(pack.areas.path),
+                    "recorded": public(decision),
+                    "note": "Also written to the shared memory as Installation's decision, so every team sees it."}

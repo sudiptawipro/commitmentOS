@@ -308,7 +308,7 @@
     {
       "title": "Suresh takes Mysuru off the list",
       "day": "Wednesday",
-      "server": "The install-area file changes, so the next free-installation promise anyone tries for Mysuru is refused.",
+      "server": "The install-area file changes, and the server writes it to the shared memory as Installation's decision with the reason, so Sales sees it. The next free-installation promise for Mysuru is refused.",
       "runs": [
         {
           "pane": "install",

@@ -90,6 +90,7 @@
 <div id="v-hood" class="hood" hidden>
   <div class="subtabs inview" role="tablist" id="hsubtabs">
     <button type="button" role="tab" aria-selected="true" data-hsub="parts">The parts</button>
+    <button type="button" role="tab" aria-selected="false" data-hsub="policy">What goes in memory</button>
     <button type="button" role="tab" aria-selected="false" data-hsub="msg">One message, step by step</button>
     <button type="button" role="tab" aria-selected="false" data-hsub="tools">The 14 tools</button>
     <button type="button" role="tab" aria-selected="false" data-hsub="tests">Tests</button>
@@ -101,6 +102,7 @@
     <p class="seqsum" id="seqsum"></p>
     <div class="seqw" id="seq"></div></section>
   <section class="box hpanel" id="h-tools" hidden><div id="checks"></div></section>
+  <section class="box hpanel" id="h-policy" hidden><div id="policy"><p class="muted small">Loading the list from the server...</p></div></section>
   <section class="box hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
 </div>
 <div class="screen-panel" id="screen-panel" hidden role="dialog" aria-label="The Prefab screen from show_memory">
@@ -162,8 +164,19 @@ function beatOf(run) {
   return b ? {label: b.label, day: b.day, time: b.time} : null;
 }
 // What reaches the shared memory: the memory tools, and the two actions the server checks against it first.
+// install_area_add and install_area_remove count too: the server writes a district's change to the memory.
 const MEMORY_TOOLS = new Set(["memory_check", "commitment_record", "commitment_update", "commitment_close",
-  "show_memory", "approval_request", "invoice_send", "account_hold"]);
+  "show_memory", "approval_request", "invoice_send", "account_hold", "install_area_add", "install_area_remove"]);
+const FILE_TOOLS = new Set(["install_area_read", "install_area_add", "install_area_remove"]);
+// What a message's calls reached, for the title of the line under the answer.
+function reachedLabel(tools) {
+  const parts = [];
+  if (tools.some(t => FILE_TOOLS.has(t))) parts.push("Install-area file");
+  if (tools.includes("pincode_lookup")) parts.push("Pincode lookup");
+  if (tools.includes("customer_read")) parts.push("Company records");
+  if (tools.some(t => MEMORY_TOOLS.has(t))) parts.push("Shared memory");
+  return parts.join(" and ") || "Server";
+}
 function serverCalls(run) {
   const tools = (run.events || []).filter(e => e.kind === "tool_call" || e.kind === "tool_rejected").map(e => e.tool);
   return {all: tools.length, memory: tools.filter(t => MEMORY_TOOLS.has(t)).length};
@@ -249,7 +262,7 @@ function mcpHtml(run) {
     for (const v of Object.values(det)) if (typeof v === "string" && live[v] && !used.includes(live[v].what)) used.push(live[v].what);
   }
   const usedHtml = used.length ? `<div class="used">Used from memory: ${esc(used.join("; "))}</div>` : "";
-  return `<details class="mcp${n.rule ? " rule" : n.hint ? " hint" : ""}"><summary><b>Shared memory</b> ${esc(names)}${parts.length ? " · " + parts.join(" · ") : ""}</summary><ol>${rows}</ol>
+  return `<details class="mcp${n.rule ? " rule" : n.hint ? " hint" : ""}"><summary><b>${esc(reachedLabel(calls.map(c => c.tool)))}</b> ${esc(names)}${parts.length ? " · " + parts.join(" · ") : ""}</summary><ol>${rows}</ol>
     <button type="button" class="link hood-link" data-run="${esc(run.key || "")}">See it under the hood</button></details>${usedHtml}`;
 }
 
@@ -661,9 +674,17 @@ function showSub(s) {
   document.querySelectorAll("#subtabs [data-sub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sub === s)));
 }
 function showHood(h) {
-  for (const id of ["parts", "msg", "tools", "tests"]) $(`#h-${id}`).hidden = id !== h;
+  for (const id of ["parts", "policy", "msg", "tools", "tests"]) $(`#h-${id}`).hidden = id !== h;
+  if (h === "policy") loadPolicy();
   document.querySelectorAll("#hsubtabs [data-hsub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.hsub === h)));
   if (h === "msg") renderHood();
+}
+// What goes into the shared memory, as the server's pack sets it: three layers and what stays own work.
+async function loadPolicy() {
+  let d;
+  try { d = await (await fetch("/api/policy")).json(); } catch (e) { d = null; }
+  if (!d || !d.layers) { setHtml($("#policy"), `<p class="muted small">The server didn't send its list.</p>`); return; }
+  setHtml($("#policy"), window.CosHood.policyHtml(d));
 }
 function renderHood() {
   const done = allRuns.filter(r => r.done);
