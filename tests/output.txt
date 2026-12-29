@@ -1,4 +1,4 @@
-CommitmentOS test run: 85 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 87 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -7,6 +7,7 @@ PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_off
 PASSED  tests/agent/test_console.py::test_a_heads_answer_comes_back_to_the_asking_team_in_plain_words
 PASSED  tests/agent/test_console.py::test_a_teams_chat_stops_waiting_the_moment_the_head_answers
 PASSED  tests/agent/test_console.py::test_insights_leave_out_runs_from_before_the_last_start_over
+PASSED  tests/agent/test_console.py::test_every_view_fits_one_laptop_frame
 PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[memory]
 PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_names.py::test_every_pane_uses_the_one_name_for_its_team
@@ -77,6 +78,7 @@ PASSED  tests/contract/test_screens.py::test_memory_screen_tells_each_team_what_
 PASSED  tests/contract/test_screens.py::test_graph_lines_are_well_formed_for_every_kind_and_a_pending_approval[memory]
 PASSED  tests/contract/test_screens.py::test_after_beat_one_the_picture_is_the_promise_on_the_order_approved[memory]
 PASSED  tests/contract/test_screens.py::test_the_memory_page_opens_on_lanes_by_kind_that_fill_up[memory]
+PASSED  tests/contract/test_screens.py::test_refresh_calls_a_server_tool_inside_an_mcp_app[memory]
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

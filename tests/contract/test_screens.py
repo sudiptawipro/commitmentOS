@@ -44,8 +44,8 @@ def test_link_view_shows_records_and_live_items(mcp):
 
 def test_memory_screen_tells_each_team_what_to_respect(mcp):
     page = mcp.http("GET", "/screens/customer/cust-nimbus").text
-    for words in ("Before you act", "Timeline", "How it connects", "Don't work against Sales's plan",
-                  "Heard from Nimbus ops desk"):
+    for words in ("Ovenly", "Commercial ovens", "Nimbus Kitchens", "Columns", "Approvals (", "Map",
+                  "Nimbus ops desk", "Refresh"):
         assert words in page
     assert "#D97757" in page  # Claude's clay accent, light and dark
 
@@ -103,10 +103,24 @@ def test_after_beat_one_the_picture_is_the_promise_on_the_order_approved(mcp):
 def test_the_memory_page_opens_on_lanes_by_kind_that_fill_up(mcp):
     assert mcp.http("POST", "/admin/reset", headers={"Authorization": "Bearer t-admin"}).json()["ok"]
     body = mcp.http("GET", "/screens/customer/cust-nimbus").text
-    for lane in ("By kind", "Promises", "Who's handling what", "Decisions and why", "What we've learned", "Plans"):
+    for lane in ("Columns", "Promises", "Who's handling what", "Decisions and why", "What we've learned", "Plans"):
         assert lane in body
     assert body.count("Nothing yet") == 5
     mcp.call("support", "commitment_record", {"kind": "handling", "what": "Customer care is handling the late-oven complaint",
                                               "about": ["tkt-311"]})
     body = mcp.http("GET", "/screens/customer/cust-nimbus").text
     assert body.count("Nothing yet") == 4 and "Customer care is handling the late-oven complaint" in body
+
+
+def test_refresh_calls_a_server_tool_inside_an_mcp_app(mcp):
+    """Shown by show_memory inside an MCP app, the screen's Refresh button calls memory_check
+    through MCP; in a browser tab it reloads the page. Approving stays off MCP."""
+    import json
+
+    hosted, _ = mcp.core.memory_app("cust-nimbus", in_host=True)
+    page, _ = mcp.core.memory_app("cust-nimbus")
+    hosted_json = json.dumps(hosted.to_json())
+    assert '"action": "toolCall", "tool": "memory_check"' in hosted_json
+    assert '"toolCall"' not in json.dumps(page.to_json())
+    # No button anywhere calls a tool that approves: approvals stay on the heads' own route.
+    assert hosted_json.count('"action": "toolCall"') == 1

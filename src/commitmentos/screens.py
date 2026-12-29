@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from prefab_ui.actions import OpenLink, ShowToast
+from prefab_ui.actions import CallTool, OpenLink, ShowToast
 from prefab_ui.actions.fetch import Fetch
 from prefab_ui.app import PrefabApp
 from prefab_ui.themes.base import Theme
@@ -306,6 +306,11 @@ body{font-family:Figtree,system-ui,sans-serif}
 .cos-lane-card{background:var(--card);border-radius:12px;padding:9px 11px}
 .cos-state{font-weight:600}
 .cos-chip{border-radius:10px;padding:5px 10px;font-size:13px}
+.cos-org{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px 14px}
+.cos-org-name{font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:600;line-height:1.2}
+.cos-logo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;color:#FAF9F5;font-weight:700;font-size:18px}
+.cos-logo-seller{background:#D97757}
+.cos-logo-customer{background:#3F6FA8;border-radius:50%}
 """
 
 TEAM_WORDS = {"finance": "Finance", "sales": "Sales", "support": "Customer care",
@@ -335,64 +340,67 @@ def _ago(minutes: int | None) -> str:
     return f"{hours} h" if hours < 24 else f"{hours // 24} d"
 
 
-def build_memory_app(data: dict[str, Any], page_url: str, approver: Approver | None = None) -> PrefabApp:
-    """The shared memory of one customer, told several ways. Read only, but for a head's approve buttons."""
+def build_memory_app(data: dict[str, Any], page_url: str, approver: Approver | None = None,
+                     in_host: bool = False) -> PrefabApp:
+    """The shared memory of one customer, in the console's look: the seller and the customer side
+    by side, then three tabs (Columns, Approvals, Map). Read only, but for a head's approve buttons.
+
+    in_host is True when an MCP app (such as Claude Desktop) shows the screen from show_memory:
+    then Refresh calls the server's memory_check tool through MCP. In a browser tab it reloads."""
     subject = data["subject"]
     live = data["live"]
     names = data.get("names", {})
     pending = [a for a in data["approvals"] if a["status"] == "pending"]
     title = _name(subject)
-    kind_label = subject.get("label", "record").lower()
     about = subject.get("about") or ""
 
-    with PrefabApp(title=f"{title}: shared memory", css_class="p-6 max-w-6xl mx-auto", theme=memory_theme(),
+    with PrefabApp(title=f"{title}: shared memory", css_class="p-5 max-w-6xl mx-auto", theme=memory_theme(),
                    stylesheets=[FONTS]) as app:
-        with Column(gap=5):
-            with Row(gap=4, justify="between", align="end", css_class="flex-wrap"):
-                with Column(gap=0):
-                    Text(f"Shared memory · {kind_label}", css_class="cos-kicker")
-                    Text(title, css_class="cos-title")
-                    if about:
-                        Text(about, css_class="cos-lead")
-                with Row(gap=2, align="center"):
+        with Column(gap=4):
+            with Row(gap=3, align="center", css_class="flex-wrap"):
+                with Div(css_class="cos-org"):
+                    with Row(gap=3, align="center"):
+                        Text("O", css_class="cos-logo cos-logo-seller")
+                        with Column(gap=0):
+                            Text("Seller", css_class="cos-kicker")
+                            Text("Ovenly", css_class="cos-org-name")
+                            Text("Commercial ovens · Karnataka", css_class="cos-small")
+                Text("shared memory about →", css_class="cos-quiet")
+                with Div(css_class="cos-org"):
+                    with Row(gap=3, align="center"):
+                        Text(title[:1].upper(), css_class="cos-logo cos-logo-customer")
+                        with Column(gap=0):
+                            Text("Customer", css_class="cos-kicker")
+                            Text(title, css_class="cos-org-name")
+                            if about:
+                                Text(about, css_class="cos-small")
+                with Row(gap=2, align="center", css_class="ml-auto"):
+                    if in_host:
+                        Button("Refresh", variant="outline", on_click=CallTool(
+                            "memory_check", arguments={"subject_id": subject["id"]},
+                            on_success=ShowToast("Checked the shared memory again", variant="success"),
+                            on_error=ShowToast("{{ $error }}", variant="error"),
+                        ))
+                    else:
+                        Button("Refresh", variant="outline", on_click=OpenLink(page_url))
                     if approver:
                         Badge(f"Signed in as {approver.name}", variant="secondary")
                     else:
                         Link("Sign in to approve", href=f"/approvals/sign-in?next={page_url}")
-            teams_n = len(data.get("teams_involved") or [])
-            with Grid(minColumnWidth="160px", gap=3):
-                for n, label, clay in (
-                    (str(len(live)), "live item" if len(live) == 1 else "live items", False),
-                    (str(len(pending)), "waiting on a head", bool(pending)),
-                    (str(teams_n), "team wrote here" if teams_n == 1 else "teams wrote here", False),
-                    (_ago(_minutes_ago(data.get("last_change"))) or "none", "since the last change", False),
-                ):
-                    with Div(css_class="cos-card"):
-                        with Column(gap=0):
-                            Text(n, css_class="cos-stat-n clay" if clay else "cos-stat-n")
-                            Text(label, css_class="cos-small")
+            changed = _ago(_minutes_ago(data.get("last_change")))
+            Muted(f"{len(live)} {'item' if len(live) == 1 else 'items'} in force · {len(pending)} waiting on a head"
+                  + (f" · last change {changed}{'' if changed == 'just now' else ' ago'}" if changed else ""))
             with Tabs(value="kinds"):
-                with Tab("By kind", value="kinds"):
+                with Tab("Columns", value="kinds"):
                     _by_kind(data)
-                with Tab("Before you act", value="before"):
-                    _before_you_act(data)
-                with Tab("Timeline", value="timeline"):
-                    _timeline(data)
-                with Tab("How it connects", value="connects"):
-                    _connects(data)
                 with Tab(f"Approvals ({len(pending)})", value="approvals"):
                     _approvals(data["approvals"], page_url, approver, names)
-                with Tab("All items", value="all"):
-                    _table(_rows(live), ["Kind", "What", "Made by", "Owner team", "Agreed by", "Status",
-                                         "Reason", "Heard from", "Happens when"],
-                           "Nothing is written down for this customer yet.")
-                with Tab("Graph", value="links"):
+                with Tab("Map", value="links"):
                     with Column(gap=2):
-                        Muted("The same links as a graph: records, and every live item with the team that owns it. "
-                              "Dotted lines mean 'about'.")
+                        Muted("Each item, the records it's about, the team that owns it, and any approval it waits on. "
+                              "Ovenly's own records are dashed.")
                         Mermaid(data["chart"])
-            Muted(f"Read from the shared memory at {datetime.now().strftime('%H:%M:%S')}. "
-                  "Reload the page to see newer writes; the console's shared memory panel shows them live.")
+            Muted(f"Drawn by the MCP server's show_memory tool at {datetime.now().strftime('%H:%M:%S')}.")
     return app
 
 
@@ -422,7 +430,7 @@ def _by_kind(data: dict[str, Any]) -> None:
     live = data["live"]
     lanes = LANES + ([("note", "Notes between teams", "A word on another team's item")]
                      if any(c["kind"] == "note" for c in live) else [])
-    with Grid(minColumnWidth="220px", gap=3):
+    with Grid(minColumnWidth="180px", gap=3):
         for kind, title, sub in lanes:
             items = [c for c in live if c["kind"] == kind]
             with Div(css_class=f"cos-lane cos-k-{kind}" + ("" if items else " cos-lane-empty")):

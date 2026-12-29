@@ -17,3 +17,5 @@ logs/*.jsonl
 
 # OS
 .DS_Store
+logs/*.png
+node_modules/
