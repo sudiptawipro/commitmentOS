@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CommitmentOS feature list</title>
-<meta name="claude:search" content="The feature list for CommitmentOS, a shared memory for AI agents built as an MCP server. It lists seventeen features in the order they will be built, each with what it is, why it exists, what it needs, a definition of done and a status. A build checklist or project tracker with a progress bar and a build-order strip.">
+<meta name="claude:search" content="The feature list for CommitmentOS, a shared memory for AI agents built as an MCP server. It lists the features in the order they were built, each with what it is, why it exists, what it needs, a definition of done and a status. A build checklist or project tracker with a progress bar and a build-order strip.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -78,8 +78,8 @@ code{font-size:14.5px;background:var(--panel);border-radius:5px;padding:1px 5px;
   <div class="band"><div class="wrap top">
     <div>
       <h1>CommitmentOS feature list</h1>
-      <p class="lead">Seventeen features in the order they will be built. Each one says what it is, why it exists, what it needs first, and the checks that mean it is done.</p>
-      <p class="note">How each feature works is in the <a href="https://claude.ai/artifact/EMLURW8fkoxMEAa3eJu4Ur">CommitmentOS TDD</a>, and why the project exists is in the <a href="https://claude.ai/artifact/FD4eat9hbuY9Dcjp9D9EPY">CommitmentOS PRD</a>. This page doesn't repeat them.</p>
+      <p class="lead">Every feature of CommitmentOS, in the order it was built. Each one says what it is, why it exists, what it needs first, and the checks that mean it is done. The first fifteen were the plan; the rest came from your runs of the demo.</p>
+      <p class="note">How each feature works is in the <a href="tdd.md">CommitmentOS TDD</a>, and why the project exists is in the <a href="prd.md">CommitmentOS PRD</a>. This page doesn't repeat them.</p>
     </div>
     <div class="meter" aria-label="Build progress">
       <b id="pct">0%</b><small id="cnt">of the 15 must features are done</small>
@@ -133,7 +133,7 @@ const F=[
  what:'The FastMCP server on localhost:8765/mcp, mapping each token to an agent and its team.',
  why:'The server, not the prompt, has to know who is calling, or no rule can hold.',
  needs:'Features 2 to 4.',
- done:['test_whoami and test_unknown_token pass','Seven tokens work: Sales, Support, Account, Billing, Collections, Installation and Auditor']},
+ done:['test_whoami and test_unknown_token pass','Five tokens work: Sales, Customer care, Finance, Installation and the auditor (the first build had seven teams)']},
 {p:'Server and rules',t:'Error envelope',status:'Done',note:'PR 2',tags:[],req:['Errors say what to do'],
  what:'One shape for every refusal: code, message, whether a retry is safe, and next_action with the tool and arguments.',
  why:'An agent that is told no needs to know what to do next, or it gives up or retries blindly.',
@@ -160,22 +160,22 @@ const F=[
  needs:'Features 7 and 8.',
  done:['test_agent_cannot_approve passes','Approve re-checks the target\'s version, and a changed target expires the request','Decline leaves the plan as it was']},
 {p:'People',t:'Prefab screens',status:'Done',note:'PR 3; seen on your Mac, and the Sales head approved there',tags:['All gaps'],req:['Prefab UI'],
- what:'show_memory and its tabs: Overview, Promises, Being handled, Decisions, Learned, Plans, History and Approvals.',
+ what:'show_memory: one customer\'s memory as a Prefab app, now with Columns, Approvals and Map (the first build had eight tabs).',
  why:'People need to see what was promised and decide what is theirs to decide.',
  needs:'Features 3 and 10.',
  done:['The link opens in a browser with live data from the graph','Its numbers match the run log','An approval card shows what is at stake before the head decides']},
 {p:'Agents',t:'Agent runner',status:'Done',note:'PR 4 and PR 7; Gemini runs on your Mac, busy-model retries added',tags:[],req:['Own MCP server','Errors say what to do'],
- what:'One loop per pane with its own MCP client and token, a model adapter (Gemini Flash by default) and run caps.',
+ what:'One loop per team with its own MCP client and token, a Gemini model set in .env, retries and a backup model, and run caps.',
  why:'The agents have to be real agents choosing their own tools, and the logs prove it.',
  needs:'Features 5 to 9.',
  done:['Each run writes <code>logs/run-&lt;id&gt;.jsonl</code> with every choice, call and result','A refusal\'s next_action is followed before the agent replies','A retryable error is retried with the same request_id and comes back replayed']},
 {p:'Agents',t:'Agent console',status:'Done',note:'PR 4 and PR 7; the demo prompt and the billing beat ran on your Mac',tags:[],req:['One prompt uses all three'],
- what:'The web page with seven panes, a "started by" line on each, and buttons for seeded events such as "invoice 881 is overdue".',
+ what:'The first console, with a pane per agent. Feature 17 replaced it with four team chats.',
  why:'One person plays every role in the demo, so every agent needs a place to be asked or started.',
  needs:'Feature 12.',
- done:['The demo prompt runs end to end in the Sales pane: online lookup, file read and screen in one run log','The billing, collections, installation and auditor beats each run from their own pane']},
+ done:['The demo prompt runs end to end in the Sales pane: online lookup, file read and screen in one run log','Each team\'s beats run from its own pane']},
 {p:'Proof',t:'Contract tests and committed output',status:'Done',note:'PR 5; green on your Mac, in memory and on Neo4j',tags:[],req:['Contract tests'],
- what:'The fourteen tests from the TDD, with no model and no network.',
+ what:'The fourteen tests from the first design, with no model and no network, and every test added since.',
  why:'The assignment asks for at least three, one on permission or errors; fourteen show every rule holds.',
  needs:'Features 5 to 11.',
  done:['<code>pytest -q</code> is green on a fresh clone','tests/output.txt is committed','The same tests pass with <code>pytest -m neo4j</code>']},
@@ -183,32 +183,37 @@ const F=[
  what:'Setup steps, the tool list and the demo steps, then a 4 to 6 minute video.',
  why:'Graders judge from the repo and the video.',
  needs:'Everything above.',
- done:['A fresh clone runs: start Neo4j, install, seed, start the server and console, run the prompt','The video shows every beat in the PRD','No keys or .env in the repo']},
-{p:'Should, if time allows',sh:1,t:'One-click scenarios',status:'Built',note:'PR 10: five story buttons and Reset demo data; each marks what the story expects as met or not met',tags:['All gaps'],req:[],
- what:'The five PRD stories as seeded scenarios, each started from one button in the console.',
- why:'It makes the demo repeatable and a second take quick.',
- needs:'Feature 13.',
- done:['Each scenario resets and runs with one click','Each ends on the same screen state every time']},
-{p:'Should, if time allows',sh:1,t:'Link view of one customer',status:'Done',note:'PR 9: the Links tab on the memory screen',tags:['All gaps'],req:['Prefab UI'],
- what:'A picture of Nimbus Kitchens\' memory, drawn with Prefab\'s Mermaid component.',
- why:'It shows the graph in one look, and stretches Prefab past tables.',
- needs:'Feature 11.',
- done:['The view shows the customer, its orders and every live commitment with its owner','It updates after a write']},
-{p:'A richer look',sh:1,t:'Console and shared memory screen',status:'Built',note:'PR 11: agent list with a plain-language step timeline; the memory screen opens on Before you act',tags:['All gaps'],req:['Prefab UI'],
- what:'The console lists the agents and shows a run as plain steps with approvals beside it. The shared memory screen tells one customer\'s memory several ways: before you act per team, a timeline, how it connects, and approvals with what is at stake.',
- why:'Your words: the first version was too basic. These views make the shared memory\'s effect visible at a glance.',
+ done:['A fresh clone runs: start Neo4j, install, start the server and console, press Start over, run the beats','The video shows the opening and the nine beats','No keys or .env in the repo']},
+{p:'Built after the first plan',t:'Link view and Insights',status:'Done',note:'PRs 9 to 14',tags:['All gaps'],req:['Prefab UI'],
+ what:'A map of one customer\'s memory, drawn with Prefab\'s Mermaid component, and an Insights page on why each agent acted as it did.',
+ why:'It shows the graph in one look, and shows what the memory changed in each run.',
  needs:'Features 11 and 12.',
- done:['Claude\'s look in light and dark, no icons or emoji','show_memory still returns a Prefab app','Each team sees what it must respect, in plain words']},
-{p:'Insights, read only',sh:1,t:'Why each agent acted',status:'Built',note:'PR 11: the insights page traces any recent run; each finished run in the console links to it',tags:['All gaps'],req:['Prefab UI'],
- what:'One run, step by step: what memory_check showed (other teams\' items first), which rule refused and why, what next_action said, what the agent did instead, and its reply.',
- why:'It shows the shared memory changing what an agent does, which is the point of the project.',
- needs:'Features 12 and 13, and refusals saved on the server.',
- done:['Every finished run in the console links to its trace','Each refusal shows its rule, its reason and the next step taken','Nothing on the page can change memory']},
-{p:'Insights, read only',sh:1,t:'Patterns across agents',status:'Built',note:'PR 11: the server saves each refusal; four tables on the insights page',tags:['All gaps'],req:[],
- what:'Four tables: how often each rule stopped something, which team ran into which team\'s promise or plan, what waits on approval and for how long, and decisions by each head.',
- why:'It shows where teams cross each other, which no single agent can see.',
- needs:'Refusals saved on the server, with who was stopped and whose item stood in the way.',
- done:['The counts match the saved refusals and approvals','It works for any MCP client, not only the console','Still 14 tools, none new for agents']}
+ done:['The map shows the customer, its records and every live item with its owner','Insights start from nothing after Start over']},
+{p:'Built after the first plan',t:'Four team chats and three views',status:'Done',note:'PRs 13 to 17',tags:['All gaps'],req:['One prompt uses all three'],
+ what:'Sales (Ravi), Customer care (Meera), Finance (Anita) and Installation (Suresh) as team chats, with the views Team chats, Shared memory (Columns, Approvals, Map) and Under the hood. The heads answer in an inbox, and their answer comes back into the asking chat.',
+ why:'Your words: the first version was too basic, and seven teams made the story hard to follow.',
+ needs:'Features 12 and 13.',
+ done:['Every view fits one laptop window with no page scroll','A head\'s answer shows in the asking chat, and the waiting state clears','The MCP prompt promise_free_installation uses the internet tool, the file and the screen']},
+{p:'Built after the first plan',t:'The story week: an opening and nine beats',status:'Done',note:'PRs 16, 17 and 19',tags:['All gaps'],req:['Video and repo'],
+ what:'Each beat has its day and time, from Monday 08:30 to Friday 18:00. In the opening, each team does one job of its own, and each answer is tagged Own work or Used shared memory.',
+ why:'Beats on different days were hard to tie together, and the opening shows that the memory is only for what crosses teams.',
+ needs:'Feature 17.',
+ done:['The end-to-end test plays the opening and the nine beats and checks every view after each one','The opening makes no call to the server']},
+{p:'Built after the first plan',t:'Lata audits from Claude Desktop',status:'Done',note:'PRs 18 and 21; works on your Mac',tags:['Gap 3'],req:['Permission'],
+ what:'uv run ovenly connect --as auditor, a stdio connector for Claude Desktop with the token from .env; the audit_customer prompt; a plugin for Claude Code; and history of closed items in memory_check.',
+ why:'Read-only must hold in any app, because the server enforces it, not the prompt.',
+ needs:'Features 5 and 7.',
+ done:['Through the connector, every write tool refuses the auditor','The auditor reads who closed an item, when and why']},
+{p:'Built after the first plan',t:'What goes into memory',status:'Done',note:'PR 22; from your Mac run of beats 3 to 5',tags:['Gap 2','Gap 5'],req:['Errors say what to do'],
+ what:'The pack\'s rule list, shown in Under the hood: what the server writes by fixed rule, what the agent writes by judgment, and what the server checks on every write. A second offer for the same issue is refused, a credit records who handles the issue, and a district off the list becomes a decision every team sees.',
+ why:'The model alone sometimes skipped a write or stacked a discount on top of a credit.',
+ needs:'Features 7 to 9.',
+ done:['A discount after a credit gets ALREADY_HANDLED with a note to the handler','Removing Mysuru writes Installation\'s decision with the reason','Every rule in the list names a real tool or error code']},
+{p:'Built after the first plan',t:'Every document in git',status:'Done',note:'PRs 20, 23 and this one',tags:[],req:['Video and repo'],
+ what:'The PRD, TDD, story pages, mockup, recording script, feature list and screenshots in docs/, with an index.',
+ why:'Graders read the repo, not the Claude pages.',
+ needs:'Everything above.',
+ done:['docs/README.md lists every document','The copies match the live pages']}
 ];
 const must=F.filter(f=>!f.sh).length,done=F.filter(f=>!f.sh&&f.status==='Done').length;
 const pct=Math.round(done/must*100);

@@ -22,7 +22,7 @@ docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
 src/commitmentos/         core: graph store, rules, error envelope, MCP server, approvals, screens
 packs/accounts/           customer-accounts pack: Ovenly's seed data, pincode lookup, install-area tools, invoices, holds
 plugins/commitmentos-auditor/  the auditor's plugin: the connection and the audit-a-customer skill
-agent/                    agent runner (one loop per pane, own MCP client and token) and the console
+agent/                    agent runner (one loop per team, own MCP client and token) and the console
 files/install_areas.json  the local file: districts Ovenly installs in
 tests/                    store, contract and runner tests; output.txt is the last run
 logs/                     one run-<id>.jsonl per agent run
@@ -100,38 +100,27 @@ Every refusal has one shape, and `next_action` says what to do next:
 
 ## Screens and approvals
 
-`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. The console is not an MCP Apps host, so the screen opens in a browser tab. It tells one customer's memory several ways, in Claude's look (light and dark):
-
-| Tab | What it shows |
-|---|---|
-| Before you act | For each team, what it must respect here, from other teams' items, in plain words, such as "Finance: keep Sales's promise: free installation on the 40-oven order" |
-| Timeline | Who promised, decided, learned or was stopped, and when |
-| How it connects | Each record, under what it is for, with what is written on it |
-| Approvals | What's at stake, how long it has waited, and what approving or declining sets off |
-| All items | Every live item in one table |
-| Graph | The same links as a Mermaid graph |
-
-Above the tabs: live items, what waits on a head, how many teams wrote here and the time since the last change. Reload the page to see new writes.
+`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. It shows one customer's memory with the seller and the customer at the top and three tabs: Columns (what is in force, by kind), Approvals and Map (the records each item is about). Inside an MCP Apps host its Refresh button calls `memory_check` through MCP; in a browser it reloads. The console opens it in a panel on the same page.
 
 The server saves a refusal each time a rule stops a tool call: who was stopped, by which rule, whose item was in the way and the next step. Two read-only routes serve the views above and the insights: `GET /data/customer/<id>` and `GET /data/insights`. Neither is an MCP tool, and agents can't write to either.
 
-Department heads approve or decline in the Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
+Department heads approve or decline in the console's Inbox, or in the screen's Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
 
 ## The agent console
 
-`http://localhost:8770` is Ovenly's console. Its header shows the seller, Ovenly, and the customer the memory is about, Nimbus Kitchens, with Nimbus's goal and who looks after the account. Three views sit under it:
+`http://localhost:8766` is Ovenly's console. Its header shows the seller, Ovenly, and the customer the memory is about, Nimbus Kitchens, with Nimbus's goal and who looks after the account. Three views sit under it:
 
 - **Team chats:** four panes, one per team: Sales (Ravi), Customer care (Meera), Finance (Anita) and Installation (Suresh). Each is a chat between that person and their team's agent, which runs a real loop with its own MCP client and token. Under every answer, one quiet line says what the agent did in the shared memory; it opens to show each tool call, what was sent and what the server said back, and a green chip names the memory item a refusal pointed at. On the right: a live count of each kind of memory, the Inbox for whatever waits on a head, and the auditor (Lata), read only and shown once.
 - **Shared memory:** the items by kind (promises, who's handling what, decisions and why, what we've learned, plans, notes), each once, with chips for the teams it affects and a filter that fades what one team needn't respect. Tabs for Approvals (waiting and answered) and Map (who wrote each item, the records it's about, and who approved it, the same shape as the graph). A "What changed" strip and "What the memory stopped" sit beside it.
 - **Under the hood:** the parts (four agents, one MCP server with its 14 tools and rules, Neo4j, the install-area file and the India Post API, each explained on hover), any recent message drawn as a sequence of calls from its own run, the four checks every tool call passes, a table of the 14 tools, and the tests.
 
-On a laptop window (1100 by 680 or larger) every view fits the screen: the page itself never scrolls, only a chat, a column or a panel scrolls inside itself. Shared memory has the sub-tabs Columns, Approvals and Map; Under the hood has The parts, What goes in memory, One message step by step, The 14 tools and Tests. What goes in memory shows the pack's rule list (`packs/accounts/commitmentos_accounts/policy.py`, served at `/data/policy`): the test "would another team act differently if they knew it?", what the server writes by fixed rule, what the agent writes by judgment, what the server checks on every write, and what stays as own work. Expand opens one chat full size and Back to four chats returns. Each beat carries its day and time in the story week (Monday 10:00 to Friday 18:00); the header says "Today in the story", each chat has a line where the day changes, and the memory cards and What changed use the story's days. When an agent calls `show_memory`, its answer has "Open the screen the agent drew", which opens the Prefab screen in a panel on the same page. That Prefab screen has the same look (seller, customer, Columns, Approvals, Map); inside an MCP app its Refresh button calls `memory_check` through MCP, and in a browser it reloads. Screenshots at 1440x800 are in `docs/screens/`.
+On a laptop window (1100 by 680 or larger) every view fits the screen: the page itself never scrolls, only a chat, a column or a panel scrolls inside itself. Shared memory has the sub-tabs Columns, Approvals and Map; Under the hood has The parts, What goes in memory, One message step by step, The 14 tools and Tests. What goes in memory shows the pack's rule list (`packs/accounts/commitmentos_accounts/policy.py`, served at `/data/policy`): the test "would another team act differently if they knew it?", what the server writes by fixed rule, what the agent writes by judgment, what the server checks on every write, and what stays as own work. Expand opens one chat full size and Back to four chats returns. Each beat carries its day and time in the story week (Monday 08:30 to Friday 18:00); the header says "Today in the story", each chat has a line where the day changes, and the memory cards and What changed use the story's days. When an agent calls `show_memory`, its answer has "Open the screen the agent drew", which opens the Prefab screen in a panel on the same page. That Prefab screen has the same look (seller, customer, Columns, Approvals, Map); inside an MCP app its Refresh button calls `memory_check` through MCP, and in a browser it reloads. Screenshots at 1440x800 are in `docs/screens/`.
 
 A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused. The head's answer comes back into the asking team's chat as a note.
 
 The console, not the page, keeps every chat since the last Start over, so reloading the page shows the same chats and the same memory. Only Start over (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool) empties the shared memory and the chats. The company's records stay.
 
-`http://localhost:8770/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents.
+`http://localhost:8766/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents.
 
 The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again. If it is still busy and a backup is set, it switches to the backup for the rest of the run. A run stops at 15 model steps or 20 tool calls. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
