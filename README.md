@@ -1,5 +1,7 @@
 # CommitmentOS
 
+New to this repo? Start with [docs/handover/claude-code-brief.md](docs/handover/claude-code-brief.md).
+
 A shared memory for a company's AI agents. When every department has its own agent, each one remembers only its own conversations. CommitmentOS keeps what has to travel between them: promises, who is handling what, decisions with their reasons, what was learned about a customer, and plans in progress. Every agent reaches it through one MCP server, and the server applies the rules before anything is saved.
 
 The demo company is Ovenly, which sells and installs commercial ovens, and its customer Nimbus Kitchens, a cloud-kitchen brand. Every company, person and number here is made up.
