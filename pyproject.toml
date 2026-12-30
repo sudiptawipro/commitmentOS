@@ -29,6 +29,9 @@ commitmentos-accounts = { workspace = true }
 commitmentos-agent = { workspace = true }
 commitmentos-controlplane = { workspace = true }
 
+[tool.vercel]
+entrypoint = "hosting.entry:app"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -38,6 +41,7 @@ packages = ["src/commitmentos"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["hosting"]
 addopts = "-m 'not neo4j' -p no:cacheprovider"
 markers = [
     "neo4j: run against Neo4j in Docker instead of the in-memory store",

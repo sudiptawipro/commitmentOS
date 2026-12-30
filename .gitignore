@@ -9,6 +9,8 @@ dist/
 
 # Local settings and secrets
 .env
+.env.hosted
+.vercel/
 
 # Runtime data
 data/
