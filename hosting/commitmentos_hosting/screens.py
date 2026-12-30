@@ -199,6 +199,7 @@ class OnlineConsole(Console):
         logs = Path(tempfile.gettempdir()) / "commitmentos-runs"
         runner = Runner(url, model_factory or GeminiModel, log_dir=logs, transport_factory=self.transport)
         super().__init__(load_config(), runner=runner, model_factory=model_factory)
+        self.log_copies = Path(tempfile.mkdtemp(prefix="commitmentos-book-"))  # filled from the book when asked for
         self.has_model = model_factory is not None
         self.server_url = url
         self.control_url = config.public_url  # only says that there is one; see control()
@@ -296,9 +297,14 @@ class OnlineConsole(Console):
     def wire(self, key: str) -> list[dict[str, Any]] | None:
         return self.book.wire(key)
 
+    def log_dir(self) -> Path:
+        return self.log_copies
+
     def _logs(self) -> None:
-        """Put the log of every run in the book on this copy's own disk, where the laptop's code reads it."""
-        self.log_dir().mkdir(parents=True, exist_ok=True)
+        """Put the log of every run in the book on this copy's own disk, where the laptop's code reads it.
+        Runs that are no longer in the book go."""
+        for old in self.log_dir().glob("run-*.jsonl"):
+            old.unlink()
         for state in self.book.all():
             if state["done"] and state["events"]:
                 path = self.log_dir() / f"run-{state['events'][0]['run']}.jsonl"
