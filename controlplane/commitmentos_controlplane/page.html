@@ -12,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,syste
 h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;margin:0;text-wrap:balance}h1{font-size:36px;line-height:1.15}h2{font-size:23px}p{margin:0}.m{color:var(--muted)}
 .bar{display:flex;align-items:center;gap:12px;height:62px;padding:0 28px;background:#262624;color:#C9C6BA;font-weight:500;font-size:15px;white-space:nowrap}
 .bar b{font:600 19px var(--serif);color:#fff}.bar button{align-self:stretch;margin-left:22px;border:0;border-block:3px solid transparent;border-bottom-color:#D97757;background:none;color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer;padding:0}.bar span{margin-left:auto;font-size:14px}
-main{max-width:1080px;margin:auto;padding:52px 28px}
+main{max-width:1080px;margin:auto;padding:36px 28px}
 .t{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap}
 .btn{font:600 16px Figtree,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:11px;padding:11px 19px;min-height:46px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}.btn:disabled{opacity:.6;cursor:default}.pri{background:var(--clay);border-color:var(--clay);color:#fff}.pri:hover{background:#A44F34}
@@ -28,6 +28,7 @@ ol{margin:12px 0 0;padding:0;list-style:none;counter-reset:n}li{counter-incremen
 li::before{content:counter(n);position:absolute;left:0;top:12px;width:31px;height:31px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600;font-size:15px}
 li.run{font-weight:600}li.run::before{background:none;border:2.5px solid var(--clay);border-right-color:transparent;content:"";animation:sp .8s linear infinite}li.done::before{background:var(--good);color:var(--bg)}
 @keyframes sp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){li.run::before{animation:none;border-right-color:var(--clay)}}
+.side{padding-top:12px}.side h2+p{margin-top:6px}.hint{font-size:15px;margin-top:14px}dl{margin:14px 0 0}dl div{padding:9px 0;border-top:1px solid var(--line)}dt{font-weight:600}dd{margin:1px 0 0;color:var(--muted);font-size:16px}.also{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
 .err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:13px 16px;margin-top:18px;font-size:16px}
 @media(max-width:820px){.two{grid-template-columns:1fr}.row{grid-template-columns:56px 1fr}.row>:nth-child(n+3){grid-column:2;justify-self:start}.bar span{display:none}main{padding:32px 18px}.under{flex-direction:column;align-items:flex-start;gap:4px}}
 </style>
@@ -45,12 +46,14 @@ li.run{font-weight:600}li.run::before{background:none;border:2.5px solid var(--c
     <div class="two">
       <form class="card pad" id="form">
         <label for="co">Company</label><input id="co" value="Ovenly" readonly>
-        <label for="kind">What kind of company</label><select id="kind"><option>B2B equipment seller</option></select>
+        <label for="kind">What kind of company</label><select id="kind"></select>
         <label for="admin">Their admin</label><input id="admin" value="Priya, Ovenly" readonly>
         <button type="submit" class="btn pri" id="go">Set up Ovenly</button>
+        <p class="m hint" id="hint"></p>
         <p class="err" id="err" role="alert" hidden></p>
       </form>
-      <div style="padding-top:12px"><h2>One click does the setup</h2>
+      <div class="side" id="topics"><h2 id="topicsTitle"></h2><p class="m" id="topicsSub"></p><dl id="topicList"></dl><p class="m also" id="also"></p></div>
+      <div class="side" id="progress" hidden><h2>Setting up Ovenly</h2>
         <ol id="steps" aria-live="polite">
           <li>Makes a token for each of Ovenly's five agents</li>
           <li>Starts Ovenly's shared memory, empty</li>
@@ -73,6 +76,24 @@ const show = v => { for (const id of ["empty", "add", "live"]) $(id).hidden = id
 const get = async (url, opt) => (await fetch(url, opt)).json();
 let done = false;
 let busy = false;
+let companies = [];
+
+// What this kind of company's shared memory keeps. Only Ovenly's can be set up; the others are examples.
+function pickKind() {
+  const c = companies.find(x => x.id === $("kind").value);
+  $("topicsTitle").textContent = `What ${c.company}'s shared memory keeps`;
+  $("topicsSub").textContent = c.ready ? "These become the columns of its shared memory." : "An example. Not available yet.";
+  $("topicList").replaceChildren(...c.topics.map(t => {
+    const row = document.createElement("div");
+    row.append(Object.assign(document.createElement("dt"), {textContent: t.name}), Object.assign(document.createElement("dd"), {textContent: t.example}));
+    return row;
+  }));
+  $("also").textContent = c.also || ""; $("also").hidden = !c.also;
+  $("co").value = c.ready ? c.company : ""; $("admin").value = c.ready ? "Priya, Ovenly" : "";
+  $("go").disabled = !c.ready; $("go").textContent = c.ready ? "Set up Ovenly" : "Not available yet";
+  $("hint").textContent = c.ready ? "One click makes the agents' tokens, starts an empty memory, opens Ovenly's portal and checks that every agent connects." : "Each kind of company starts with its own topics. Today only Ovenly's kind can be set up.";
+}
+function progress(on) { $("progress").hidden = !on; $("topics").hidden = on; $("kind").disabled = on; }
 
 function mark(step, finished) {
   [...$("steps").children].forEach((li, i) => { li.className = finished || i + 1 < step ? "done" : i + 1 === step ? "run" : ""; });
@@ -97,7 +118,7 @@ async function setUp() {
   if (busy) return;
   busy = true;
   $("go").disabled = true; $("go").textContent = "Setting up Ovenly"; fail($("err"));
-  mark(1);
+  mark(1); progress(true);
   const watch = setInterval(async () => {
     try { const s = await get("/api/state"); if (busy && s.step) mark(s.step); } catch (e) { /* the final answer says what went wrong */ }
   }, 400);
@@ -112,7 +133,7 @@ async function setUp() {
     await new Promise(r => setTimeout(r, 700));
     show("live");
   } else {
-    mark(0); fail($("err"), out.message);
+    mark(0); progress(false); fail($("err"), out.message);
   }
   busy = false;
   $("go").disabled = false; $("go").textContent = "Set up Ovenly";
@@ -120,13 +141,17 @@ async function setUp() {
 
 document.addEventListener("click", ev => {
   const go = ev.target.closest("[data-go]");
-  if (go && !busy) { if (go.dataset.go === "add") mark(0); show(go.dataset.go === "add" ? "add" : done ? "live" : "empty"); }
+  if (go && !busy) { if (go.dataset.go === "add") { mark(0); progress(false); } show(go.dataset.go === "add" ? "add" : done ? "live" : "empty"); }
 });
 $("form").onsubmit = ev => { ev.preventDefault(); setUp(); };
-$("again").onclick = () => { mark(0); fail($("err"), "Setting up again empties Ovenly's shared memory and gives every agent a new token."); show("add"); };
+$("kind").onchange = () => { fail($("err")); pickKind(); };
+$("again").onclick = () => { mark(0); progress(false); fail($("err"), "Setting up again empties Ovenly's shared memory and gives every agent a new token."); show("add"); };
 (async () => {
   const s = await get("/api/state");
   done = s.done;
+  companies = s.companies;
+  $("kind").replaceChildren(...companies.map(c => new Option(c.ready ? c.name : `${c.name} (example)`, c.id)));
+  pickKind();
   if (done) { show("live"); await check(); setInterval(() => { if (!busy && !$("live").hidden) check().catch(() => {}); }, 15000); }
   else show("empty");
 })();
