@@ -13,6 +13,7 @@ import threading
 from importlib import resources
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
@@ -80,10 +81,21 @@ def mask(token: str) -> str:
     return "" if not token else "••••••••" + (token[-4:] if len(token) >= 24 else "")
 
 
+def screens_url(config: dict[str, Any], server_url: str) -> str:
+    """The screens' address, on the server the console really talks to. COMMITMENTOS_URL can move that one,
+    and a head's card must never open against another server. localhost keeps the heads' sign-in cookies."""
+    url, server = urlsplit(config.get("screens_url") or ""), urlsplit(server_url)
+    if server_url == config["server_url"]:
+        return url.geturl()
+    host = server.netloc.replace("127.0.0.1", "localhost")
+    return urlunsplit((server.scheme, host, url.path, url.query, ""))
+
+
 class Console:
     def __init__(self, config: dict[str, Any], runner: Runner | None = None, model_factory: Any = None) -> None:
         self.config = config
         self.server_url = os.environ.get("COMMITMENTOS_URL", config["server_url"])
+        self.config = {**config, "screens_url": screens_url(config, self.server_url)}
         self.model_factory = model_factory or (lambda: GeminiModel())
         self.runner = runner or Runner(self.server_url, self.model_factory, log_dir=os.environ.get("LOG_DIR", "logs"))
         self.runs: dict[str, dict[str, Any]] = {}

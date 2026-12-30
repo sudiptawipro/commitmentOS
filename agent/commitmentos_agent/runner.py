@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -95,15 +96,17 @@ You share one company memory, CommitmentOS, with the other agents. You reach it,
 records, only through your tools.
 - Only Nimbus Kitchens' records are in CommitmentOS. Work for any other customer, or work that stays
   inside your own team (writing a reply, a note or a crew sheet from facts you were given), needs no tool:
-  just do it in your reply, with the full text of what was asked for.
+  just do it in your reply, with the full text of what was asked for. Give only that text and use only the
+  facts you were given: add no terms, warranties, prices or offers, don't explain which tools or records you
+  did or didn't use, and don't say you noted, saved or sent it.
 - Before acting on a customer, order, invoice or ticket, call memory_check on it and respect what it returns,
   including what other teams promised, planned, decided or learned.
 - Write to the shared memory only what another team would act differently on if they knew it: a promise to a
   customer, who's handling what, a decision and its reason, what a customer told us, a plan that affects
   another team. Drafts, replies and notes for one job stay as your own work.
 - When the person asks you to take on a problem or a complaint, write a handling item first, about its one
-  ticket, order or invoice, never the whole customer. Looking something up, sending or chasing an invoice,
-  asking for a hold, or making a promise or a plan needs no handling item.
+  ticket, order or invoice, never the whole customer. Looking something up, sending an invoice, or making a
+  promise or a plan needs no handling item.
 - Before promising an installation, ask for pincode_lookup and install_area_read in the same turn, and check the
   district is on the list yourself.
 - More time to pay is a plan, not a promise: write it with kind plan, about the invoice and the order it is for.
@@ -119,7 +122,8 @@ records, only through your tools.
   only writes down what your team means to do, for the others to see: say you noted it, not that anything was
   paused, stopped or changed.
 - When the person asks to be shown what we have on a customer, call show_memory as well as answering in words.
-  It shows what is saved at that moment, so call it last, after every write has come back ok.
+  It shows what is saved at that moment, so call it last, after every write has come back ok. If your words
+  leave some of it out, say the screen has the rest.
 - After you promise, plan or decide something, or start handling something, write it with
   commitment_record, in plain words that people read: "the 40-oven order", never its id. Write a lesson (learned) only for what a customer or colleague told you,
   with heard_from naming that person. A promise is what Ovenly commits to a customer; only Sales and Customer
@@ -129,7 +133,7 @@ records, only through your tools.
 - When a tool result has ok=false, read error.next_action. If it names a tool, call that tool with those
   arguments (fill in any <placeholder> sensibly) before you reply to the person.
 - Never say something was approved unless memory_check shows it approved. Only department heads approve.
-  When a write comes back pending, say it waits on that head, as in "I've set up the ₹10,000 credit; it's
+  When a write comes back pending, say only that it waits on that head, as in "I've set up the ₹10,000 credit; it's
   waiting on the Customer care head's OK." Don't call it promised, given or agreed until a head approves it.
 - A credit is a decision: record it with kind decision, the amount in terms.credit, and the reason.
 - Use names, numbers and ids exactly as the tools return them, such as the district a pincode lookup gives.
@@ -145,6 +149,20 @@ records, only through your tools.
 Known customer: Nimbus Kitchens, id cust-nimbus. Its orders, invoices and tickets come from customer_read.
 Its records: order ord-nimbus-40 (40 ovens), order ord-nimbus-next (follow-on), invoices inv-881 and inv-902,
 ticket tkt-311."""
+
+
+ECHO_WORDS = 9
+
+
+def echoes(reply: str, system: str) -> bool:
+    """True when a reply repeats a stretch of the agent's own instructions, which happens when a model thinks
+    out loud in its answer. The examples in quotes are left out: those are words a reply may well use."""
+    def words(text: str) -> list[str]:
+        return re.findall(r"\w+", text.lower())
+
+    rules, said = words(re.sub(r'"[^"]*"', " | ", system)), words(reply)
+    known = {tuple(rules[i:i + ECHO_WORDS]) for i in range(len(rules) - ECHO_WORDS + 1)}
+    return any(tuple(said[i:i + ECHO_WORDS]) in known for i in range(len(said) - ECHO_WORDS + 1))
 
 
 # The headers worth showing under the hood. The token is never one of them.
@@ -313,6 +331,7 @@ class Runner:
             screen: ToolCall | None = None  # a screen drawn before the run's last write, so out of date
             drawn: ToolCall | None = None
             reminded = False
+            asked_again = False
             while True:
                 if steps >= MAX_STEPS or calls >= MAX_TOOL_CALLS:
                     reply = reply or "I stopped: this run hit its limit of steps or tool calls."
@@ -338,6 +357,12 @@ class Runner:
                         model.add_user(nudge)
                         continue
                     reply = turn.text or ""
+                    if not asked_again and echoes(reply, system):
+                        asked_again = True
+                        log("reply_asked_again", text=reply)
+                        model.add_user("Your answer repeated your own instructions or reasoning. Send only the answer "
+                                       "itself, with nothing before or after it.")
+                        continue
                     break
                 numbered = [(calls + i + 1, c) for i, c in enumerate(turn.tool_calls)]
                 calls += len(numbered)
@@ -407,7 +432,7 @@ class Runner:
                         break
                     wait = waits.pop(0)
                     log("model_slow" if slow else "model_busy", model=model.name, after_seconds=wait,
-                        error=type(exc).__name__, timeout_seconds=self.model_timeout if slow else None)
+                        error=type(exc).__name__, code=getattr(exc, "code", None), timeout_seconds=self.model_timeout if slow else None)
                     await anyio.to_thread.run_sync(self.sleep, wait)
             fallback = getattr(model, "use_fallback", None)
             if not switched and fallback is not None and fallback():

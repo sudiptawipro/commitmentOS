@@ -1,6 +1,7 @@
-CommitmentOS test run: 195 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 197 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
+PASSED  tests/agent/test_console.py::test_the_screens_open_on_the_server_the_console_talks_to
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
 PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats
@@ -18,6 +19,7 @@ PASSED  tests/agent/test_names.py::test_the_beats_name_teams_the_same_way
 PASSED  tests/agent/test_names.py::test_the_page_and_the_server_agree_on_what_counts_as_blocked_by_a_rule
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_a_screen_drawn_before_the_last_write_is_drawn_again[memory]
+PASSED  tests/agent/test_runner.py::test_a_reply_that_repeats_the_instructions_is_asked_for_again[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]
 PASSED  tests/agent/test_runner.py::test_lost_reply_is_retried_and_replayed[memory]

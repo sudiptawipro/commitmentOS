@@ -1,7 +1,9 @@
-CommitmentOS test run: 156 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 158 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
+PASSED  tests/agent/test_runner.py::test_a_screen_drawn_before_the_last_write_is_drawn_again[neo4j]
+PASSED  tests/agent/test_runner.py::test_a_reply_that_repeats_the_instructions_is_asked_for_again[neo4j]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[neo4j]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[neo4j]
 PASSED  tests/agent/test_runner.py::test_lost_reply_is_retried_and_replayed[neo4j]

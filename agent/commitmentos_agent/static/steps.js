@@ -132,6 +132,7 @@
       if (e.kind === "model_slow") { rows.push({tone: "warn", title: `The model is slow; retrying in ${e.after_seconds} s`, lines: [`No answer in ${e.timeout_seconds} s`]}); continue; }
       if (e.kind === "model_fallback") { rows.push({tone: "warn", title: `Switched to ${e.model}`, lines: []}); continue; }
       if (e.kind === "next_action_reminder") { rows.push({tone: "next", title: "Reminded to follow the next step first", lines: []}); continue; }
+      if (e.kind === "reply_asked_again") { rows.push({tone: "next", title: "Asked for the answer alone", lines: []}); continue; }
       if (e.kind === "cap_reached") { rows.push({tone: "warn", title: "Stopped at the run's limit", lines: []}); continue; }
     }
     return rows;
