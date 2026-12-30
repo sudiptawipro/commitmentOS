@@ -1,5 +1,7 @@
-CommitmentOS test run: 195 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 198 passed, 0 failed (in-memory store, no model, no network)
 
+PASSED  tests/agent/test_alone.py::test_the_same_agent_without_memory_charges_what_was_promised_free
+PASSED  tests/agent/test_alone.py::test_each_try_starts_from_a_fresh_copy
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
@@ -47,6 +49,7 @@ PASSED  tests/contract/test_answer.py::test_sales_gets_the_answer_after_its_prom
 PASSED  tests/contract/test_answer.py::test_without_a_promise_the_answer_page_is_the_shared_memory[memory]
 PASSED  tests/contract/test_answer.py::test_the_pincode_box_answers_in_plain_words[memory]
 PASSED  tests/contract/test_answer.py::test_the_auditor_gets_a_report_filled_from_the_graph[memory]
+PASSED  tests/contract/test_answer.py::test_the_report_ends_on_figures_worked_out_from_the_memory[memory]
 PASSED  tests/contract/test_answer.py::test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen[memory]
 PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices0--Koramangala]
 PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices1-Free installation in Agara-Agara]

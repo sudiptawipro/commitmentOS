@@ -147,6 +147,29 @@ Its records: order ord-nimbus-40 (40 ovens), order ord-nimbus-next (follow-on), 
 ticket tkt-311."""
 
 
+# "Without shared memory": the same agent, with its memory tools and every rule about them taken away.
+# Nothing here hints at promises or at installation, so what the agent then does is its own doing.
+MEMORY_TOOLS = {"memory_check", "show_memory", "commitment_record", "commitment_update", "commitment_close",
+                "approval_request"}
+SYSTEM_ALONE = """You are {name}, one of Ovenly's department agents. Ovenly sells and installs commercial ovens.
+Your team: {team}. You were started by: {started_by}.
+It is {now} in Bengaluru.
+
+You reach the company's records only through your tools.
+- When a message asks for several things, do every one, even if another was refused.
+- Say only what the tools returned: if a call came back ok, it was done; if it was refused, it wasn't.
+- When a tool result has ok=false, read error.next_action. If it names a tool, call that tool with those
+  arguments (fill in any <placeholder> sensibly) before you reply to the person.
+- Use names, numbers and ids exactly as the tools return them.
+- Then answer the person the way a helpful colleague would in a team chat: one to three short sentences,
+  in everyday words. Say what you did and anything they need to know or do. Never use ids,
+  error codes, tool names, JSON, headings or bullet points in your answer; say "invoice 902", not inv-902.
+
+Known customer: Nimbus Kitchens, id cust-nimbus. Its orders, invoices and tickets come from customer_read.
+Its records: order ord-nimbus-40 (40 ovens), order ord-nimbus-next (follow-on), invoices inv-881 and inv-902,
+ticket tkt-311."""
+
+
 # The headers worth showing under the hood. The token is never one of them.
 WIRE_HEADERS = ("mcp-protocol-version", "mcp-method", "mcp-name")
 
@@ -196,6 +219,7 @@ class Pane:
     token: str
     started_by: str = ""
     tools: tuple[str, ...] | None = None  # the tools this pane's model sees; None means all
+    alone: bool = False  # "without shared memory": the prompt says nothing about it, and tools leaves its tools out
 
 
 @dataclass
@@ -297,7 +321,7 @@ class Runner:
             ]
             schemas = {t.name: t.input_schema for t in tools}
             read_only = {t.name for t in listed if _read_only_hint(t)} or set(READ_ONLY)
-            system = SYSTEM.format(
+            system = (SYSTEM_ALONE if pane.alone else SYSTEM).format(
                 name=who.get("name", pane.title), team=who.get("team", "?"),
                 started_by=who.get("started_by") or pane.started_by,
                 now=datetime.now().strftime("%A %d %B %Y, %I:%M %p"),
