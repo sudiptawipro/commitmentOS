@@ -1,6 +1,7 @@
-CommitmentOS test run: 191 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 192 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
+PASSED  tests/agent/test_console.py::test_the_screens_open_on_the_server_the_console_talks_to
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
 PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats

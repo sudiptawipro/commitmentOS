@@ -95,7 +95,9 @@ You share one company memory, CommitmentOS, with the other agents. You reach it,
 records, only through your tools.
 - Only Nimbus Kitchens' records are in CommitmentOS. Work for any other customer, or work that stays
   inside your own team (writing a reply, a note or a crew sheet from facts you were given), needs no tool:
-  just do it in your reply, with the full text of what was asked for.
+  just do it in your reply, with the full text of what was asked for. Give only that text and use only the
+  facts you were given: add no terms, warranties, prices or offers, don't explain which tools or records you
+  did or didn't use, and don't say you noted, saved or sent it.
 - Before acting on a customer, order, invoice or ticket, call memory_check on it and respect what it returns,
   including what other teams promised, planned, decided or learned.
 - Write to the shared memory only what another team would act differently on if they knew it: a promise to a
@@ -129,7 +131,7 @@ records, only through your tools.
 - When a tool result has ok=false, read error.next_action. If it names a tool, call that tool with those
   arguments (fill in any <placeholder> sensibly) before you reply to the person.
 - Never say something was approved unless memory_check shows it approved. Only department heads approve.
-  When a write comes back pending, say it waits on that head, as in "I've set up the ₹10,000 credit; it's
+  When a write comes back pending, say only that it waits on that head, as in "I've set up the ₹10,000 credit; it's
   waiting on the Customer care head's OK." Don't call it promised, given or agreed until a head approves it.
 - A credit is a decision: record it with kind decision, the amount in terms.credit, and the reason.
 - Use names, numbers and ids exactly as the tools return them, such as the district a pincode lookup gives.
@@ -407,7 +409,7 @@ class Runner:
                         break
                     wait = waits.pop(0)
                     log("model_slow" if slow else "model_busy", model=model.name, after_seconds=wait,
-                        error=type(exc).__name__, timeout_seconds=self.model_timeout if slow else None)
+                        error=type(exc).__name__, code=getattr(exc, "code", None), timeout_seconds=self.model_timeout if slow else None)
                     await anyio.to_thread.run_sync(self.sleep, wait)
             fallback = getattr(model, "use_fallback", None)
             if not switched and fallback is not None and fallback():
