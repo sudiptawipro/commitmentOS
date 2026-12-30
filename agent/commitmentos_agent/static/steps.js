@@ -6,7 +6,7 @@
   const RULES = {
     PROMISE_IN_FORCE: "a promise is in force", CROSSES_PLAN: "it crosses another team's plan",
     ALREADY_HANDLED: "someone is already on it", OWNER_APPROVAL_REQUIRED: "it belongs to another team",
-    OUTSIDE_INSTALL_AREA: "it's outside the install area", PERMISSION_DENIED_READ_ONLY: "this agent is read only",
+    OUTSIDE_INSTALL_AREA: "it's outside the install area", PERMISSION_DENIED_READ_ONLY: "this agent may not do that",
     REASON_REQUIRED: "a decision needs its reason", KIND_NOT_ALLOWED: "this team doesn't record that",
     VERSION_CONFLICT: "someone changed it first", VALIDATION_ERROR: "the input was incomplete",
     NOT_FOUND: "the id is unknown", UPSTREAM_TIMEOUT: "the lookup timed out", UPSTREAM_ERROR: "the lookup failed",

@@ -64,7 +64,7 @@ def test_demo_prompt_uses_internet_file_and_screen_in_one_run(mcp, tmp_path):
     assert called == ["pincode_lookup", "install_area_read", "memory_check", "commitment_record", "show_memory"]
     results = {e["tool"]: e["result"] for e in events if e["kind"] == "tool_result"}
     assert results["pincode_lookup"]["installs"] is True
-    assert results["show_memory"]["screen_url"].endswith("/screens/customer/cust-nimbus")
+    assert results["show_memory"]["screen_url"].endswith("/answer/cust-nimbus")
     assert "view" not in results["show_memory"]  # the model sees the short summary, not the whole app
     # The runner added a request_id to the write.
     rec = next(e for e in events if e["kind"] == "tool_call" and e["tool"] == "commitment_record")
@@ -417,3 +417,18 @@ def test_pane_sees_only_its_tools(mcp, tmp_path):
     pane = Pane("billing", "billing", TOKENS["BILLING_TOKEN"], tools=("memory_check", "invoice_send"))
     mcp.portal.call(_runner(mcp, tmp_path)._run, pane, "hi", None, Peek([]))
     assert seen["tools"] == ["memory_check", "invoice_send"] or sorted(seen["tools"]) == ["invoice_send", "memory_check"]
+
+
+def test_under_the_hood_gets_the_real_messages_and_never_the_token(mcp, tmp_path):
+    seen: list[dict[str, Any]] = []
+    model = ScriptedModel([{"tool": "memory_check", "arguments": {"subject_id": "cust-nimbus"}}], final="Done.")
+    result = _runner(mcp, tmp_path).run(Pane("sales", "Sales agent", TOKENS["SALES_TOKEN"]), "What do we know?",
+                                        emit=seen.append, model=model)
+    wire = [e for e in seen if e["kind"] == "wire"]
+    assert {"server/discover", "tools/list", "tools/call"} <= {m["method"] for m in wire}
+    call = next(m for m in wire if m["tool"] == "memory_check")
+    assert call["request"]["params"]["arguments"] == {"subject_id": "cust-nimbus"} and call["status"] == 200
+    assert call["response"]["result"]["structuredContent"]["ok"] and "mcp-protocol-version" in call["headers"]
+    assert TOKENS["SALES_TOKEN"] not in json.dumps(wire) and "authorization" not in json.dumps(wire).lower()
+    # Kept apart from the run's own events, and never written to the log file.
+    assert not [e for e in result.events if e["kind"] == "wire"] and '"wire"' not in open(result.log_path).read()

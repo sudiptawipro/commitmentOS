@@ -1,4 +1,7 @@
-"""The onboarding page and its three routes. Local only: it binds to 127.0.0.1."""
+"""The CommitmentOS side of the demo: Customers, and adding one. Local only: it binds to 127.0.0.1.
+
+Ovenly's portal (the console, port 8766) asks this program for the Warranty agent's token, because this
+program started the MCP server and is the one that can start it again."""
 
 from __future__ import annotations
 
@@ -8,6 +11,9 @@ from typing import Any
 
 import anyio
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
@@ -21,6 +27,14 @@ def desktop_block() -> dict[str, Any]:
     from commitmentos_accounts.connect import desktop_config
 
     return desktop_config("auditor")
+
+
+async def same_origin(request: Request, call_next: Any) -> Any:
+    """These routes make tokens and start programs, so another website's page may not call them."""
+    origin = request.headers.get("origin")
+    if request.method != "GET" and origin and origin.split("://", 1)[-1] != request.headers.get("host"):
+        return JSONResponse({"ok": False, "message": "This page may not do that."}, status_code=403)
+    return await call_next(request)
 
 
 def build_app(onboarding: Onboarding | None = None) -> Starlette:
@@ -42,6 +56,14 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
     async def check(request: Request) -> JSONResponse:
         return JSONResponse({"rows": await ob.check()})
 
+    async def join(request: Request) -> JSONResponse:
+        result = await anyio.to_thread.run_sync(ob.join)
+        return JSONResponse(result, status_code=200 if result.get("ok") else 409)
+
+    async def first_calls(request: Request) -> JSONResponse:
+        result = await ob.first_calls()
+        return JSONResponse(result, status_code=200 if result.get("ok") else 409)
+
     @contextlib.asynccontextmanager
     async def lifespan(app: Starlette):
         yield
@@ -52,6 +74,11 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
         Route("/api/state", state),
         Route("/api/onboard", onboard, methods=["POST"]),
         Route("/api/check", check),
-    ], lifespan=lifespan)
+        Route("/api/joiner", join, methods=["POST"]),
+        Route("/api/joiner/first-calls", first_calls, methods=["POST"]),
+    ], lifespan=lifespan, middleware=[
+        Middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]),
+        Middleware(BaseHTTPMiddleware, dispatch=same_origin),
+    ])
     app.state.onboarding = ob
     return app

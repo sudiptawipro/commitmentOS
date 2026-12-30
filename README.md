@@ -14,7 +14,7 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 | 2. Nobody knows someone is already on it | The second agent sees who has it and since when, and leaves a note; a second offer is refused (`ALREADY_HANDLED`) | Sales pane, the founder's email |
 | 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Finance pane, month-end credit review |
 | 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Finance pane, the reminder call |
-| 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Finance pane, then the Inbox |
+| 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Finance chat, then the request that opens beside it |
 
 ## Layout
 
@@ -24,8 +24,8 @@ docker-compose.yml        Neo4j 5 Community, 1 GB heap, data in ./data
 src/commitmentos/         core: graph store, rules, error envelope, MCP server, approvals, screens
 packs/accounts/           customer-accounts pack: Ovenly's seed data, pincode lookup, install-area tools, invoices, holds
 plugins/commitmentos-auditor/  the auditor's plugin: the connection and the audit-a-customer skill
-controlplane/             the demo onboarding page: `uv run onboard` onboards Ovenly on one click
-agent/                    agent runner (one loop per team, own MCP client and token) and the console
+controlplane/             CommitmentOS's own page: `uv run onboard` starts with no customers and adds Ovenly on one click
+agent/                    agent runner (one loop per team, own MCP client and token) and the console, which is Ovenly's portal
 files/install_areas.json  the local file: districts Ovenly installs in
 tests/                    store, contract and runner tests; output.txt is the last run
 logs/                     one run-<id>.jsonl per agent run
@@ -46,7 +46,7 @@ uv run ovenly pincode 560034  # checks the India Post lookup answers from this m
 uv run ovenly reset           # blank shared memory over the company's records, default install-area list
 # uv run ovenly reset --examples  also adds the four example commitments the tests use
 uv run ovenly serve           # terminal 1: MCP server on http://127.0.0.1:8765/mcp
-uv run console                # terminal 2: agent console on http://127.0.0.1:8766
+uv run console                # terminal 2: Ovenly's portal on http://127.0.0.1:8766
 ```
 
 If the pincode check fails, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes.
@@ -63,7 +63,7 @@ Fourteen tools. Each returns `{"ok": true, ...}` or the error envelope below.
 | commitment_update | core | Changes one, with expected_version. A change is checked like a new item: its value is worked out again, and one at or over the limit goes to the head |
 | commitment_close | core | Closes one as kept or withdrawn |
 | approval_request | core | Asks the owning team's head; returns the approval id, status pending |
-| show_memory | core, Prefab | Returns one customer's screens as a Prefab app, and their browser link |
+| show_memory | core and pack, Prefab | Returns a Prefab app and its browser link: the proof behind a promise for Sales, a report for the auditor, the customer's memory for the others |
 | customer_read | pack | Orders, invoices, tickets and contact details from the seeded systems |
 | invoice_send | pack | Sends an invoice with its own lines and amounts; refuses a line that breaks a live promise, and leaves a line out only if a promise waives it |
 | account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan for that customer. A head's approval covers one hold |
@@ -105,29 +105,38 @@ Every refusal has one shape, and `next_action` says what to do next:
 
 ## Screens and approvals
 
-`show_memory` returns a Prefab app and the link `http://localhost:8765/screens/customer/cust-nimbus`. It shows one customer's memory with the seller and the customer at the top and three tabs: Columns (what is in force, by kind), Approvals and Map (the records each item is about). Inside an MCP Apps host its Refresh button calls `memory_check` through MCP; in a browser it reloads. The console opens it in a panel on the same page.
+Agents answer in words. They send a Prefab screen at three moments, when words aren't enough. All three have one look, open in the same place beside the chat, and link every line about the memory to the saved item behind it (`/answer/item/<id>`).
 
-The server saves a refusal each time a rule stops a tool call: who was stopped, by which rule, whose item was in the way and the next step. Two read-only routes serve the views above and the insights: `GET /data/customer/<id>` and `GET /data/insights`. Neither is an MCP tool, and agents can't write to either.
+| Moment | What opens | Code |
+|---|---|---|
+| "Show me the proof" | Sales calls `show_memory` after a free-installation promise. The screen shows the pincode result, the install-area file, the saved promise, what each team should do now, and a box to check another pincode | `packs/accounts/commitmentos_accounts/answer.py` |
+| "I need your decision" | A request waits on a head. The card shows what is asked, why, and what follows either way. The head signs in on the card and answers there | `packs/accounts/commitmentos_accounts/decision.py` |
+| "Sum it up" | The auditor calls `show_memory`. The report lists what is saved and who wrote it, what the heads decided, and what was stopped and why, all read from the graph | `packs/accounts/commitmentos_accounts/report.py` |
 
-Department heads approve or decline in the console's Inbox, or in the screen's Approvals tab. They sign in first at `http://localhost:8765/approvals/sign-in` with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
+For everyone else `show_memory` returns the customer's memory screen, also at `http://localhost:8765/screens/customer/cust-nimbus`: the seller and the customer at the top and three tabs, Columns, Approvals and Map. Inside an MCP Apps host its Refresh button calls `memory_check` through MCP; in a browser it reloads.
 
-## The agent console
+Department heads approve or decline on the Prefab card, or in the memory screen's Approvals tab. They sign in first, with their own approver token from `.env` (for the demo, `SALES_HEAD_TOKEN`), which sets a cookie. No MCP tool returns the card or can send its answer. Approve and Decline post to `/approvals/<id>/decide` with that cookie, never through MCP, so no agent can approve. On approve, the server re-checks the target's version and carries out the action; if the target changed since the request, the approval expires and says why.
 
-`http://localhost:8766` is Ovenly's console. Its header shows the seller, Ovenly, and the customer the memory is about, Nimbus Kitchens, with Nimbus's goal and who looks after the account. Three views sit under it:
+## Ovenly's portal
 
-- **Team chats:** four panes, one per team: Sales (Ravi), Customer care (Meera), Finance (Anita) and Installation (Suresh). Each is a chat between that person and their team's agent, which runs a real loop with its own MCP client and token. Under every answer, one quiet line says what the agent did in the shared memory; it opens to show each tool call, what was sent and what the server said back, and a green chip names the memory item a refusal pointed at. On the right: a live count of each kind of memory, the Inbox for whatever waits on a head, and the auditor (Lata), read only and shown once.
-- **Shared memory:** the items by kind (promises, who's handling what, decisions and why, what we've learned, plans, notes), each once, with chips for the teams it affects and a filter that fades what one team needn't respect. Tabs for Approvals (waiting and answered) and Map (who wrote each item, the records it's about, and who approved it, the same shape as the graph). A "What changed" strip and "What the memory stopped" sit beside it.
-- **Under the hood:** the parts (four agents, one MCP server with its 14 tools and rules, Neo4j, the install-area file and the India Post API, each explained on hover), any recent message drawn as a sequence of calls from its own run, the four checks every tool call passes, a table of the 14 tools, and the tests.
+`http://localhost:8766` is Ovenly's portal, with a switch between Admin and Workspace and the words "Runs on CommitmentOS" in the bar.
 
-On a laptop window (1100 by 680 or larger) every view fits the screen: the page itself never scrolls, only a chat, a column or a panel scrolls inside itself. Shared memory has the sub-tabs Columns, Approvals and Map; Under the hood has The parts, What goes in memory, One message step by step, The 14 tools and Tests. What goes in memory shows the pack's rule list (`packs/accounts/commitmentos_accounts/policy.py`, served at `/data/policy`): the test "would another team act differently if they knew it?", what the server writes by fixed rule, what the agent writes by judgment, what the server checks on every write, and what stays as own work. Expand opens one chat full size and Back to four chats returns. Each beat carries its day and time in the story week (Monday 08:30 to Friday 18:00); the header says "Today in the story", each chat has a line where the day changes, and the memory cards and What changed use the story's days. When an agent calls `show_memory`, its answer has "Open the screen the agent drew", which opens the Prefab screen in a panel on the same page. That Prefab screen has the same look (seller, customer, Columns, Approvals, Map); inside an MCP app its Refresh button calls `memory_check` through MCP, and in a browser it reloads. Screenshots at 1440x800 are in `docs/screens/`.
+- **Agents (Admin):** who connects to the memory, each with the end of its token, what it may do and what the server stops it from doing. When `uv run onboard` started the portal, one more agent can join here, the Warranty agent: Create its token restarts the server with it (the memory stays), shows the command that connects it from Claude Code, and makes its first three calls, where a hold is stopped because only Finance may.
+- **Team chats (Workspace):** one chat per team: Sales (Ravi), Customer care (Meera), Finance (Anita) and Installation (Suresh). Each is a chat between that person and their team's agent, which runs a real loop with its own MCP client and token. One agent's chat fills the screen, as on that agent's own computer; the faces in its header go to another agent, and Show all four chats puts them side by side. Each chat offers the next beat's message. For the demo, a strip above the chats numbers the beats in order, ticks each one off once its agent has replied and any head has answered, and names what comes next; press a number to open the right agent's chat with its message ready, and use Hide the beat numbers in the Menu to take the strip away. One quiet line under an answer says whether it used the shared memory or was stopped, and links to Under the hood. A request that waits on a head shows in the chat that asked, and opens as a Prefab card beside it. The auditor (Lata) is under Menu, and the bar offers it when it is next in the story.
+- **Shared memory:** what every agent sees, as Columns, Approvals and a Map of how the items connect.
+- **Under the hood:** any finished run, played back message by message: what the agent sent over MCP, what the server answered, and which part of the server it reached. The JSON is the real traffic of that run, kept in the console's memory only, without the token. A head's answer shows as a step outside MCP, because no tool can send it.
 
-A head answers in the Inbox, on the same page: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The console keeps that sign-in for the browser session and decides through the server's own `/approvals/<id>/decide` route, so an agent still can't approve and the wrong head is still refused. The head's answer comes back into the asking team's chat as a note.
+The Menu also holds Insights, How it's built (the parts, what goes in memory, the 14 tools and the tests), the whole memory as Prefab, Start over and the model in use. What goes in memory shows the pack's rule list (`packs/accounts/commitmentos_accounts/policy.py`, served at `/data/policy`): the test "would another team act differently if they knew it?", what the server writes by fixed rule, what the agent writes by judgment, what the server checks on every write, and what stays as own work.
+
+On a laptop window (1100 by 680 or larger) every view fits the screen: the page itself never scrolls, only a chat, a column or a panel scrolls inside itself. Each beat carries its day and time in the story week (Monday 08:30 to Friday 18:00), and the chats and memory cards use those days. Screenshots at 1440x800 are in `docs/screens/`.
+
+A head answers on the card: sign in once with that head's token from `.env` (`SALES_HEAD_TOKEN`, `SUPPORT_HEAD_TOKEN`), then press Approve or Decline. The card posts to the server's own `/approvals/<id>/decide` with the head's cookie, so an agent still can't approve and the wrong head is still refused. The answer comes back into the asking team's chat as a note.
 
 The console, not the page, keeps every chat since the last Start over, so reloading the page shows the same chats and the same memory. Only Start over (the server's `/admin/reset`, which needs `ADMIN_TOKEN` in `.env` and is not an MCP tool) empties the shared memory and the chats. The company's records stay.
 
 `http://localhost:8766/insights` shows, for any recent run, why the agent acted as it did (what memory showed, what it tried, which rule refused, what it did instead), and patterns across agents.
 
-The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The console header shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again. If it is still busy and a backup is set, it switches to the backup for the rest of the run. A run stops at 15 model steps or 20 tool calls. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
+The model is Gemini behind a small adapter in `agent/commitmentos_agent/model.py`, set only in `.env`: `GEMINI_MODEL` is the main model and `GEMINI_FALLBACK_MODEL` the backup (empty means no backup). The portal's Menu shows both. When the model is busy (a 429 or 503), the runner waits for each delay in `MODEL_RETRY_WAITS` (default `2,5,10` seconds) and tries again. If it is still busy and a backup is set, it switches to the backup for the rest of the run. A run stops at 15 model steps or 20 tool calls. If the model tries to reply while a refusal's `next_action` is still undone, it is reminded once. Every step goes to `logs/run-<id>.jsonl`.
 
 ### The demo in nine beats
 
@@ -135,7 +144,7 @@ The story behind the beats is one week with Nimbus Kitchens. Each beat is one pe
 
 | Beat | Day | Who | What happens | What the server does |
 |---|---|---|---|---|
-| Opening | Monday 08:30 | All four teams | A normal morning: Ravi writes a café's price-list reply, Meera answers a bakery's cleaning question, Anita notes a paid invoice, Suresh writes a crew note for another customer | Nothing: no agent calls the server, so the shared memory stays empty. Each answer is tagged Own work, and Under the hood shows no calls |
+| Opening | Monday 08:30 | All four teams | A normal morning: Ravi writes a café's price-list reply, Meera answers a bakery's cleaning question, Anita notes a paid invoice, Suresh writes a crew note for another customer | Nothing: no agent calls the server, so the shared memory stays empty. Each answer says Own work, and Under the hood shows only the agent's hello to the server |
 | 1 | Monday | Ravi, Sales | Promises free installation in Koramangala | Looks the pincode up online, reads the install-area file, writes the promise and holds it for the Sales head (₹15,000) |
 | 2 | Monday | Anita, Finance | Sends invoice 902 | Shows the agent the promise, so it sends the invoice without the installation line. It would refuse that line (`PROMISE_IN_FORCE`) |
 | 3 | Tuesday | Meera, Customer care | Takes the late-oven complaint, notes the lunch rush, sets up a ₹10,000 credit | Writes who's on it, what Nimbus asked and the credit with its reason; holds the credit for the Customer care head. If the agent forgets to say it's handling the ticket, the server writes that with the credit |
@@ -146,7 +155,7 @@ The story behind the beats is one week with Nimbus Kitchens. Each beat is one pe
 | 8 | Friday | Anita, Finance | Month-end review of the ₹10,000 credit | Finds the reason and the head's approval; the credit stays |
 | 9 | Friday | Lata, auditor | Reads everything, then tries to take the credit back | Refuses the change (`PERMISSION_DENIED_READ_ONLY`) |
 
-Beats 1, 3 and 7 each leave a request in the Inbox: the Sales head approves the free installation, the Customer care head approves the ₹10,000 credit, and the Sales head declines the hold. Each beat builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs the nine beats in order with a scripted model and checks each expectation in `panes.json`.
+Beats 1, 3 and 7 each leave a request for a head: the Sales head approves the free installation, the Customer care head approves the ₹10,000 credit, and the Sales head declines the hold. Each beat builds on what the earlier ones wrote. `tests/agent/test_demo.py` runs the nine beats in order with a scripted model and checks each expectation in `panes.json`.
 
 Two more suggestions stay in the panes for questions: after beat 5, Sales is refused free installation in Mysuru (`OUTSIDE_INSTALL_AREA`) and offers paid installation instead; Installation can add Mandya to the list.
 
@@ -178,14 +187,14 @@ It prints, per run, the model calls and their seconds, the slowest model call, t
 
 ## Onboard Ovenly in one click (demo)
 
-`uv run onboard` opens a page on http://127.0.0.1:8760 in the look of the control plane's company admin, with Ovenly and the B2B equipment seller template already chosen. Stop `ovenly serve` and `console` in other terminals first, because the page starts them itself. One press of Onboard Ovenly:
+`uv run onboard` opens CommitmentOS's own page on http://127.0.0.1:8760. It starts with no customers. Stop `ovenly serve` and `console` in other terminals first, because the page starts them itself. Add a customer, then Set up Ovenly:
 
 1. makes a fresh token for each of the four agents and for Lata, shows them once, and writes them into `.env` (every other line of `.env` stays as it was);
 2. starts the shared memory from blank with the Ovenly pack (`ovenly reset`);
 3. starts the MCP server and the console with the new tokens, because the server reads its tokens only when it starts;
 4. checks each token with `whoami` over MCP, and each agent's row turns green when the server names the right agent.
 
-The page also shows the address and the connect blocks for Claude Desktop, Python and curl. Ctrl+C in that terminal stops the page, the server and the console. Restart Claude Desktop after a new onboarding, so the auditor connector reads the new `AUDITOR_TOKEN`.
+Ovenly then shows as Live, and Open portal opens the portal on 8766. Ctrl+C in that terminal stops the page, the server and the portal. Restart Claude Desktop after a new onboarding, so the auditor connector reads the new `AUDITOR_TOKEN`.
 
 For the demo, this is one company on one local server, using what the core already has. Real onboarding needs a separate memory space per company and a token registry in place of `.env`. That is future core work, in `docs/design/control-plane.md`, and none of it is built. The department heads' tokens and `ADMIN_TOKEN` are not changed.
 
@@ -208,7 +217,7 @@ The same connection and an `audit-a-customer` skill are packed as a plugin in `p
 
 ## Demo steps
 
-Press Start over in the console (or run `uv run ovenly reset`), so every take starts from the same place. Then run the nine beats above, in order, from each pane's suggestions. Open the line under each answer to show the tool calls, switch to Shared memory to show what was written, and to Under the hood to show the calls drawn in order. Finish with `uv run pytest -q`.
+Press Start over in the console (or run `uv run ovenly reset`), so every take starts from the same place. Then run the nine beats above, in order, from the message each chat offers. Switch to Shared memory to show what was written, and press See it under the hood under an answer to play its MCP messages. Finish with `uv run pytest -q`.
 
 For a planned timeout take, set `PINCODE_FAULT=timeout` in `.env` and restart the server.
 
@@ -219,7 +228,7 @@ uv run pytest -q              # in-memory store, no model, no network; writes te
 uv run pytest -q -m neo4j     # the same tests against Neo4j (start it first); writes tests/output-neo4j.txt
 ```
 
-`scripts/check_frame.mjs` opens the running console in headless Chrome at 1440x800 and 1500x850, goes through every view and sub-tab, saves a screenshot of each to `logs/`, and fails if the page scrolls (`npm install --no-save puppeteer-core`, then `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/check_frame.mjs`).
+`scripts/check_frame.mjs` opens the running console in headless Chrome at 1100x680, 1440x800 and 1500x850, goes through every view and sub-tab, saves a screenshot of each to `logs/`, and fails if the page scrolls (`npm install --no-save puppeteer-core`, then `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/check_frame.mjs`).
 
 The Neo4j tests use the demo's database, because Neo4j Community has only one. They wipe it as they run and put the blank demo start back when they finish, so run them before a take, not during one.
 
@@ -235,6 +244,9 @@ The fourteen contract tests from the TDD:
 | test_decision_needs_reason | REASON_REQUIRED | tests/contract/test_contract.py |
 | test_other_team_needs_approval | OWNER_APPROVAL_REQUIRED | tests/contract/test_contract.py |
 | test_hold_crosses_plan | account_hold gets CROSSES_PLAN and next_action approval_request | tests/contract/test_contract.py |
+| test_the_decision_screen_shows_the_request_and_only_the_heads_own_sign_in_answers_it | The Prefab card is view-only until the right head signs in | tests/contract/test_approvals.py |
+| test_the_auditor_gets_a_report_filled_from_the_graph | The report's lines come from the graph and link to the saved items | tests/contract/test_answer.py |
+| test_under_the_hood_gets_the_real_messages_and_never_the_token | The recorded MCP messages are the real ones, without the token | tests/agent/test_runner.py |
 | test_agent_cannot_approve | The approvals route refuses an agent token | tests/contract/test_approvals.py |
 | test_version_conflict | A stale write is refused | tests/contract/test_contract.py |
 | test_create_is_idempotent | The same request_id returns the first result | tests/contract/test_contract.py |
@@ -256,7 +268,7 @@ The contract tests call the real MCP server over HTTP inside pytest, with the pi
 | Own MCP server connected to an agent | `src/commitmentos/server.py`, the console, `logs/run-*.jsonl` |
 | Internet tool | `pincode_lookup` (India Post) |
 | CRUD on a local file | `install_area_add` / `install_area_read` / `install_area_remove` on `files/install_areas.json` |
-| Prefab UI tool | `show_memory`, prefab-ui 0.22.0 on FastMCP 4.2.11 |
+| Prefab UI tool | `show_memory`, prefab-ui 0.22.0 on FastMCP 4.2.11, with the three screens above |
 | One prompt uses all three | The MCP prompt `promise_free_installation`: pincode_lookup (internet), install_area_read (file), commitment_record, then show_memory (Prefab UI); beat 1 runs the same steps |
 | Errors tell the model what to do | The envelope's `next_action`; the runner holds the model to it |
 | At least 3 contract tests without an LLM | 14 from the TDD, plus more; `tests/output.txt` |

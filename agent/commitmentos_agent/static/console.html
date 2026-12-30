@@ -3,763 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ovenly team chats</title>
+<title>Ovenly · Team chats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/views.css">
 </head>
 <body class="chats">
-<header class="hdr">
-  <div class="org">
-    <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="34" rx="9" fill="#D97757"/><rect x="11" y="18" width="26" height="17" rx="4" fill="#FAF9F5"/><path d="M19 31c0-4 5-5 5-9 2 2 5 4 5 9a5 5 0 0 1-10 0z" fill="#D97757"/><circle cx="14" cy="13" r="1.8" fill="#FAF9F5"/><circle cx="20" cy="13" r="1.8" fill="#FAF9F5"/></svg>
-    <div class="nm"><span class="role">Seller</span><b id="co-name">Ovenly</b><span id="co-line"></span></div>
+<header class="pbar">
+  <span class="pmark" aria-hidden="true">O</span><b class="pname" id="co-name">Ovenly</b>
+  <div class="switch" role="group" aria-label="Part of the portal">
+    <button type="button" data-side="admin" aria-pressed="false">Admin</button><button type="button" data-side="work" aria-pressed="true">Workspace</button>
   </div>
-  <div class="link"><span>shared memory about</span><svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M0 6h36M31 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></div>
-  <div class="org cust2">
-    <svg width="44" height="44" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#3F6FA8"/><path d="M14 31a7 7 0 0 1 3-13 9 9 0 0 1 17-2 7 7 0 0 1 4 14z" fill="#FAF9F5"/><path d="M20 38v-5M26 39v-6M32 38v-5" stroke="#FAF9F5" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <div class="nm"><span class="role">Customer</span><b id="cu-name">Nimbus Kitchens</b><span id="cu-line"></span></div>
-    <dl class="facts2" id="cu-facts"></dl>
+  <nav class="ptabs" id="views" aria-label="Screens">
+    <button type="button" data-view="agents" data-in="admin" hidden>Agents</button>
+    <button type="button" data-view="chat" data-in="work">Team chats</button>
+    <button type="button" data-view="mem" data-in="work">Shared memory</button>
+    <button type="button" data-view="hood" data-in="work">Under the hood</button>
+  </nav>
+  <div class="pright">
+    <button type="button" class="nextup" id="next-aside" hidden></button>
+    <span class="conn off" id="conn" role="status" hidden><span class="dot"></span>Server not answering</span>
+    <details class="menu" id="menu"><summary>Menu</summary>
+      <div class="menu-list">
+        <button type="button" id="ask-auditor">Ask the auditor</button>
+        <a href="/insights" target="_blank" rel="noopener">Insights</a>
+        <button type="button" data-view="how">How it's built</button>
+        <button type="button" id="open-screen">The whole memory, drawn with Prefab</button>
+        <button type="button" id="beats-switch" aria-pressed="true">Hide the beat numbers</button>
+        <button type="button" id="start-over">Start over</button>
+        <span id="model" class="muted small"></span>
+      </div>
+    </details>
+    <span class="runs-on"><svg width="20" height="20" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#D97757"/><path d="M9 10H19L14 19Z" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="9" cy="10" r="2.6" fill="#fff"/><circle cx="19" cy="10" r="2.6" fill="#fff"/><circle cx="14" cy="19" r="2.6" fill="#fff"/></svg>Runs on CommitmentOS</span>
   </div>
 </header>
 
-<div class="bar">
-  <div class="views" role="tablist" id="views">
-    <button type="button" role="tab" aria-selected="true" data-view="chat">Team chats</button>
-    <button type="button" role="tab" aria-selected="false" data-view="mem">Shared memory <span class="badge-n" id="n-live">0</span></button>
-    <button type="button" role="tab" aria-selected="false" data-view="hood">Under the hood</button>
-  </div>
-  <span class="storyday" id="storyday" title="The demo follows one week with Nimbus Kitchens">The story starts on Monday</span>
-  <nav>
-    <span class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting...</span></span>
-    <span id="model" class="chip"></span>
-    <a class="btn" href="/insights" target="_blank" rel="noopener">Insights</a>
-    <button type="button" class="btn" id="open-screen">Prefab screen</button>
-    <button type="button" id="start-over">Start over</button>
-  </nav>
+<div id="v-agents" class="view" hidden>
+  <h1>Who connects to Ovenly's memory</h1>
+  <div class="agwrap"><div class="card2 aglist" id="ag-list"></div><div class="card2 agside" id="ag-side"></div></div>
 </div>
 
-<div id="v-chat" class="chatwrap">
+<div id="v-chat" class="view chatwrap">
+  <div class="beats" id="beats" role="group" aria-label="The story, beat by beat" hidden></div>
   <main class="panes2" id="teams"></main>
-  <aside class="side">
-    <section class="box mini">
-      <div class="row-between"><h3 class="h3"><span class="live" id="live"><span class="dot"></span></span>Shared memory</h3><span class="muted small" id="mem-when"></span></div>
-      <ul id="mini-counts"></ul>
-      <button type="button" class="go" data-view="mem">Open the shared memory</button>
-    </section>
-    <section class="inbox" id="inbox" hidden>
-      <div class="row-between"><h3 class="h3">Waiting on a head</h3><span id="heads" class="muted small"></span></div>
-      <div id="inbox-list"></div>
-    </section>
-    <details class="aside-pane" id="aside-wrap"><summary>Auditor <span class="muted small">read only, shown once</span></summary><div id="aside"></div></details>
-  </aside>
+  <section class="answer" id="answer" aria-label="The screen the agent sent" hidden>
+    <header><b id="answer-title"></b><span class="muted">Sent by the MCP server, drawn with Prefab</span><button type="button" id="answer-close">Close</button></header>
+    <iframe id="answer-frame" title="The screen the agent sent"></iframe>
+  </section>
 </div>
 
-<div id="v-mem" hidden>
-  <div class="subtabs inview" role="tablist" id="subtabs">
-    <button type="button" role="tab" aria-selected="true" data-sub="lanes">Columns</button>
-    <button type="button" role="tab" aria-selected="false" data-sub="appr">Approvals <span class="badge-n" id="n-wait">0</span></button>
-    <button type="button" role="tab" aria-selected="false" data-sub="map">Map</button>
+<div id="v-mem" class="view" hidden>
+  <div class="memtop"><h1>What we remember</h1><div class="filter" id="filter"></div>
+    <div class="subtabs" role="tablist" id="subtabs">
+      <button type="button" role="tab" aria-selected="true" data-sub="lanes">Columns</button>
+      <button type="button" role="tab" aria-selected="false" data-sub="appr">Approvals <span class="badge-n" id="n-wait" hidden>0</span></button>
+      <button type="button" role="tab" aria-selected="false" data-sub="map">Map</button>
+    </div>
   </div>
-  <div class="memwrap">
-    <main>
-      <section id="s-lanes">
-        <div class="memtop"><h2 id="mem-title">What Ovenly remembers about Nimbus</h2><div class="filter" id="filter"></div></div>
-        <p class="respect" id="respect"></p>
-        <div id="kinds" class="kinds"></div>
-      </section>
-      <section id="s-appr" hidden>
-        <div id="appr-wait"></div>
-        <h3 class="h3" style="margin:18px 0 8px">Answered</h3>
-        <div id="appr-done" class="done-list"></div>
-      </section>
-      <section id="s-map" hidden>
-        <div class="box map"><div id="links"></div>
-          <div class="key"><span><i class="k-made"></i>wrote it</span><span><i class="k-about"></i>is about</span><span><i class="k-for"></i>belongs to</span><span><i class="k-agree"></i>approved by</span><span><i class="k-wait"></i>waiting on</span></div>
-          <p class="muted small">This is the shape in the graph database: each box is a node and each line a relationship. The graph also joins each agent to its team and each team to its head; the map leaves those out to stay readable.</p>
-        </div>
-      </section>
-    </main>
-    <aside class="side">
-      <section class="box"><h3 class="h3">What changed</h3><ul class="feed" id="latest"></ul></section>
-      <section class="box"><h3 class="h3">What the memory stopped</h3><ul class="stops" id="stops"></ul></section>
-    </aside>
-  </div>
+  <section id="s-lanes"><div id="kinds" class="kinds"></div></section>
+  <section id="s-appr" hidden>
+    <h2>Waiting on a head</h2>
+    <div id="appr-wait" class="done-list"></div>
+    <h2>Answered</h2>
+    <div id="appr-done" class="done-list"></div>
+  </section>
+  <section id="s-map" hidden><div class="card2 mapbox" id="map"></div><aside class="card2 mapside" id="map-side"></aside></section>
 </div>
 
-<div id="v-hood" class="hood" hidden>
-  <div class="subtabs inview" role="tablist" id="hsubtabs">
-    <button type="button" role="tab" aria-selected="true" data-hsub="parts">The parts</button>
-    <button type="button" role="tab" aria-selected="false" data-hsub="policy">What goes in memory</button>
-    <button type="button" role="tab" aria-selected="false" data-hsub="msg">One message, step by step</button>
-    <button type="button" role="tab" aria-selected="false" data-hsub="tools">The 14 tools</button>
-    <button type="button" role="tab" aria-selected="false" data-hsub="tests">Tests</button>
+<div id="v-hood" class="view" hidden></div>
+
+<div id="v-how" class="view" hidden>
+  <div class="memtop"><h1>How it's built</h1>
+    <div class="subtabs" role="tablist" id="hsubtabs">
+      <button type="button" role="tab" aria-selected="true" data-hsub="parts">The parts</button>
+      <button type="button" role="tab" aria-selected="false" data-hsub="policy">What goes in memory</button>
+      <button type="button" role="tab" aria-selected="false" data-hsub="tools">The 14 tools</button>
+      <button type="button" role="tab" aria-selected="false" data-hsub="tests">Tests</button>
+    </div>
   </div>
-  <section class="box arch hpanel" id="h-parts"><p class="tl">Point at any box for what it does.</p><div id="parts"></div></section>
-  <section class="box hpanel" id="h-msg" hidden>
-    <div class="filter" id="runpick"></div>
-    <p class="tl">Read top to bottom. Solid arrows are calls, dashed arrows are answers, clay is a no, purple is a write.</p>
-    <p class="seqsum" id="seqsum"></p>
-    <div class="seqw" id="seq"></div></section>
-  <section class="box hpanel" id="h-tools" hidden><div id="checks"></div></section>
-  <section class="box hpanel" id="h-policy" hidden><div id="policy"><p class="muted small">Loading the list from the server...</p></div></section>
-  <section class="box hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
-</div>
-<div class="screen-panel" id="screen-panel" hidden role="dialog" aria-label="The Prefab screen from show_memory">
-  <div class="screen-bar"><div><b>The screen the agent drew</b><span class="muted small"> · Prefab UI, from the MCP server's show_memory tool</span></div>
-    <button type="button" id="screen-close">Close</button></div>
-  <iframe id="screen-frame" title="Prefab screen of the shared memory"></iframe>
+  <section class="card2 arch hpanel" id="h-parts"><p class="tl">Point at any box for what it does.</p><div id="parts"></div></section>
+  <section class="card2 hpanel" id="h-policy" hidden><div id="policy"><p class="muted small">Loading the list from the server...</p></div></section>
+  <section class="card2 hpanel" id="h-tools" hidden><div id="checks"></div></section>
+  <section class="card2 hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="/static/steps.js"></script>
 <script src="/static/hood.js"></script>
-<script>
-{
-const $ = (s, el = document) => el.querySelector(s);
-const {steps, esc, secs, RULES} = window.CosSteps;
-const SECTIONS = [
-  ["promise", "Promises", "What Ovenly has promised Nimbus"],
-  ["handling", "Who's handling what", "So nobody starts the same work twice"],
-  ["decision", "Decisions and why", "The reason travels with the decision"],
-  ["learned", "What we've learned", "Things the customer told us, with who said it"],
-  ["plan", "Plans", "What a team means to do, so others don't work against it"],
-  ["note", "Notes between teams", "A word on someone else's item"],
-];
-const panes = {};
-const order = [];
-let cfg = null;
-let mem = null;
-let heads = [];
-let lastOk = 0;
-const shown = new WeakMap();
-
-function setHtml(el, html) {
-  // Leave an element alone when nothing changed, so a half-typed message, token or note stays put.
-  if (el && shown.get(el) !== html) { el.innerHTML = html; shown.set(el, html); return true; }
-  return false;
-}
-const linkify = text => esc(text).replace(/(https?:\/\/[^\s)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
-function pretty(v) { const s = JSON.stringify(v ?? {}, null, 2); return s.length > 1800 ? s.slice(0, 1800) + "\n..." : s; }
-function ago(iso) {
-  if (!iso) return "";
-  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
-  if (s < 10) return "just now";
-  if (s < 60) return `${s} s ago`;
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return `${Math.round(s / 3600)} h ago`;
-}
-// The story's own clock: each beat happens on a day of the week with Nimbus. A run takes the day
-// and time of the beat it sends; anything typed freely, and anything that happens after a run
-// (a head's answer, a write), takes the day of the latest run before it.
-const DAYS = {Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri"};
-// The opening beat comes before Beat 1, so beats 1 to 9 keep the numbers the story page uses.
-function storyBeats() {
-  const c = cfg || {};
-  return [...(c.opening ? [{...c.opening, label: "Opening"}] : []),
-          ...(c.beats || []).map((b, i) => ({...b, label: `Beat ${i + 1}`}))];
-}
-function beatOf(run) {
-  const b = storyBeats().find(b => b.runs.some(r => r.pane === run.pane && r.message === run.message));
-  return b ? {label: b.label, day: b.day, time: b.time} : null;
-}
-// What reaches the shared memory: the memory tools, and the two actions the server checks against it first.
-// install_area_add and install_area_remove count too: the server writes a district's change to the memory.
-const MEMORY_TOOLS = new Set(["memory_check", "commitment_record", "commitment_update", "commitment_close",
-  "show_memory", "approval_request", "invoice_send", "account_hold", "install_area_add", "install_area_remove"]);
-const FILE_TOOLS = new Set(["install_area_read", "install_area_add", "install_area_remove"]);
-// What a message's calls reached, for the title of the line under the answer.
-function reachedLabel(tools) {
-  const parts = [];
-  if (tools.some(t => FILE_TOOLS.has(t))) parts.push("Install-area file");
-  if (tools.includes("pincode_lookup")) parts.push("Pincode lookup");
-  if (tools.includes("customer_read")) parts.push("Company records");
-  if (tools.some(t => MEMORY_TOOLS.has(t))) parts.push("Shared memory");
-  return parts.join(" and ") || "Server";
-}
-function serverCalls(run) {
-  const tools = (run.events || []).filter(e => e.kind === "tool_call" || e.kind === "tool_rejected").map(e => e.tool);
-  return {all: tools.length, memory: tools.filter(t => MEMORY_TOOLS.has(t)).length};
-}
-function workTag(run) {
-  const n = serverCalls(run);
-  if (n.memory) return `<span class="worktag mem" title="${n.memory} of its ${n.all} calls went to the shared memory">Used shared memory</span>`;
-  const why = n.all ? "Only its own team's tools; nothing from the shared memory" : "No calls to the server";
-  return `<span class="worktag own" title="${why}">Own work</span>`;
-}
-function storyOfRuns() {
-  let last = null;
-  return allRuns.map(r => {
-    const b = beatOf(r);
-    if (b) last = {day: b.day, time: b.time, label: b.label};
-    return {at: Date.parse((r.events[0] || {}).t || "") || 0, story: last ? {...last} : null};
-  }).sort((a, b) => a.at - b.at);
-}
-function storyAt(iso) {
-  const t = Date.parse(iso || "");
-  if (!t) return "";
-  let s = null;
-  for (const r of storyOfRuns()) if (r.at && r.at <= t + 1000 && r.story) s = r.story;
-  return s ? `${DAYS[s.day] || s.day} ${s.time}` : "";
-}
-const when = iso => storyAt(iso) || ago(iso);
-const rupees = n => `₹${Number(n).toLocaleString("en-IN")}`;
-
-// ---------- team chats ----------
-
-function mcpHtml(run) {
-  const calls = [];
-  for (const e of run.events) {
-    if (e.kind === "tool_call") calls.push({tool: e.tool, args: e.arguments, result: null, ms: null});
-    else if (e.kind === "tool_rejected") calls.push({tool: e.tool || "(not sent)", args: e.arguments, result: e.result, ms: null});
-    else if (e.kind === "tool_result") {
-      const c = calls.find(x => x.tool === e.tool && x.result == null);
-      if (c) { c.result = e.result; c.ms = e.ms; } else calls.push({tool: e.tool, args: null, result: e.result, ms: e.ms});
-    }
-  }
-  if (!calls.length) return "";
-  // Three kinds of "no" from the server, in plain words. Only a real failure is red.
-  const HINT = new Set(["VALIDATION_ERROR", "KIND_NOT_ALLOWED", "REASON_REQUIRED", "NOT_FOUND", "VERSION_CONFLICT"]);
-  const sort = r => {
-    const code = ((r && r.error) || {}).error_code;
-    if (!r || r.ok !== false) return null;
-    if (window.CosSteps.MEMORY_RULES.has(code)) return "rule";
-    if (HINT.has(code)) return "hint";
-    return "fail";
-  };
-  const n = {rule: 0, hint: 0, fail: 0};
-  for (const c of calls) { const k = sort(c.result); if (k) n[k] += 1; }
-  const parts = [];
-  if (n.rule) parts.push(`${n.rule} blocked by a rule`);
-  if (n.hint) parts.push(`${n.hint} sent back with a hint`);
-  if (n.fail) parts.push(`<span class="bad">${n.fail} failed</span>`);
-  const rows = calls.map(c => {
-    const r = c.result;
-    let said;
-    if (!r) said = `<p class="muted small">Waiting for the server...</p>`;
-    else if (r.ok === false) {
-      const err = r.error || {};
-      const nxt = err.next_action || {};
-      const kind = sort(r);
-      const why = kind === "rule" ? `Blocked by a rule: ${RULES[err.error_code] || "another team's item is in the way"}.`
-        : kind === "hint" ? "Sent back with a hint: the server said what to fix, and the agent tried again."
-        : "Failed.";
-      said = `<p class="mcp-${kind}"><code>${esc(err.error_code)}</code> ${esc(why)}</p>
-        <p class="small">${esc(err.message || "")}</p>
-        ${nxt.instruction ? `<p class="small mcp-next">What to do instead: ${esc(nxt.instruction)}${nxt.tool ? ` <code>${esc(nxt.tool)}</code>` : ""}</p>` : ""}
-        <details class="raw"><summary>Full answer</summary><pre>${esc(pretty(r))}</pre></details>`;
-    } else said = `<pre>${esc(pretty(r))}</pre>`;
-    return `<li><div class="row-between"><code class="tool">${esc(c.tool)}</code><span class="muted small">${c.ms != null ? secs(c.ms) : ""}</span></div>
-      <span class="label">Sent</span><pre>${esc(pretty(c.args))}</pre>
-      <span class="label">Server said</span>${said}</li>`;
-  }).join("");
-  const names = [...new Set(calls.map(c => c.tool))].join(" · ");
-  // The memory item a refusal pointed at, by its own words, so the chat shows what the agent respected.
-  const live = Object.fromEntries((((mem || {}).live) || []).map(x => [x.id, x]));
-  const used = [];
-  for (const c of calls) {
-    const det = (((c.result || {}).error || {}).details) || {};
-    for (const v of Object.values(det)) if (typeof v === "string" && live[v] && !used.includes(live[v].what)) used.push(live[v].what);
-  }
-  const usedHtml = used.length ? `<div class="used">Used from memory: ${esc(used.join("; "))}</div>` : "";
-  return `<details class="mcp${n.rule ? " rule" : n.hint ? " hint" : ""}"><summary><b>${esc(reachedLabel(calls.map(c => c.tool)))}</b> ${esc(names)}${parts.length ? " · " + parts.join(" · ") : ""}</summary><ol>${rows}</ol>
-    <button type="button" class="link hood-link" data-run="${esc(run.key || "")}">See it under the hood</button></details>${usedHtml}`;
-}
-
-function liveLine(run) {
-  const rows = steps(run.events);
-  const last = rows[rows.length - 1];
-  if (!last || last.tone === "think") return "Thinking";
-  if (last.tone === "busy") return last.tool === "memory_check" ? "Checking the shared memory" : last.title;
-  return last.title;
-}
-
-function runHtml(p, run) {
-  const agent = (p.who && p.who.name) || `${p.spec.team_name} agent`;
-  const face = `<img class="face" src="/static/face-${esc(p.spec.id)}.svg" alt="" width="34" height="34">`;
-  const mark = `<span class="mark" aria-hidden="true">${esc(p.spec.team_name.slice(0, 2))}</span>`;
-  let body;
-  if (!run.done) body = `<div class="bubble agent typing"><span class="who">${esc(agent)}</span><span class="muted">${esc(liveLine(run))}</span></div>`;
-  else if (run.error) body = `<div class="bubble agent bad"><span class="who">${esc(agent)}</span>Sorry, I couldn't finish that. ${esc(run.error)}</div>`;
-  else body = `<div class="bubble agent"><span class="who">${esc(agent)}</span>${linkify(run.reply || "Done.")}</div>${workTag(run)}`;
-  // The agent drew the Prefab screen with show_memory: offer it here, in a panel on this page.
-  const drew = (run.events || []).some(e => e.kind === "tool_result" && e.tool === "show_memory" && (e.result || {}).ok !== false);
-  const screenBtn = drew ? `<button type="button" class="screen-btn" data-screen>Open the screen the agent drew</button>` : "";
-  return `<div class="msg me">${face}<div class="bubble me"><span class="who">${esc(p.spec.person)}</span>${esc(run.message)}</div></div>
-    <div class="msg ag">${mark}<div class="ag-col">${body}${screenBtn}${mcpHtml(run)}</div></div>`;
-}
-
-function noteHtml(n) {
-  return `<div class="sysnote ${n.status === "approved" ? "ok" : "no"}"><span class="dot"></span>${esc(n.text)}<span class="muted small"> ${esc(when(n.at))}</span></div>`;
-}
-
-function chips(p) {
-  const beats = [];
-  storyBeats().forEach(b => b.runs.forEach(r => {
-    if (r.pane === p.spec.id) beats.push({label: `${DAYS[b.day] || b.day || ""} ${b.time || ""} · ${b.label}: ${b.title}`.trim(), message: r.message, title: b.server});
-  }));
-  return {beats, extras: (p.spec.extras || []).map(x => ({label: x.label, message: x.message, title: "Try this after the beats"}))};
-}
-
-function paneShell(id) {
-  const p = panes[id];
-  const who = p.who || {};
-  const right = who.ok === false ? ((who.error || {}).message || "Not connected")
-    : who.may_write === false ? "can read the shared memory, can't change it" : "";
-  const {beats, extras} = chips(p);
-  const all = [...beats, ...extras];
-  const el = document.createElement("section");
-  el.className = "team";
-  el.id = `pane-${id}`;
-  el.dataset.team = id;
-  el.innerHTML = `
-    <div class="team-head">
-      <img class="face big" src="/static/face-${esc(id)}.svg" alt="${esc(p.spec.person)}" width="44" height="44">
-      <div class="team-name"><h2>${esc(p.spec.team_name)}</h2>
-        <span class="muted small">${esc(p.spec.person)}, ${esc(p.spec.role)}${right ? " · " + esc(right) : ""}</span></div>
-      <span class="pill s-idle" data-status hidden></span>
-      <button type="button" class="expand" data-expand title="Show this chat full size">Expand</button>
-    </div>
-    <div class="log" data-log></div>
-    <div class="chips">${beats.map((c, i) => `<button type="button" class="chip-btn beat" data-i="${i}" title="${esc(c.title)}">${esc(c.label)}</button>`).join("")}
-      ${extras.length ? `<details class="more"><summary>More ideas</summary>${extras.map((c, i) => `<button type="button" class="chip-btn" data-i="${beats.length + i}" title="${esc(c.title)}">${esc(c.label)}</button>`).join("")}</details>` : ""}</div>
-    <form data-form><label class="sr" for="msg-${esc(id)}">Message</label>
-      <textarea id="msg-${esc(id)}" rows="1" placeholder="${esc(p.spec.placeholder || "")}"></textarea>
-      <button class="primary" type="submit">Send</button></form>`;
-  const box = el.querySelector("textarea");
-  const grow = () => { box.style.height = "auto"; box.style.height = `${Math.min(box.scrollHeight + 2, 150)}px`; };
-  box.addEventListener("input", grow);
-  el.querySelectorAll(".chip-btn").forEach(b => b.onclick = () => { box.value = all[+b.dataset.i].message; grow(); box.focus(); });
-  el.querySelector("[data-expand]").onclick = () => {
-    const wide = !el.classList.contains("wide");
-    document.querySelectorAll(".panes2 .team.wide").forEach(x => { x.classList.remove("wide"); x.querySelector("[data-expand]").textContent = "Expand"; });
-    $("#teams").classList.toggle("one", wide);
-    el.classList.toggle("wide", wide);
-    el.querySelector("[data-expand]").textContent = wide ? "Back to four chats" : "Expand";
-  };
-  box.addEventListener("keydown", ev => {
-    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); el.querySelector("[data-form]").requestSubmit(); }
-  });
-  el.querySelector("[data-form]").onsubmit = ev => {
-    ev.preventDefault();
-    const v = box.value.trim();
-    if (v && !p.running) { box.value = ""; grow(); send(id, v); }
-  };
-  return el;
-}
-
-function renderPane(id) {
-  const p = panes[id];
-  const el = $(`#pane-${id}`);
-  if (!el) return;
-  const log = el.querySelector("[data-log]");
-  // The chat, with a head's answer to this agent's requests in its place in time.
-  const items = p.runs.map(r => {
-    const at = Date.parse((r.events[0] || {}).t || "") || 0;
-    const st = storyAt((r.events[0] || {}).t);
-    return {at, day: st.split(" ")[0], html: runHtml(p, r)};
-  });
-  for (const n of ((mem || {}).notes || []).filter(n => n.agent === (p.who || {}).agent)) items.push({at: Date.parse(n.at) || 0, html: noteHtml(n)});
-  items.sort((a, b) => a.at - b.at);
-  let lastDay = "";
-  const FULL = Object.fromEntries(Object.entries(DAYS).map(([k, v]) => [v, k]));
-  let html = items.length ? items.map(x => {
-    const div = x.day && x.day !== lastDay ? `<div class="daydiv"><span>${esc(FULL[x.day] || x.day)}</span></div>` : "";
-    if (x.day) lastDay = x.day;
-    return `${div}<div class="turn">${x.html}</div>`;
-  }).join("")
-    : `<p class="empty">No messages yet. Pick a beat below, or type your own.</p>`;
-  if (p.notice) html += `<p class="bad small">${esc(p.notice)}</p>`;
-  const open = [...log.querySelectorAll("details")].map(d => d.open);
-  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  if (setHtml(log, html)) {
-    log.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
-    if (atBottom || p.running) log.scrollTop = log.scrollHeight;
-  }
-  const pill = el.querySelector("[data-status]");
-  const last = p.runs[p.runs.length - 1];
-  // Waiting comes from the shared memory, not from the old run, so it clears the moment the head answers.
-  const waitingOn = (((mem || {}).waiting_on || {})[(p.who || {}).agent] || []);
-  const [word, cls] = p.running ? ["Working", "s-working"]
-    : waitingOn.length ? [`Waiting on the ${waitingOn[0]}`, "s-waiting"]
-    : !last ? ["", "s-idle"] : last.error ? ["Didn't finish", "s-stopped"] : ["Done", "s-done"];
-  pill.innerHTML = p.running ? `<span class="dot"></span>${word}` : esc(word);
-  pill.className = `pill ${cls}`; pill.hidden = !word;
-  el.querySelector("[data-form] button").disabled = p.running;
-}
-
-
-
-async function send(id, message) {
-  const p = panes[id];
-  p.notice = "";
-  const r = await (await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pane: id, message})})).json();
-  if (!r.ok) p.notice = r.message || "That didn't start.";
-  await sync();
-}
-
-// Everything here is read from the console, so a reload shows the same chats and the same memory.
-let wasRunning = false;
-let allRuns = [];
-async function sync() {
-  let st;
-  try { st = await (await fetch("/api/state")).json(); } catch (e) { return false; }
-  if (!st.ok) return false;
-  allRuns = st.runs;
-  let running = false;
-  for (const id of order) {
-    const p = panes[id];
-    p.runs = st.runs.filter(r => r.pane === id);
-    p.running = p.runs.some(r => !r.done);
-    running = running || p.running;
-    renderPane(id);
-  }
-  if (running || wasRunning) refreshMemory();
-  wasRunning = running;
-  const story = storyOfRuns().filter(r => r.story).pop();
-  $("#storyday").innerHTML = story ? `Today in the story: <b>${esc(story.story.day)} ${esc(story.story.time)}</b> · ${esc(story.story.label)}${story.story.label === "Opening" ? ", before Beat 1" : ` of ${(cfg.beats || []).length}`}`
-    : "The story starts on <b>Monday</b>";
-  if (view === "hood") renderHood();
-  return running;
-}
-
-// ---------- the shared memory ----------
-
-function recordLabel(r) {
-  if (!r) return "";
-  if (r.type === "Invoice") return `Invoice ${r.number}`;
-  if (r.type === "Ticket") return `Ticket ${r.number || String(r.id || "").split("-").pop()}`;
-  if (r.type === "Customer") return r.name;
-  return r.name || r.id;
-}
-
-function card(c, d, fresh) {
-  const names = d.names || {};
-  const recs = Object.fromEntries((d.records || []).map(r => [r.id, r]));
-  const items = Object.fromEntries((d.live || []).map(x => [x.id, x]));
-  const appr = (d.approvals || []).filter(a => a.target && a.target.id === c.id);
-  const pending = appr.find(a => a.status === "pending");
-  const agreed = appr.find(a => a.status === "approved");
-  let badge;
-  if (c.status === "pending") badge = `<span class="badge wait"><span class="dot"></span>Waiting on the ${esc(pending ? pending.approver_name : "head")}</span>`;
-  else if (c.agreed_by) badge = `<span class="badge ok">In force · approved by the ${esc(names[c.agreed_by] || c.agreed_by)}</span>`;
-  else badge = `<span class="badge ok">In force</span>`;
-  const lines = [];
-  if (c.kind === "promise" && c.value) lines.push(`Worth ${rupees(c.value)}${c.ends_when ? `, until ${esc(c.ends_when)}` : ""}`);
-  else if (c.ends_when) lines.push(`Until ${esc(c.ends_when)}`);
-  if (c.kind === "decision" && c.reason) lines.push(`<b>Why:</b> ${esc(c.reason)}`);
-  if (c.kind === "learned") {
-    if (c.heard_from) lines.push(`<b>Heard from:</b> ${esc(c.heard_from)}`);
-    if (c.applies_when) lines.push(`<b>Applies:</b> ${esc(c.applies_when)}`);
-  }
-  if (c.kind === "plan" && c.happens_when) lines.push(`<b>When:</b> ${esc(c.happens_when)}`);
-  if (c.kind === "note" && c.on && items[c.on]) lines.push(`<b>On:</b> ${esc(items[c.on].what)}`);
-  const about = (c.about || []).map(id => recordLabel(recs[id])).filter(Boolean);
-  const told = (d.before_you_act || []).filter(t => t.items.some(i => i.item_id === c.id)).map(t => t.name);
-  const dim = teamFilter && !told.includes(teamFilter);
-  return `<article class="mcard k-${esc(c.kind)}${fresh ? " fresh" : ""}${dim ? " dim" : ""}" data-id="${esc(c.id)}">
-    <div class="mcard-top">${badge}<span class="muted small">${esc(when(c.created_at || c.since))}</span></div>
-    <p class="mcard-what">${esc(c.what)}</p>
-    ${lines.map(l => `<p class="small mcard-line">${l}</p>`).join("")}
-    <div class="mcard-foot">
-      <span class="small">Written by ${esc(names[c.made_by] || c.made_by || "an agent")}</span>
-      ${about.length ? `<span class="small muted">About ${esc(about.join(", "))}</span>` : ""}
-      ${told.length ? `<span class="tchips">${told.map(t => `<span class="tchip">${esc(t)}</span>`).join("")}</span>` : ""}
-    </div></article>`;
-}
-
-let known = null;
-function renderMemory() {
-  const d = mem;
-  $("#mem-title").textContent = `What Ovenly remembers about ${(d.subject || {}).name || "Nimbus Kitchens"}`;
-  const items = d.live || [];
-  $("#n-live").textContent = items.length;
-  setHtml($("#mini-counts"), SECTIONS.filter(([k]) => k !== "note").map(([k, title]) =>
-    `<li class="k-${k}">${esc(title)}<b>${items.filter(c => c.kind === k).length}</b></li>`).join(""));
-  const teamNames = (d.before_you_act || []).map(t => t.name);
-  setHtml($("#filter"), `<span>Filter by team:</span>` + ["", ...teamNames].map(t =>
-    `<button type="button" aria-pressed="${t === teamFilter}" data-team="${esc(t)}">${esc(t || "Everyone")}</button>`).join(""));
-  $("#respect").textContent = teamFilter ? `What ${teamFilter} must respect before it acts: items other teams wrote that touch its work. The rest is faded.`
-    : "Every item once, grouped by kind. The chips on each card name the teams it affects.";
-  const fresh = new Set();
-  if (known) for (const c of items) if (known.get(c.id) !== `${c.status}:${c.version}`) fresh.add(c.id);
-  known = new Map(items.map(c => [c.id, `${c.status}:${c.version}`]));
-  const count = k => items.filter(c => c.kind === k).length;
-  // One lane per kind, always shown, so the viewer watches each lane fill beat by beat.
-  const lanes = SECTIONS.filter(([k]) => k !== "note" || count(k));
-  const html = `<div class="lanes">${lanes.map(([k, title, sub]) => `
-    <section class="lane k-${k}${count(k) ? "" : " empty"}" id="sec-${k}">
-      <div class="lane-head"><h3>${esc(title)}</h3><span class="lane-n">${count(k)}</span></div>
-      <p class="muted small">${esc(sub)}</p>
-      <div class="mcards">${count(k) ? items.filter(c => c.kind === k).map(c => card(c, d, fresh.has(c.id))).join("") : `<p class="nothing">Nothing yet</p>`}</div>
-    </section>`).join("")}</div>`;
-  const kinds = $("#kinds");
-  if (shown.get(kinds) !== html || fresh.size) { kinds.innerHTML = html; shown.set(kinds, html); }
-  renderLinks(d);
-  renderAnswered(d);
-  const stops = (d.refusals || []).filter(r => window.CosSteps.MEMORY_RULES.has(r.code)).slice(-4).reverse();
-  setHtml($("#stops"), stops.length ? stops.map(r => `<li><b>${esc((d.names || {})[r.agent] || r.agent)}</b> was stopped, because ${esc(RULES[r.code] || r.code)}.
-      <span class="muted small">${esc(r.next_instruction || "")}</span></li>`).join("")
-    : `<li class="muted small">Nothing yet. When the memory stops an agent from undoing another team's work, it shows here.</li>`);
-  setHtml($("#latest"), (d.timeline || []).slice(-10).reverse().map(t => {
-    const what = t.what.length > 120 ? t.what.slice(0, 117) + "..." : t.what;
-    return `<li class="${t.kind === "refusal" ? "stop" : ""}"><time>${esc(when(t.at))}</time><span>${esc(t.who)}: ${esc(what)}</span></li>`;
-  }).join("") || `<li class="muted small">Nothing yet.</li>`);
-  $("#mem-when").textContent = d.last_change ? `Last change ${ago(d.last_change)}` : "No changes yet";
-}
-
-function renderLinks(d) {
-  const items = d.live || [];
-  if (!items.length) { setHtml($("#links"), `<p class="muted small">The map draws itself as the agents write.</p>`); return; }
-  const names = d.names || {};
-  const recById = Object.fromEntries((d.records || []).map(r => [r.id, r]));
-  const touched = new Set(d.touched || []);
-  const recs = (d.records || []).filter(r => touched.has(r.id));
-  const who = [...new Set(items.map(c => c.made_by).filter(Boolean))];
-  const pend = (d.approvals || []).filter(a => a.status === "pending");
-  const heads = [...new Set([...items.map(c => c.agreed_by).filter(Boolean), ...pend.map(a => a.approver)])];
-  const H = 40, cut = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
-  const col = {a: [10, 170], b: [250, 260], c: [590, 190], d: [815, 175]};
-  const rows = Math.max(items.length + pend.length, recs.length, who.length, heads.length, 1);
-  const Hh = rows * 56 + 30;
-  const spread = (n, i) => 20 + (Hh - 40) * (i + 0.5) / n - H / 2;
-  const yA = Object.fromEntries(who.map((w, i) => [w, spread(who.length, i)]));
-  const list = [...items.map(c => ({id: c.id, kind: c.kind, what: c.what, made_by: c.made_by, about: c.about || [], agreed_by: c.agreed_by, pending: c.status === "pending"})),
-    ...pend.filter(a => !items.some(c => c.id === (a.target || {}).id && a.action === "agree")).map(a => ({id: a.id, kind: "ask", what: `Ask: ${(a.action || "").replace(/_/g, " ")}`, made_by: a.requested_by, about: [], wait: a.approver}))];
-  const yB = Object.fromEntries(list.map((c, i) => [c.id, spread(list.length, i)]));
-  const yC = Object.fromEntries(recs.map((r, i) => [r.id, spread(recs.length, i)]));
-  const yD = Object.fromEntries(heads.map((h, i) => [h, spread(heads.length, i)]));
-  const curve = (x1, y1, x2, y2, cls) => { const m = (x1 + x2) / 2; return `<path class="${cls}" d="M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2} ${y2}"/>`; };
-  const L = [];
-  for (const c of list) {
-    if (c.made_by in yA) L.push(curve(col.a[0] + col.a[1], yA[c.made_by] + H / 2, col.b[0], yB[c.id] + H / 2, "e-made"));
-    for (const r of c.about) if (r in yC) L.push(curve(col.b[0] + col.b[1], yB[c.id] + H / 2, col.c[0], yC[r] + H / 2, "e-about"));
-    if (c.agreed_by in yD) L.push(`<path class="e-agree" d="M${col.b[0] + col.b[1]} ${yB[c.id] + H / 2} C${col.c[0] - 20} ${yB[c.id] - 60} ${col.d[0] - 60} ${yD[c.agreed_by] - 50} ${col.d[0]} ${yD[c.agreed_by] + H / 2}"/>`);
-    const w = c.wait || (c.pending ? (pend.find(a => (a.target || {}).id === c.id) || {}).approver : null);
-    if (w in yD) L.push(`<path class="e-wait" d="M${col.b[0] + col.b[1]} ${yB[c.id] + H / 2} C${col.c[0] - 10} ${yB[c.id] + 60} ${col.d[0] - 40} ${yD[w] + 80} ${col.d[0]} ${yD[w] + H / 2}"/>`);
-  }
-  for (const r of recs) for (const f of (r.for || [])) if (f in yC) L.push(`<path class="e-for" d="M${col.c[0] + col.c[1] - 30} ${yC[r.id] + (yC[f] > yC[r.id] ? H : 0)} L${col.c[0] + col.c[1] - 30} ${yC[f] + (yC[f] > yC[r.id] ? 0 : H)}"/>`);
-  const N = [];
-  for (const w of who) N.push(`<g class="n-who"><rect x="${col.a[0]}" y="${yA[w]}" width="${col.a[1]}" height="${H}" rx="10"/><text x="${col.a[0] + 12}" y="${yA[w] + 25}">${esc(cut(names[w] || w, 22))}</text></g>`);
-  for (const c of list) {
-    const fill = c.kind === "ask" ? "var(--k-promise)" : `var(--k-${c.kind})`;
-    const dash = c.kind === "ask" || c.pending ? ` class="pend"` : "";
-    N.push(`<g><rect${dash} x="${col.b[0]}" y="${yB[c.id]}" width="${col.b[1]}" height="${H}" rx="10" fill="${fill}"/><text x="${col.b[0] + 12}" y="${yB[c.id] + 25}">${esc(cut(c.what, 34))}</text></g>`);
-  }
-  for (const r of recs) N.push(`<g class="rec"><rect x="${col.c[0]}" y="${yC[r.id]}" width="${col.c[1]}" height="${H}" rx="10"/><text x="${col.c[0] + 12}" y="${yC[r.id] + 25}">${esc(cut(recordLabel(r), 24))}</text></g>`);
-  for (const h of heads) N.push(`<g class="n-head"><rect x="${col.d[0]}" y="${yD[h]}" width="${col.d[1]}" height="${H}" rx="10"/><text x="${col.d[0] + 12}" y="${yD[h] + 25}">${esc(cut(names[h] || h, 22))}</text></g>`);
-  const heads0 = `<text class="colh" x="${col.a[0]}" y="-14">Who wrote it</text><text class="colh" x="${col.b[0]}" y="-14">What the memory holds</text><text class="colh" x="${col.c[0]}" y="-14">Ovenly's own records</text><text class="colh" x="${col.d[0]}" y="-14">Who approved</text>`;
-  setHtml($("#links"), `<svg viewBox="0 -36 1000 ${Hh + 36}" class="linkview2" role="img" aria-label="How the shared memory is stored">${heads0}${L.join("")}${N.join("")}</svg>`);
-}
-
-function renderAnswered(d) {
-  const done = (d.approvals || []).filter(a => a.status !== "pending").slice().reverse();
-  setHtml($("#appr-done"), done.map(a => `<div class="mcard"><div class="mcard-top"><span class="badge ${a.status === "approved" ? "ok" : "no"}">${esc(a.status === "approved" ? "Approved" : a.status === "declined" ? "Declined" : "Expired")} by the ${esc(a.approver_name)}</span><span class="muted small">${esc(when(a.decided_at))}</span></div>
-    <p class="mcard-what">${esc(a.target.what)}</p>${a.head_note ? `<p class="small mcard-line"><b>Their note:</b> ${esc(a.head_note)}</p>` : ""}</div>`).join("") || `<p class="muted small">Nothing answered yet.</p>`);
-}
-
-// ---------- approvals ----------
-
-function approvalHtml(a) {
-  const asked = ((mem || {}).names || {})[a.requested_by] || "An agent";
-  const asks = {agree: `wants your OK on: ${a.target.what}`, account_hold: `wants to put Nimbus on hold, which goes against: ${a.target.what}`,
-    update: `wants to change: ${a.target.what}`, close: `wants to close: ${a.target.what}`};
-  const ask = asks[a.action] || `asks to ${(a.action || "").replace(/_/g, " ")}: ${a.target.what}`;
-  const why = a.reason ? a.reason.replace(/^./, c => c.toUpperCase()).replace(/\.?$/, ".") : "";
-  const signedIn = heads.some(h => h.id === a.approver);
-  const act = signedIn
-    ? `<label class="sr" for="note-${esc(a.id)}">Note</label><input id="note-${esc(a.id)}" class="note" placeholder="Add a note (optional)">
-       <span class="row-gap"><button type="button" class="primary" data-decide="approve">Approve</button><button type="button" data-decide="decline">Decline</button></span>`
-    : `<form class="head-in"><label class="small" for="tok-${esc(a.id)}">Sign in as the ${esc(a.approver_name)} to answer</label>
-       <span class="row-gap"><input id="tok-${esc(a.id)}" type="password" autocomplete="off" placeholder="${esc(a.approver_name)}'s token"><button type="submit" class="primary">Sign in</button></span></form>`;
-  return `<div class="wait appr" data-id="${esc(a.id)}" data-approver="${esc(a.approver)}">
-    <span class="small muted">For the ${esc(a.approver_name)} · asked ${esc(when(a.created_at))}</span>
-    <b>${esc(asked)} ${esc(ask)}</b>
-    <span class="small">${esc(why)}</span>
-    ${act}<span class="appr-msg small bad"></span></div>`;
-}
-
-let seenRequests = null;
-function renderInbox() {
-  const waiting = ((mem || {}).approvals || []).filter(a => a.status === "pending");
-  $("#inbox").hidden = !waiting.length;
-  $("#n-wait").textContent = waiting.length;
-  const html = waiting.map(approvalHtml).join("");
-  setHtml($("#inbox-list"), html);
-  setHtml($("#appr-wait"), html || `<p class="muted small">Nothing waits on a head right now.</p>`);
-  setHtml($("#heads"), heads.length ? `Signed in: ${heads.map(h => esc(h.name)).join(", ")} · <button type="button" class="link" id="head-out">Sign out</button>` : "");
-  if (seenRequests) for (const a of waiting) if (!seenRequests.has(a.id)) toast(`New request for the ${a.approver_name}: ${a.target.what}`);
-  seenRequests = new Set(waiting.map(a => a.id));
-}
-
-function toast(text) {
-  const t = document.createElement("button");
-  t.type = "button"; t.className = "toast"; t.textContent = text;
-  t.onclick = () => { showView("chat"); $("#inbox").scrollIntoView({behavior: "smooth"}); t.remove(); };
-  $("#toasts").appendChild(t);
-  setTimeout(() => t.remove(), 9000);
-}
-
-function setConn(ok) {
-  if (ok) lastOk = Date.now();
-  const live = Date.now() - lastOk < 12000;
-  $("#conn").classList.toggle("off", !live);
-  $("#conn-text").textContent = live ? "Server connected" : "Server not answering";
-  $("#live").classList.toggle("off", !live);
-}
-
-async function refreshMemory() {
-  try {
-    const d = await (await fetch("/api/memory?subject=cust-nimbus")).json();
-    if (!d.ok) { setConn(false); return; }
-    mem = d;
-    setConn(true);
-    renderMemory();
-    renderInbox();
-    for (const id of order) renderPane(id);
-  } catch (e) { setConn(false); }
-}
-
-async function loadHeads() {
-  try { heads = (await (await fetch("/api/heads")).json()).heads || []; } catch (e) { heads = []; }
-}
-
-document.addEventListener("submit", async ev => {
-  const form = ev.target.closest(".head-in");
-  if (!form) return;
-  ev.preventDefault();
-  const box = form.closest(".appr");
-  const input = form.querySelector("input");
-  const r = await (await fetch("/api/heads/sign-in", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({token: input.value})})).json();
-  input.value = "";
-  if (!r.ok) { box.querySelector(".appr-msg").textContent = r.message; return; }
-  await loadHeads(); renderInbox();
-  if (r.head.id !== box.dataset.approver) {
-    const msg = document.querySelector(`.appr[data-id="${CSS.escape(box.dataset.id)}"] .appr-msg`);
-    if (msg) msg.textContent = `You're signed in as the ${r.head.name}, but this one is for someone else.`;
-  }
-});
-
-document.addEventListener("click", async ev => {
-  if (ev.target.id === "head-out") { await fetch("/api/heads/sign-out", {method: "POST"}); await loadHeads(); renderInbox(); return; }
-  const btn = ev.target.closest("[data-decide]");
-  if (!btn) return;
-  const box = btn.closest(".appr");
-  box.querySelectorAll("button").forEach(b => { b.disabled = true; });
-  const note = (box.querySelector(".note") || {}).value || "";
-  const r = await (await fetch(`/api/approvals/${encodeURIComponent(box.dataset.id)}/decide`, {method: "POST",
-    headers: {"Content-Type": "application/json"}, body: JSON.stringify({approver: box.dataset.approver, decision: btn.dataset.decide, note})})).json();
-  if (!r.ok) {
-    box.querySelector(".appr-msg").textContent = r.message;
-    box.querySelectorAll("button").forEach(b => { b.disabled = false; });
-    await loadHeads();
-  }
-  await refreshMemory();
-});
-
-// ---------- views ----------
-
-let view = "chat";
-let teamFilter = "";
-let hoodRun = null;
-function showView(v) {
-  view = v;
-  for (const id of ["chat", "mem", "hood"]) $(`#v-${id}`).hidden = id !== v;
-  document.querySelectorAll("#views [data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
-  if (v === "hood") renderHood();
-  if (v === "mem" && mem) renderMemory();
-}
-function showSub(s) {
-  for (const id of ["lanes", "appr", "map"]) $(`#s-${id}`).hidden = id !== s;
-  document.querySelectorAll("#subtabs [data-sub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sub === s)));
-}
-function showHood(h) {
-  for (const id of ["parts", "policy", "msg", "tools", "tests"]) $(`#h-${id}`).hidden = id !== h;
-  if (h === "policy") loadPolicy();
-  document.querySelectorAll("#hsubtabs [data-hsub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.hsub === h)));
-  if (h === "msg") renderHood();
-}
-// What goes into the shared memory, as the server's pack sets it: three layers and what stays own work.
-async function loadPolicy() {
-  let d;
-  try { d = await (await fetch("/api/policy")).json(); } catch (e) { d = null; }
-  if (!d || !d.layers) { setHtml($("#policy"), `<p class="muted small">The server didn't send its list.</p>`); return; }
-  setHtml($("#policy"), window.CosHood.policyHtml(d));
-}
-function renderHood() {
-  const done = allRuns.filter(r => r.done);
-  if (!done.length) {
-    setHtml($("#runpick"), ""); setHtml($("#seqsum"), "");
-    setHtml($("#seq"), `<p class="muted small">Send a message in a team chat, and each call it makes is drawn here.</p>`);
-    return;
-  }
-  const pick = done.find(r => r.key === hoodRun) || done[done.length - 1];
-  hoodRun = pick.key;
-  const label = r => { const p = panes[r.pane]; return `${p ? p.spec.person : r.pane}: ${r.message.slice(0, 38)}${r.message.length > 38 ? "..." : ""}`; };
-  setHtml($("#runpick"), `<span>Pick a message:</span>` + done.slice(-6).map(r =>
-    `<button type="button" aria-pressed="${r.key === pick.key}" data-runpick="${esc(r.key)}">${esc(label(r))}</button>`).join(""));
-  const p = panes[pick.pane];
-  const n = serverCalls(pick);
-  setHtml($("#seqsum"), !n.all ? "No calls to the server: the agent did this on its own, so nothing reached the shared memory."
-    : `${n.all} ${n.all === 1 ? "call" : "calls"} to the server, ${n.memory ? `${n.memory} of them to the shared memory` : "none of them to the shared memory"}.`);
-  setHtml($("#seq"), window.CosHood.sequence(pick, p ? p.spec.person : "Person", p ? p.spec.title : "Agent", window.CosSteps.MEMORY_RULES, $("#seq").clientWidth - 8));
-}
-document.addEventListener("click", ev => {
-  const v = ev.target.closest("[data-view]");
-  if (v) { showView(v.dataset.view); return; }
-  const s = ev.target.closest("[data-sub]");
-  if (s) { showSub(s.dataset.sub); return; }
-  const hs = ev.target.closest("[data-hsub]");
-  if (hs) { showHood(hs.dataset.hsub); return; }
-  const t = ev.target.closest("#filter [data-team]");
-  if (t) { teamFilter = t.dataset.team; renderMemory(); return; }
-  const rp = ev.target.closest("[data-runpick]");
-  if (rp) { hoodRun = rp.dataset.runpick; renderHood(); return; }
-  if (ev.target.closest("[data-screen]") || ev.target.id === "open-screen") {
-    $("#screen-frame").src = cfg.screens_url; $("#screen-panel").hidden = false; return;
-  }
-  if (ev.target.id === "screen-close") { $("#screen-panel").hidden = true; $("#screen-frame").src = "about:blank"; return; }
-  const hl = ev.target.closest(".hood-link");
-  if (hl) { hoodRun = hl.dataset.run; showView("hood"); showHood("msg"); }
-});
-
-async function boot() {
-  cfg = await (await fetch("/api/config")).json();
-  const m = $("#model");
-  m.textContent = cfg.model_ready ? `${cfg.model} · backup ${cfg.backup_model || "none"}`
-    : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");
-  if (!cfg.model_ready) m.classList.add("bad");
-  const co = cfg.company || {}, cu = cfg.customer || {};
-  $("#co-name").textContent = co.name || "Ovenly"; $("#co-line").textContent = co.line || "";
-  $("#cu-name").textContent = cu.name || "Nimbus Kitchens"; $("#cu-line").textContent = cu.line || "";
-  $("#cu-facts").innerHTML = (cu.facts || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
-  for (const spec of cfg.panes) {
-    panes[spec.id] = {spec, who: spec.whoami || {}, runs: [], running: false};
-    order.push(spec.id);
-    (spec.aside ? $("#aside") : $("#teams")).appendChild(paneShell(spec.id));
-  }
-  const COLORS = {sales: "#D97757", support: "#6F8F72", billing: "#C09A3A", install: "#4F8A8B"};
-  setHtml($("#parts"), window.CosHood.partsHtml(cfg.panes.filter(s => !s.aside).map(s => ({name: s.title, color: COLORS[s.id] || "#8A857A"}))));
-  setHtml($("#checks"), window.CosHood.checksHtml());
-  setHtml($("#tests"), window.CosHood.testsHtml());
-  $("#start-over").onclick = async () => {
-    if (!confirm("Start over? This empties the shared memory and every chat. The company's records stay.")) return;
-    const r = await (await fetch("/api/reset", {method: "POST"})).json();
-    if (!r.ok) alert(r.message || "That didn't work.");
-    known = null; seenRequests = null;
-    await sync(); await refreshMemory();
-  };
-  await loadHeads();
-  await refreshMemory();
-  if (location.hash === "#memory") showView("mem");
-  if (location.hash === "#hood") showView("hood");
-  const loop = async () => { const busy = await sync(); setTimeout(loop, busy ? 700 : 2500); };
-  loop();
-  setInterval(refreshMemory, 3000);
-  setInterval(() => { setConn(false); if (mem) $("#mem-when").textContent = mem.last_change ? `Last change ${ago(mem.last_change)}` : "No changes yet"; }, 5000);
-}
-boot();
-}
-</script>
+<script src="/static/wire.js"></script>
+<script src="/static/agents.js"></script>
+<script src="/static/map.js"></script>
+<script src="/static/console.js"></script>
 </body>
 </html>

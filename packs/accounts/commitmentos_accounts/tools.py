@@ -6,7 +6,7 @@ account_hold       puts an account on hold; refuses one that crosses another tea
 pincode_lookup     the district online, then whether Ovenly installs there
 install_area_add / install_area_read / install_area_remove   the local file
 
-invoice_send and account_hold run the core check on the server, so an agent
+invoice_send and account_hold need the billing right, which only the Finance agent has. They run the core check on the server, so an agent
 can't skip it. Every free-installation promise is checked against the
 install-area list by a guard on commitment_record.
 """
@@ -33,6 +33,7 @@ from commitmentos_accounts.install_areas import InstallAreas
 from commitmentos_accounts.pincode import PincodeClient
 
 INSTALL_RIGHT = "install_areas"
+BILLING_RIGHT = "billing"
 
 
 def _agent_name(tx: GraphTx, agent_id: str | None) -> str:
@@ -298,7 +299,7 @@ class AccountsPack:
     def invoice_send(
         self, tx: GraphTx, caller: Caller, invoice_id: str, lines: list[dict[str, Any]] | None
     ) -> dict[str, Any]:
-        require_writer(caller)
+        self._may_bill(caller, "send an invoice")
         inv = get_or_404(tx, invoice_id, "invoice")
         if inv["label"] != "Invoice":
             raise Refusal("VALIDATION_ERROR", f"{invoice_id} is not an invoice.")
@@ -394,7 +395,7 @@ class AccountsPack:
     def account_hold(
         self, tx: GraphTx, caller: Caller, customer_id: str, reason: str, invoice_id: str | None
     ) -> dict[str, Any]:
-        require_writer(caller)
+        self._may_bill(caller, "put an account on hold")
         cust = get_or_404(tx, customer_id, "customer")
         if cust["label"] != "Customer":
             raise Refusal("VALIDATION_ERROR", f"{customer_id} is not a customer.")
@@ -462,6 +463,16 @@ class AccountsPack:
         return {"ok": True, "customer": customer_id, "on_hold": True}
 
     # -- install areas and pincode --------------------------------------------
+
+    def _may_bill(self, caller: Caller, action: str) -> None:
+        """Invoices and holds belong to the agent with the billing right, whatever tools a client offers."""
+        require_writer(caller)
+        if not caller.may(BILLING_RIGHT):
+            raise Refusal(
+                "PERMISSION_DENIED_READ_ONLY",
+                f"Only the Finance agent can {action}. {caller.name} may not.",
+                details={"agent": caller.agent_id, "needs": BILLING_RIGHT},
+            )
 
     def _may_change_areas(self, caller: Caller) -> None:
         require_writer(caller)
@@ -537,6 +548,9 @@ class AccountsPack:
         from commitmentos_accounts.policy import MEMORY_POLICY
 
         core.memory_policy = MEMORY_POLICY
+        from commitmentos_accounts.answer import register_answer
+
+        register_answer(core, self)
 
         @core.mcp.prompt(
             name="promise_free_installation",
@@ -605,7 +619,7 @@ class AccountsPack:
             invoice_id: Annotated[str, Field(description="The invoice id, such as inv-902")],
             lines: Annotated[list[InvoiceLine] | None, Field(description="The lines to send, with the invoice's own amounts; leave out to send every line")] = None,
         ) -> dict[str, Any]:
-            """Send an invoice. The server checks linked promises first and refuses a line that breaks one."""
+            """Send an invoice. Finance only. The server checks linked promises first and refuses a line that breaks one."""
             caller = current_caller()
             with store.transaction() as tx:
                 return pack.invoice_send(tx, caller, invoice_id,
@@ -618,7 +632,7 @@ class AccountsPack:
             reason: Annotated[str, Field(description="Why, such as 'invoice 881 is 6 days overdue'")],
             invoice_id: Annotated[str | None, Field(description="The overdue invoice, if there is one")] = None,
         ) -> dict[str, Any]:
-            """Put a customer's account on hold. The server checks linked plans first; a hold that crosses
+            """Put a customer's account on hold. Finance only. The server checks linked plans first; a hold that crosses
             another team's plan is refused and must go to that team's head."""
             caller = current_caller()
             with store.transaction() as tx:
