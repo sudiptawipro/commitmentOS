@@ -6,6 +6,7 @@
 (() => {
 const real = window.fetch.bind(window);
 const REUSE = {"/api/state": 5000, "/api/memory?subject=cust-nimbus": 5000};
+const RUNS = new Set(["/api/run", "/api/without-memory"]);
 const kept = new Map();
 let busy = false;
 const json = (text, status = 200) => new Response(text, {status, headers: {"Content-Type": "application/json"}});
@@ -15,8 +16,8 @@ window.fetch = async (url, opt) => {
   if (opt && opt.method && opt.method !== "GET") {
     const asked = real(url, opt);
     asked.catch(() => {});
-    try { return await (url === "/api/run" ? Promise.race([asked, later(1200).then(() => json('{"ok":true}'))]) : asked); }
-    finally { kept.clear(); if (url === "/api/run") busy = true; }
+    try { return await (RUNS.has(url) ? Promise.race([asked, later(1200).then(() => json('{"ok":true}'))]) : asked); }
+    finally { kept.clear(); if (RUNS.has(url)) busy = true; }
   }
   if (!(url in REUSE)) return real(url, opt);
   const old = kept.get(url);
@@ -24,7 +25,7 @@ window.fetch = async (url, opt) => {
   const got = await real(url, opt), text = await got.text();
   if (got.ok) {
     if (url === "/api/state") {
-      const now = JSON.parse(text).runs.some(r => !r.done);
+      const all = JSON.parse(text), now = [...all.runs, all.alone].some(r => r && !r.done);
       if (busy && !now) kept.clear();
       busy = now;
     }

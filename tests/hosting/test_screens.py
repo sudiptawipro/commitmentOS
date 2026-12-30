@@ -148,6 +148,63 @@ async def _post(copy, body):
         return await http.post("/api/run", json=body)
 
 
+def test_without_memory_runs_on_a_spare_copy_and_stays_out_of_the_week(copies, model):
+    a, b = copies
+    model["make"] = lambda: ScriptedModel([{"tool": "invoice_send", "arguments": {"invoice_id": "inv-902"}}], "Sent.")
+    assert a.json("POST", "/api/without-memory")["ok"] is True
+    state = b.json("GET", "/api/state")
+    assert state["runs"] == [] and state["alone"]["reply"] == "Sent." and state["alone"]["error"] is None
+    sent = next(e["result"]["invoice"] for e in state["alone"]["events"] if e["kind"] == "tool_result")
+    assert "installation" in [line["item"] for line in sent["sent_lines"]]
+    invoice = a.call("AUDITOR_TOKEN", "customer_read", customer_id="cust-nimbus")["invoices"]
+    assert "sent" not in {i["status"] for i in invoice if i["id"] == "inv-902"}
+    assert b.json("GET", "/api/insights")["runs"] == []
+    b.json("POST", "/api/reset")
+    assert a.json("GET", "/api/state")["alone"] is None
+
+
+def test_the_nine_beats_play_online_across_two_copies(copies, model):
+    """The demo week through the portal: chats on one copy, heads on the other, taking turns."""
+    from commitmentos_agent.console import load_config
+    from commitmentos_agent.demo import approval_decided, met
+    from tests.agent.test_demo import EXPECTED, _beat_script
+
+    class Asks:
+        """What the week's script needs from the laptop's test server."""
+
+        def call(self, agent, tool, args):
+            return copies[0].call(f"{agent.upper()}_TOKEN", tool, **args)
+
+    copies[0].json("POST", "/setup/onboard")
+    for n, beat in enumerate(load_config()["beats"], start=1):
+        here, there = copies if n % 2 else reversed(copies)
+        runs = {}
+        for run, script in zip(beat["runs"], _beat_script(n, Asks()), strict=True):
+            model["make"] = lambda script=script: ScriptedModel(script, final="Done.")
+            assert here.json("POST", "/api/run", json={"pane": run["pane"], "message": run["message"]})["ok"] is True
+            saved = there.json("GET", "/api/state")["runs"][-1]
+            assert saved["error"] is None and saved["reply"] == "Done."
+            runs.setdefault(run["pane"], []).extend(saved["events"])
+        memory = there.json("GET", "/api/memory?subject=cust-nimbus")
+        for expect in beat["expect"]:
+            assert met(expect, runs, memory), f"beat {n}: {expect['says']}"
+        if ask := beat.get("approval"):
+            [waiting] = [a for a in memory["approvals"] if a["status"] == "pending"]
+            assert here.http("GET", f"/answer/approval/{waiting['id']}").status_code == 200
+            token = {"sales-head": "SALES_HEAD_TOKEN", "support-head": "SUPPORT_HEAD_TOKEN"}[ask["approver"]]
+            signed = here.http("POST", "/approvals/sign-in", json={"token": ON[token]})
+            done = there.http("POST", f"/approvals/{waiting['id']}/decide", json={"decision": ask["decide"]},
+                              cookies={"cos_approver": signed.cookies["cos_approver"]})
+            assert done.status_code == 200, done.text
+            memory = here.json("GET", "/api/memory?subject=cust-nimbus")
+            assert approval_decided(ask, memory) and memory["waiting_on"] == {}
+        lanes = {}
+        for item in memory["live"]:
+            lanes[item["kind"]] = lanes.get(item["kind"], 0) + 1
+        assert lanes == EXPECTED[n]["lanes"], f"beat {n}"
+        assert there.json("GET", "/api/insights")["stopped"] == EXPECTED[n]["stopped"]
+
+
 def test_a_run_whose_program_was_stopped_says_so(store):
     now = [1000.0]
     book = RunBook(store, clock=lambda: now[0])

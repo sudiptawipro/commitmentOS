@@ -110,6 +110,11 @@ def test_each_agent_sees_and_uses_only_its_tools(copies):
     a, _ = copies
     for token, agent in (("SALES_TOKEN", "sales-agent"), ("BILLING_TOKEN", "billing-agent"), ("AUDITOR_TOKEN", "auditor")):
         assert {t["name"] for t in a.rpc(token, "tools/list")["tools"]} == TOOLS[agent]
+    writes = {"commitment_record": {"kind": "note", "what": "x"}, "commitment_close": {"commitment_id": "c", "outcome": "kept", "reason": "x"},
+              "commitment_update": {"commitment_id": "c", "expected_version": 1, "changes": {"what": "x"}},
+              "approval_request": {"target_id": "c", "action": "account_hold", "reason": "x"}, "invoice_send": {"invoice_id": "inv-902"}}
+    for tool, args in writes.items():
+        assert a.call("AUDITOR_TOKEN", tool, **args)["error"]["error_code"] == "PERMISSION_DENIED_READ_ONLY", tool
     refused = a.call("SALES_TOKEN", "account_hold", customer_id="cust-nimbus", reason="late")
     assert refused["error"]["error_code"] == "PERMISSION_DENIED_READ_ONLY"
     assert a.call("BILLING_TOKEN", "customer_read", customer_id="cust-nimbus")["customer"]["on_hold"] is False

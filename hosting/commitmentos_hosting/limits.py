@@ -29,7 +29,8 @@ TOOLS: dict[str, frozenset[str]] = {
                                             "install_area_add", "install_area_remove"}),
     # Joins from the portal. account_hold is let through so that the server's own rule, Finance only, refuses it.
     "warranty-agent": frozenset(_EVERYONE | _COMMITMENTS | {"customer_read", "account_hold"}),
-    "auditor": frozenset(_EVERYONE | {"customer_read"}),
+    # The auditor sees the writing tools, as on the laptop, and the server's own read-only rule refuses each one.
+    "auditor": frozenset(_EVERYONE | _COMMITMENTS | {"customer_read"}),
 }
 
 

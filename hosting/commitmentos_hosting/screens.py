@@ -21,7 +21,7 @@ import os
 import tempfile
 import time
 import zlib
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -121,7 +121,7 @@ class RunBook:
             nodes = tx.find("ConsoleRun")
         runs = []
         for node in sorted(nodes, key=lambda n: n["id"]):
-            state = unpack(node["body"])
+            state = {"alone": False} | unpack(node["body"])
             if not state["done"] and self.clock() - node["saved_at"] > CUT_OFF_AFTER:
                 state.update(done=True, error="This run was cut off before it finished. Send the message again.")
             runs.append(state)
@@ -256,11 +256,15 @@ class OnlineConsole(Console):
 
     # -- runs -------------------------------------------------------------------
 
-    async def run_here(self, pane_id: str, message: str) -> dict[str, Any]:
+    def _start(self, pane_id: str, message: str, go: Any, wait: bool = False, alone: bool = False) -> Any:
+        """The laptop starts a thread here. Online the run is handed back, for run_here to do in the request."""
+        return pane_id, message, go
+
+    async def run_here(self, pane_id: str, message: str, work: Callable[[Any], Awaitable[Any]],
+                       alone: bool = False) -> dict[str, Any]:
         """One agent run, start to finish, inside this request."""
-        pane = self.pane(pane_id)
         state: dict[str, Any] = {"key": f"r{time.time_ns()}", "pane": pane_id, "message": message, "events": [],
-                                 "wire": [], "done": False, "reply": None, "error": None}
+                                 "wire": [], "done": False, "reply": None, "error": None, "alone": alone}
         await run_in_threadpool(self.book.add, state)
 
         def emit(event: dict[str, Any]) -> None:
@@ -278,7 +282,7 @@ class OnlineConsole(Console):
             tg.start_soon(keep_saving)
             try:
                 with anyio.fail_after(LONGEST_RUN):
-                    result = await self.runner._run(pane, message, emit, None)
+                    result = await work(emit)
                 state["reply"] = result.reply
             except TimeoutError:
                 state["error"] = "This took too long, so it was stopped. Send the message again."
@@ -292,7 +296,9 @@ class OnlineConsole(Console):
         return state
 
     def state(self) -> dict[str, Any]:
-        return {"ok": True, "runs": self.book.all()}
+        runs = self.book.all()
+        alone = [r for r in runs if r["alone"]]
+        return {"ok": True, "runs": [r for r in runs if not r["alone"]], "alone": alone[-1] if alone else None}
 
     def wire(self, key: str) -> list[dict[str, Any]] | None:
         return self.book.wire(key)
@@ -306,7 +312,7 @@ class OnlineConsole(Console):
         for old in self.log_dir().glob("run-*.jsonl"):
             old.unlink()
         for state in self.book.all():
-            if state["done"] and state["events"]:
+            if state["done"] and state["events"] and not state["alone"]:
                 path = self.log_dir() / f"run-{state['events'][0]['run']}.jsonl"
                 lines = [json.dumps(e, ensure_ascii=False, default=str) for e in state["events"]]
                 path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -355,11 +361,19 @@ class OnlineConsole(Console):
                 return JSONResponse({"ok": False, "message": "Type a message first."}, status_code=400)
             if pane not in {p["id"] for p in self.config["panes"]}:
                 return JSONResponse({"ok": False, "message": "Unknown pane."}, status_code=404)
+            return await answer(pane, message, lambda emit: self.runner._run(self.pane(pane), message, emit, None))
+
+        async def without_memory(request: Request) -> JSONResponse:
+            pane, message, go = self.start_alone()
+            return await answer(pane, message, lambda emit: anyio.to_thread.run_sync(go, emit, abandon_on_cancel=True), alone=True)
+
+        async def answer(pane: str, message: str, work: Any, alone: bool = False) -> JSONResponse:
             if not (self.has_model or os.environ.get("GEMINI_API_KEY")):
                 return JSONResponse({"ok": False, "message": "The agents can't reply online yet: no Gemini key is set."}, status_code=409)
-            if any(r["pane"] == pane and not r["done"] for r in await run_in_threadpool(self.book.all)):
+            runs = await run_in_threadpool(self.book.all)
+            if any(r["pane"] == pane and r["alone"] == alone and not r["done"] for r in runs):
                 return JSONResponse({"ok": False, "message": "This agent is still working on the last message."}, status_code=409)
-            done = await self.run_here(pane, message)
+            done = await self.run_here(pane, message, work, alone)
             return JSONResponse({"ok": True, "run": done["key"]})
 
         async def joiner(request: Request) -> JSONResponse:
@@ -389,6 +403,7 @@ class OnlineConsole(Console):
             Route("/static/{name}", reworded("/static/{name}", "")),
             Route("/api/state", state),
             Route("/api/run", run, methods=["POST"]),
+            Route("/api/without-memory", without_memory, methods=["POST"]),
             Route("/api/joiner", joiner, methods=["POST"]),
             Route("/api/joiner/first-calls", joiner, methods=["POST"]),
             Mount("/", portal),  # everything else, as on the laptop
