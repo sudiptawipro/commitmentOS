@@ -27,6 +27,11 @@ OLD_NAMES = [r"\bBilling\b", r"\bbilling agent\b", r"\bAccounts\b", r"\bAccount 
              r"\bAccount team\b", r"\bCollections\b", r"\bSupport (head|agent|team)\b", r"\bKabir\b", r"\bImran\b"]
 UI_FILES = [
     "agent/commitmentos_agent/static/console.html",
+    "agent/commitmentos_agent/static/console.js",
+    "agent/commitmentos_agent/static/agents.js",
+    "agent/commitmentos_agent/static/wire.js",
+    "agent/commitmentos_agent/static/map.js",
+    "agent/commitmentos_agent/static/hood.js",
     "agent/commitmentos_agent/static/insights.html",
     "agent/commitmentos_agent/static/steps.js",
     "agent/commitmentos_agent/runner.py",
@@ -35,6 +40,10 @@ UI_FILES = [
     "src/commitmentos/rules.py",
     "src/commitmentos/server.py",
     "packs/accounts/commitmentos_accounts/tools.py",
+    "packs/accounts/commitmentos_accounts/answer.py",
+    "packs/accounts/commitmentos_accounts/decision.py",
+    "packs/accounts/commitmentos_accounts/report.py",
+    "controlplane/commitmentos_controlplane/page.html",
     "README.md",
 ]
 

@@ -20,8 +20,9 @@ def _console(tmp_path):
 
 def test_pages_and_static_files(tmp_path):
     client = TestClient(_console(tmp_path).app())
-    for path, words in (("/", "Inbox"), ("/insights", "Patterns across agents"),
-                        ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
+    for path, words in (("/", "Runs on CommitmentOS"), ("/insights", "Patterns across agents"),
+                        ("/static/console.js", "showView"), ("/static/wire.js", "CosWire"), ("/static/agents.js", "CosAgents"),
+                        ("/static/map.js", "CosMap"), ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
         resp = client.get(path)
         assert resp.status_code == 200 and words in resp.text, path
     for bad in ("/static/console.py", "/static/.env", "/static/nope.js"):
@@ -186,11 +187,59 @@ def test_every_view_fits_one_laptop_frame():
     css = (static / "views.css").read_text(encoding="utf-8")
     block = css[css.index("@media (min-width: 1100px) and (min-height: 680px)"):]
     assert "html, body.chats { height: 100%; overflow: hidden; }" in block
-    for inner in (".team .log", ".kinds .lane", ".hpanel", ".side", "#s-appr, #s-map"):
+    for inner in (".team .log", ".kinds .lane", ".hpanel", "#s-appr", ".aglist, .agside"):
         rule = re.search(re.escape(inner) + r"\s*\{([^}]*)\}", block)
         assert rule and ("overflow-y: auto" in rule.group(1) or "flex: 1" in rule.group(1)), inner
     page = (static / "console.html").read_text(encoding="utf-8")
-    for sub in ("parts", "policy", "msg", "tools", "tests"):
+    for sub in ("parts", "policy", "tools", "tests"):
         assert f'data-hsub="{sub}"' in page and f'id="h-{sub}"' in page
-    assert page.count('hpanel" id="h-') == 5
-    assert page.count('hpanel" id="h-') - page.count('" hidden>') <= 5  # only The parts shows at first
+    for view in ("agents", "chat", "mem", "hood", "how"):
+        assert f'id="v-{view}"' in page and f'data-view="{view}"' in page
+
+
+def _with_control(monkeypatch, tmp_path):
+    """The console with a control plane behind it, in this process, and no real server started."""
+    import httpx
+    from commitmentos_controlplane.app import build_app
+    from commitmentos_controlplane.onboard import Onboarding
+    from tests.controlplane.test_onboard import FakeLauncher, calls_in_process, whoami_in_process
+
+    launcher = FakeLauncher()
+    ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher), call_tools=calls_in_process(launcher))
+    monkeypatch.setenv("COMMITMENTOS_CONTROL_URL", "http://127.0.0.1:8760")
+    console = _console(tmp_path)
+    console.control_client = lambda **kw: httpx.AsyncClient(transport=httpx.ASGITransport(app=build_app(ob)), **kw)
+    return console, ob
+
+
+def test_the_agents_page_lets_one_more_agent_in(monkeypatch, tmp_path):
+    console, ob = _with_control(monkeypatch, tmp_path)
+    ob.onboard()
+    monkeypatch.setenv("SALES_TOKEN", "cos_live_" + "s" * 32)
+
+    async def whoami(token):
+        return {"ok": True, "agent": "sales-agent", "rights": [], "may_write": True}
+    console.whoami = whoami
+    client = TestClient(console.app(), base_url="http://127.0.0.1:8766")
+
+    page = client.get("/api/agents").json()
+    assert [a["id"] for a in page["agents"]] == ["sales", "support", "billing", "install", "auditor"]
+    assert page["agents"][0]["connected"] and "cos_live_" not in json.dumps(page["agents"])  # tokens stay masked
+    assert page["joiner"]["name"] == "Warranty agent" and not page["joiner"]["joined"]
+
+    assert client.post("/api/joiner", headers={"Origin": "http://evil.example"}).status_code == 403
+    assert client.post("/api/joiner", headers={"Host": "evil.example"}).status_code == 403
+    got = client.post("/api/joiner", headers={"Origin": "http://127.0.0.1:8766"}).json()
+    assert got["ok"] and got["token"] in got["command"]
+    after = client.get("/api/agents").json()
+    assert after["joiner"]["joined"] and got["token"] not in json.dumps(after)
+    calls = client.post("/api/joiner/first-calls").json()["calls"]
+    assert [c["tool"] for c in calls] == ["whoami", "memory_check", "account_hold"] and not calls[2]["result"]["ok"]
+
+
+def test_without_the_control_plane_the_agents_page_still_lists_who_connects(monkeypatch, tmp_path):
+    monkeypatch.delenv("COMMITMENTOS_CONTROL_URL", raising=False)
+    client = TestClient(_console(tmp_path).app(), base_url="http://127.0.0.1:8766")
+    page = client.get("/api/agents").json()
+    assert len(page["agents"]) == 5 and page["joiner"] is None
+    assert "uv run onboard" in client.post("/api/joiner").json()["message"]
