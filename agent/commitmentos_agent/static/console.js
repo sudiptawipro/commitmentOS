@@ -118,11 +118,47 @@ function nextBeat() {
   return storyBeats().find(b => b.runs.some(r => !sent.has(`${r.pane}|${r.message}`)));
 }
 
+// A demo aid: the story's beats in order above the chats, and what comes next. The Menu hides it, for the recording.
+let beatsOn = true;
+try { beatsOn = localStorage.getItem("cos-beats") !== "off"; } catch (e) { /* no storage: it stays on */ }
+function renderBeats() {
+  const all = storyBeats(), next = nextBeat(), on = beatsOn && all.length > 0;
+  $("#beats").hidden = !on;
+  $("#v-chat").classList.toggle("with-beats", on);
+  $("#beats-switch").textContent = beatsOn ? "Hide the beat numbers" : "Show the beat numbers";
+  $("#beats-switch").setAttribute("aria-pressed", String(beatsOn));
+  if (!on) return;
+  const sent = new Set(allRuns.map(r => `${r.pane}|${r.message}`));
+  const team = b => b.runs.length > 1 ? "all four chats" : panes[b.runs[0].pane].spec.team_name;
+  const nums = all.map((b, i) => {
+    const done = b.runs.every(r => sent.has(`${r.pane}|${r.message}`)), now = b === all.find(x => next && x.label === next.label);
+    return `<button type="button" class="bt${done ? " done" : ""}${now ? " now" : ""}" data-beat="${i}"${now ? ' aria-current="step"' : ""} title="${esc(`${b.label}, ${team(b)}: ${b.title}`)}" aria-label="${esc(`${b.label}${done ? ", sent" : ""}, ${team(b)}: ${b.title}`)}">${i || "Start"}</button>`;
+  }).join("");
+  // A request waiting on a head comes before the next beat: the later beats build on the answer.
+  const ask = waitingApprovals()[0], busy = allRuns.some(r => !r.done);
+  const words = busy ? `<span class="muted">The agent is working</span>`
+    : ask ? `<button type="button" class="bnext" data-request="${esc(ask.id)}"><b>First:</b> the ${esc(ask.approver_name)} answers</button>`
+    : next ? `<button type="button" class="bnext" data-beat="${all.findIndex(b => b.label === next.label)}"><b>Next: ${esc(`${next.label}, ${team(next)}`)}</b> &nbsp;${esc(`${DAYS[next.day] || next.day} ${next.time} · ${next.title}`)}</button>`
+    : `<span class="muted">That was the last beat</span>`;
+  setHtml($("#beats"), `<div class="bts">${nums}</div>${words}`);
+}
+// Puts a beat's message in the chat it belongs to, ready to read and send.
+function loadBeat(b) {
+  closeAnswer();
+  setWide((panes[b.runs[0].pane].spec || {}).aside ? b.runs[0].pane : null);
+  for (const r of b.runs) {
+    const box = $(`#pane-${r.pane} textarea`);
+    box.value = r.message;
+    box.dispatchEvent(new Event("input"));
+    box.focus();
+  }
+}
+
 function chipsHtml(p) {
   const next = (nextBeat() || {}).label;
   const mine = storyBeats().flatMap(b => b.runs.filter(r => r.pane === p.spec.id).map(r => ({b, r})));
   const chip = (label, message, title, cls) => `<button type="button" class="chip-btn ${cls}" data-say="${esc(message)}" title="${esc(title)}">${esc(label)}</button>`;
-  const label = b => `${DAYS[b.day] || b.day || ""} ${b.time || ""} · ${b.title}`.trim();
+  const label = b => `${beatsOn ? `${b.label} · ` : ""}${DAYS[b.day] || b.day || ""} ${b.time || ""} · ${b.title}`.trim();
   const now = mine.filter(x => x.b.label === next).map(x => chip(label(x.b), x.r.message, x.b.server, "beat"));
   const rest = [...mine.filter(x => x.b.label !== next).map(x => chip(label(x.b), x.r.message, x.b.server, "")),
     ...(p.spec.extras || []).map(x => chip(x.label, x.message, "Try this after the story", ""))];
@@ -289,7 +325,8 @@ async function sync() {
   // The auditor has no chat among the four, so when it is next in the story the bar says so.
   const next = nextBeat();
   const aside = next && (panes[next.runs[0].pane] || {spec: {}}).spec.aside;
-  $("#next-aside").hidden = !aside || view !== "chat" || $("#pane-auditor").classList.contains("wide");
+  renderBeats();
+  $("#next-aside").hidden = beatsOn || !aside || view !== "chat" || $("#pane-auditor").classList.contains("wide");
   if (aside) $("#next-aside").textContent = `Next: ${next.title}`;
   if (view === "hood") renderHood();
   return running;
@@ -469,6 +506,12 @@ document.addEventListener("click", ev => {
   else if (at("#answer-close")) closeAnswer();
   else if (t = at(".hood-link")) { const key = t.dataset.run; showView("hood"); renderHood(key); }
   else if (t = at("[data-request]")) openRequest(t.dataset.request);
+  else if (t = at("[data-beat]")) loadBeat(storyBeats()[+t.dataset.beat]);
+  else if (at("#beats-switch")) {
+    beatsOn = !beatsOn;
+    try { localStorage.setItem("cos-beats", beatsOn ? "on" : "off"); } catch (e) { /* only for this visit */ }
+    $("#menu").open = false; sync();
+  }
   else if (at("#ask-auditor") || at("#next-aside")) { closeAnswer(); showView("chat"); setWide("auditor"); $("#next-aside").hidden = true; }
   else if (at("#open-screen")) { $("#menu").open = false; window.open(cfg.screens_url, "_blank", "noopener"); }
 });

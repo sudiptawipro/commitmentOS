@@ -30,6 +30,7 @@
         <a href="/insights" target="_blank" rel="noopener">Insights</a>
         <button type="button" data-view="how">How it's built</button>
         <button type="button" id="open-screen">The whole memory, drawn with Prefab</button>
+        <button type="button" id="beats-switch" aria-pressed="true">Hide the beat numbers</button>
         <button type="button" id="start-over">Start over</button>
         <span id="model" class="muted small"></span>
       </div>
@@ -44,6 +45,7 @@
 </div>
 
 <div id="v-chat" class="view chatwrap">
+  <div class="beats" id="beats" role="group" aria-label="The story, beat by beat" hidden></div>
   <main class="panes2" id="teams"></main>
   <section class="answer" id="answer" aria-label="The screen the agent sent" hidden>
     <header><b id="answer-title"></b><span class="muted">Sent by the MCP server, drawn with Prefab</span><button type="button" id="answer-close">Close</button></header>

@@ -193,6 +193,8 @@ def test_every_view_fits_one_laptop_frame():
     page = (static / "console.html").read_text(encoding="utf-8")
     for sub in ("parts", "policy", "tools", "tests"):
         assert f'data-hsub="{sub}"' in page and f'id="h-{sub}"' in page
+    # The beats in order are a demo aid, and the Menu can hide them.
+    assert 'id="beats"' in page and 'id="beats-switch"' in page
     for view in ("agents", "chat", "mem", "hood", "how"):
         assert f'id="v-{view}"' in page and f'data-view="{view}"' in page
 

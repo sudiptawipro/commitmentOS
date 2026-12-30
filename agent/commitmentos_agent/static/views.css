@@ -46,6 +46,11 @@ button.deep:hover { background: #A44F34; }
 .ask b, .ask span { display: block; } .ask b { font-weight: 600; } .ask > .muted, .ask > button { white-space: nowrap; flex: none; }
 .team .chips { position: relative; align-items: center; min-height: 34px; }
 .team .chip-btn { white-space: nowrap; }
+.beats { display: flex; align-items: center; gap: 8px 16px; min-width: 0; grid-column: 1 / -1; } .beats[hidden] { display: none; }
+.bts { display: flex; gap: 5px; flex: none; }
+.bt { min-width: 30px; min-height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); font: 600 14px var(--sans); }
+.bt.done { background: var(--soft); border-color: transparent; } .bt.now { background: var(--deep); border-color: var(--deep); color: #fff; }
+.bnext { min-width: 0; min-height: 30px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: 400 15px var(--sans); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; } .bnext b { font-weight: 600; } .bnext:hover { text-decoration: underline; }
 details.more > summary { list-style: none; padding: 5px 4px; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more[open] { display: inline; width: auto; }
@@ -175,6 +180,7 @@ details.more > div { position: absolute; left: 14px; right: 14px; bottom: calc(1
   .view { flex: 1; min-height: 0; padding: 12px var(--pad); }
   #v-mem, #v-hood, #v-how, #v-agents { display: flex; flex-direction: column; }
   .chatwrap { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+  .chatwrap.with-beats { grid-template-rows: auto minmax(0, 1fr); }
   .chatwrap.with-answer { grid-template-columns: 430px minmax(0, 1fr); }
   .with-answer [data-expand] { display: none; } /* Close, on the screen beside it, does the same */
   .panes2 { min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
