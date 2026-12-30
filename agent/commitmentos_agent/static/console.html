@@ -26,6 +26,7 @@
     <span class="conn off" id="conn" role="status" hidden><span class="dot"></span>Server not answering</span>
     <details class="menu" id="menu"><summary>Menu</summary>
       <div class="menu-list">
+        <button type="button" data-view="alone">Without shared memory</button>
         <button type="button" id="ask-auditor">Ask the auditor</button>
         <a href="/insights" target="_blank" rel="noopener">Insights</a>
         <button type="button" data-view="how">How it's built</button>
@@ -52,6 +53,8 @@
     <iframe id="answer-frame" title="The screen the agent sent"></iframe>
   </section>
 </div>
+
+<div id="v-alone" class="view" hidden></div>
 
 <div id="v-mem" class="view" hidden>
   <div class="memtop"><h1>What we remember</h1><div class="filter" id="filter"></div>
@@ -94,6 +97,7 @@
 <script src="/static/wire.js"></script>
 <script src="/static/agents.js"></script>
 <script src="/static/map.js"></script>
+<script src="/static/alone.js"></script>
 <script src="/static/console.js"></script>
 </body>
 </html>

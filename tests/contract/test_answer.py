@@ -90,6 +90,17 @@ def test_the_auditor_gets_a_report_filled_from_the_graph(mcp):
     assert mcp.http("GET", "/answer/report/cust-nobody").status_code == 404
 
 
+def test_the_report_ends_on_figures_worked_out_from_the_memory(mcp):
+    # Nothing stopped and nothing kept off an invoice: no closing line at all, never a made-up figure.
+    assert "wrong step" not in _summary_and_app(mcp, "auditor") and "promised free" not in _summary_and_app(mcp, "auditor")
+    mcp.call("sales", "commitment_record", PROMISE)
+    keep = mcp.call("billing", "invoice_send", {"invoice_id": "inv-902"})["error"]["next_action"]["arguments"]
+    assert "1 wrong step stopped" in _summary_and_app(mcp, "auditor")  # not sent yet, so no money is named
+    assert "promised free" not in _summary_and_app(mcp, "auditor")
+    assert mcp.call("billing", "invoice_send", keep)["ok"]
+    assert "1 wrong step stopped. ₹15,000 promised free, and kept off the invoice" in _summary_and_app(mcp, "auditor")
+
+
 def test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen(mcp):
     made = mcp.call("sales", "commitment_record", {"kind": "plan", "what": "Call {{ token }} back", "about": ["ord-nimbus-40"],
                                                    "happens_when": "tomorrow"})

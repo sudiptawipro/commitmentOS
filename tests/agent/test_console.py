@@ -22,7 +22,8 @@ def test_pages_and_static_files(tmp_path):
     client = TestClient(_console(tmp_path).app())
     for path, words in (("/", "Runs on CommitmentOS"), ("/insights", "Patterns across agents"),
                         ("/static/console.js", "showView"), ("/static/wire.js", "CosWire"), ("/static/agents.js", "CosAgents"),
-                        ("/static/map.js", "CosMap"), ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
+                        ("/static/map.js", "CosMap"), ("/static/alone.js", "CosAlone"),
+                        ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
         resp = client.get(path)
         assert resp.status_code == 200 and words in resp.text, path
     for bad in ("/static/console.py", "/static/.env", "/static/nope.js"):
