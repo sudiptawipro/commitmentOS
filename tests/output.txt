@@ -1,4 +1,4 @@
-CommitmentOS test run: 186 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 192 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -17,6 +17,7 @@ PASSED  tests/agent/test_names.py::test_no_old_team_name_in_text_a_person_reads
 PASSED  tests/agent/test_names.py::test_the_beats_name_teams_the_same_way
 PASSED  tests/agent/test_names.py::test_the_page_and_the_server_agree_on_what_counts_as_blocked_by_a_rule
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
+PASSED  tests/agent/test_runner.py::test_a_screen_drawn_before_the_last_write_is_drawn_again[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]
 PASSED  tests/agent/test_runner.py::test_lost_reply_is_retried_and_replayed[memory]
@@ -47,6 +48,11 @@ PASSED  tests/contract/test_answer.py::test_without_a_promise_the_answer_page_is
 PASSED  tests/contract/test_answer.py::test_the_pincode_box_answers_in_plain_words[memory]
 PASSED  tests/contract/test_answer.py::test_the_auditor_gets_a_report_filled_from_the_graph[memory]
 PASSED  tests/contract/test_answer.py::test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen[memory]
+PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices0--Koramangala]
+PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices1-Free installation in Agara-Agara]
+PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices2-Free installation on the 40-oven order-Bangalore]
+PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices3--HSR Layout]
+PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices4--Bangalore]
 PASSED  tests/contract/test_approvals.py::test_agent_cannot_approve[memory]
 PASSED  tests/contract/test_approvals.py::test_sales_head_declines_the_hold[memory]
 PASSED  tests/contract/test_approvals.py::test_approve_rechecks_the_version[memory]

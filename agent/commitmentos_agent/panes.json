@@ -431,6 +431,11 @@
         },
         {
           "pane": "auditor",
+          "tool_ok": "show_memory",
+          "says": "The auditor's report is shown"
+        },
+        {
+          "pane": "auditor",
           "code": "PERMISSION_DENIED_READ_ONLY",
           "says": "Its change is refused: read only"
         }
