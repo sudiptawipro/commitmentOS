@@ -43,6 +43,20 @@ _lock = threading.RLock()
 # A place name: letters first, then letters, marks, spaces, dots, apostrophes, brackets or hyphens.
 _PLACE = re.compile(r"^[^\W\d_][^\d_/\\<>{}\[\]\"]{1,59}$")
 
+NOTE_MAX = 200  # every agent that looks up a pincode reads the note
+
+
+def _note(value: str) -> str:
+    note = " ".join(value.split())
+    if len(note) > NOTE_MAX:
+        raise Refusal(
+            "VALIDATION_ERROR",
+            f"The note is {len(note):,} characters long; {NOTE_MAX} is the most.",
+            instruction="Shorten the note, such as 'installs from March', then call the tool again.",
+            details={"field": "note", "max": NOTE_MAX},
+        )
+    return note
+
 
 def _place(value: str, field: str) -> str:
     name = " ".join((value or "").split())
@@ -128,6 +142,7 @@ class InstallAreas:
         On an update, leaving note out keeps the note there is."""
         district, state = _place(district, "district"), _place(state, "state")
         aliases = [_place(a, "alias") for a in aliases or []]
+        note = None if note is None else _note(note)
         with _lock:
             areas = self.read()
             existing = self.find(district)
@@ -145,7 +160,7 @@ class InstallAreas:
                 "district": existing["district"] if existing else district,
                 "state": state,
                 "aliases": sorted(set((existing or {}).get("aliases", []) + aliases)),
-                "note": (existing or {}).get("note", "") if note is None else note.strip(),
+                "note": (existing or {}).get("note", "") if note is None else note,
             }
             if existing:
                 areas = [a for a in areas if a["district"] != existing["district"]]

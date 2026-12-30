@@ -153,6 +153,7 @@ class AccountsPack:
         terms = draft.get("terms") or {}
         if draft.get("kind") != "promise":
             return
+        terms.pop("proof", None)  # only the server writes it, below
         self._check_waives(draft, terms)
         if terms.get("waives") != "installation":
             return
@@ -183,6 +184,8 @@ class AccountsPack:
                 },
                 details={"pincode": pin, "district": found.district, "state": found.state},
             )
+        # Saved with the promise: the draft's terms are the ones the core writes down.
+        terms["proof"] = found.proof()
 
     def handling_guard(self, tx: GraphTx, caller: Caller, draft: dict[str, Any]) -> None:
         """Handling is about one order, invoice or ticket. Written on the whole customer, it would
