@@ -86,6 +86,14 @@ function screenOf(run) {
   return got ? got.result : null;
 }
 
+// The pages web_search found, from the tool's own answer, so a link is never one the model mistyped.
+function sourcesOf(run) {
+  const all = (run.events || []).filter(e => e.kind === "tool_result" && e.tool === "web_search").flatMap(e => (e.result || {}).results || []);
+  const seen = new Set();
+  const links = all.filter(x => /^https?:\/\//.test(x.url) && !seen.has(x.url) && seen.add(x.url)).slice(0, 5);
+  return links.length ? `<p class="under muted sources">Found on the web: ${links.map(x => `<a href="${esc(x.url)}" title="${esc(x.title)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`).join(", ")}</p>` : "";
+}
+
 function liveLine(run) {
   const rows = steps(run.events);
   const last = rows[rows.length - 1];
@@ -106,7 +114,7 @@ function runHtml(p, run) {
   const screenBtn = !screen ? "" : open ? `<p class="under muted">Open on the right</p>`
     : `<button type="button" class="screen-btn" data-screen="${esc(run.key)}">${{answer: "See the proof", report: "Open the report"}[screen.screen] || "Open the shared memory screen"}</button>`;
   return `<div class="msg me">${face}<div class="bubble me"><span class="who">${esc(p.spec.person)}</span>${esc(run.message)}</div></div>
-    <div class="msg ag">${mark}<div class="ag-col">${body}${screenBtn}${run.done && !run.error ? underAnswer(run) : ""}</div></div>`;
+    <div class="msg ag">${mark}<div class="ag-col">${body}${run.done && !run.error ? sourcesOf(run) : ""}${screenBtn}${run.done && !run.error ? underAnswer(run) : ""}</div></div>`;
 }
 function noteHtml(n) {
   return `<div class="sysnote ${n.status === "approved" ? "ok" : "no"}"><span class="dot"></span>${esc(n.text)}<span class="muted small"> ${esc(when(n.at))}</span></div>`;

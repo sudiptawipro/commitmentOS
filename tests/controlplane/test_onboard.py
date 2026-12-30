@@ -249,7 +249,7 @@ def test_onboarding_shows_the_topics_the_memory_really_keeps():
 
 
 def test_the_architecture_page_opens_from_the_customers_page() -> None:
-    """It starts with one simple picture and names all 14 tools' server, never a tool count that has drifted."""
+    """It starts with one simple picture and names all 15 tools' server, never a tool count that has drifted."""
     from commitmentos.store import MemoryStore as Store
 
     with TestClient(build_app(Onboarding(launcher=FakeLauncher()))) as client:

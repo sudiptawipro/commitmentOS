@@ -14,7 +14,8 @@ from pathlib import Path
 import jsonschema
 
 CONTRACTS = Path(__file__).with_name("tool_contracts.json")
-READS = {"whoami", "memory_check", "show_memory", "customer_read", "pincode_lookup", "install_area_read"}
+READS = {"whoami", "memory_check", "show_memory", "customer_read", "pincode_lookup", "install_area_read",
+         "web_search"}
 
 
 def _listed(mcp):
@@ -56,6 +57,7 @@ def test_every_result_fits_the_tools_output_schema(mcp):
         ("sales", "pincode_lookup", {"pincode": "560034"}),
         ("sales", "pincode_lookup", {"pincode": "600001"}),
         ("sales", "install_area_read", {}),
+        ("sales", "web_search", {"query": "food delivery market in Mysuru"}),
         ("sales", "commitment_record", {"kind": "plan", "what": "Visit", "about": ["cust-nimbus"], "happens_when": "Friday"}),
         ("sales", "commitment_update", {"commitment_id": "c-seed-plan-881", "expected_version": 1, "changes": {"what": "Two weeks"}}),
         ("billing", "approval_request", {"target_id": "c-seed-plan-881", "action": "account_hold", "reason": "late",

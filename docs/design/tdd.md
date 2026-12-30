@@ -58,7 +58,7 @@ flowchart LR
   end
   X["ovenly connect --as auditor<br/>stdio to HTTP, token from .env"]
   subgraph Server["CommitmentOS MCP server :8765"]
-    T[14 tools · 2 prompts]
+    T[15 tools · 2 prompts]
     RU[Rules and error envelope]
     A[Approvals route]
     S[Prefab screen and /data routes]
@@ -66,7 +66,7 @@ flowchart LR
   end
   G[(Neo4j Community<br/>the shared memory)]
   F[[files/install_areas.json]]
-  I((India Post<br/>pincode API))
+  I((India Post pincode API<br/>Tavily web search))
   P --> C --> R -->|MCP over Streamable HTTP| T
   H -->|sign-in cookie, not MCP| A
   L --> X -->|MCP over Streamable HTTP| T
@@ -134,7 +134,7 @@ From an invoice it reaches the order and the customer, so Finance finds the inst
 
 ## Tools and prompts
 
-Fourteen tools. Each returns {"ok": true, ...} or the error envelope below.
+Fifteen tools. Each returns {"ok": true, ...} or the error envelope below.
 
 | Tool | Part | What it does |
 | --- | --- | --- |
@@ -149,6 +149,7 @@ Fourteen tools. Each returns {"ok": true, ...} or the error envelope below.
 | install\_area\_read | pack, local file | Reads the list |
 | install\_area\_remove | pack, local file | Removes a district, and writes Installation's decision with the reason |
 | pincode\_lookup | pack, internet | Gets a pincode's district online, then checks it against the install-area list |
+| web\_search | pack, internet | The top few web results with their links, cleaned and marked untrusted; refuses a question holding a record id, email or phone number |
 | customer\_read | pack | Orders, invoices and tickets from the seeded records |
 | invoice\_send | pack | Sends an invoice; checks linked promises first |
 | account\_hold | pack | Puts an account on hold; checks linked plans first |

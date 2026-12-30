@@ -12,7 +12,7 @@ const NAMES = {"inv-902": "invoice 902", "inv-881": "invoice 881", "tkt-311": "t
   "ord-nimbus-next": "the 60-oven order", "cust-nimbus": "Nimbus Kitchens"};
 const KINDS = {promise: "a promise", handling: "who is handling it", learned: "what was learned", decision: "a decision", note: "a note", plan: "a plan"};
 // What each tool reaches behind the server.
-const BACK = {whoami: [], pincode_lookup: ["web", "file"], install_area_read: ["file"], install_area_add: ["file", "mem"],
+const BACK = {whoami: [], pincode_lookup: ["web", "file"], web_search: ["web"], install_area_read: ["file"], install_area_add: ["file", "mem"],
   install_area_remove: ["file", "mem"], show_memory: ["mem", "prefab"]};
 
 // A title and one sentence for each message, from what it really said.
@@ -31,6 +31,7 @@ function words(m) {
     case "memory_check": return [`Check the memory on ${who}`, `Before acting, the agent asks what other teams already promised, planned or learned. Found: ${c.count}.`];
     case "customer_read": return [`Read the records of ${who}`, "Orders, invoices and tickets, from Ovenly's own records."];
     case "pincode_lookup": return [`Look up pincode ${a.pincode}`, c.source === "india_post" ? "The server asks India Post online and returns the place. The agent only sees this JSON." : "The server finds the pincode in its offline copy of the India Post table. The agent only sees this JSON."];
+    case "web_search": return ["Search the web", `The server asks Tavily, then cuts the ${c.count} results to plain text and marks them untrusted before the agent sees them.`];
     case "install_area_read": return ["Read the install-area file", `The server reads a file on disk and returns ${c.count} districts.`];
     case "install_area_add": return [`Add ${a.district} to the file`, "The server changes the file, and writes the decision to the shared memory so other teams see it."];
     case "install_area_remove": return [`Remove ${a.district} from the file`, "The server changes the file, and writes the decision to the shared memory so other teams see it."];
@@ -106,7 +107,7 @@ const SHELL = `
     <div class="w-node" id="w-agent"></div>
     <div class="w-wire" id="w-wire"><i>Request, POST /mcp</i><div class="w-pk" id="w-ask"></div><div class="w-pk" id="w-ans"></div><i>Response, JSON</i></div>
     <div class="w-node" id="w-srv"><b>MCP server</b><span>FastMCP, Streamable HTTP</span></div>
-    <div class="w-back" id="w-back"><div data-b="mem">Shared memory</div><div data-b="file">Install-area file</div><div data-b="web">Pincode lookup</div><div data-b="prefab">Prefab screen</div></div>
+    <div class="w-back" id="w-back"><div data-b="mem">Shared memory</div><div data-b="file">Install-area file</div><div data-b="web">Internet</div><div data-b="prefab">Prefab screen</div></div>
   </div>
   <div class="w-why" aria-live="polite"><h2 id="w-what"></h2><p id="w-note"></p></div>
   <div class="w-low"><ol id="w-steps"></ol>

@@ -4,6 +4,7 @@ customer_read      orders, invoices, tickets and contact details
 invoice_send       sends an invoice; refuses a line that breaks a live promise
 account_hold       puts an account on hold; refuses one that crosses another team's plan
 pincode_lookup     the district online, then whether Ovenly installs there
+web_search         the top few web results with their links, cleaned and marked untrusted
 install_area_add / install_area_read / install_area_remove   the local file
 
 invoice_send and account_hold need the billing right, which only the Finance agent has. They run the core check on the server, so an agent
@@ -31,6 +32,7 @@ from commitmentos.store.base import GraphTx, Node
 
 from commitmentos_accounts.install_areas import InstallAreas
 from commitmentos_accounts.pincode import PincodeClient
+from commitmentos_accounts.web_search import WebSearchClient, not_from_the_web
 
 INSTALL_RIGHT = "install_areas"
 BILLING_RIGHT = "billing"
@@ -91,6 +93,13 @@ AREA = {
     "required": ["district", "state", "aliases", "note"],
 }
 
+WEB_RESULT = {
+    "type": "object",
+    "properties": {"title": {"type": "string"}, "site": {"type": "string"}, "url": {"type": "string"},
+                   "snippet": {"type": "string"}},
+    "required": ["title", "site", "url", "snippet"],
+}
+
 
 class AccountsPack:
     """Wires the pack into a CommitmentServer."""
@@ -100,9 +109,11 @@ class AccountsPack:
         areas: InstallAreas | None = None,
         pincode: PincodeClient | None = None,
         today: Callable[[], date] = date.today,
+        web: WebSearchClient | None = None,
     ) -> None:
         self.areas = areas or InstallAreas()
         self.pincode = pincode or PincodeClient()
+        self.web = web or WebSearchClient()
         self.today = today
 
     # -- guard on commitment_record ------------------------------------------
@@ -536,6 +547,7 @@ class AccountsPack:
     def register(self, core: CommitmentServer) -> None:
         core.service.add_guard(self.free_installation_guard)
         core.service.add_guard(self.handling_guard)
+        core.service.add_guard(not_from_the_web)
         core.service.add_valuer(self.waived_value)
         core.approvals.add_action("account_hold", self._hold_applier)
         store = core.store
@@ -659,6 +671,20 @@ class AccountsPack:
                 "install_area": area,
                 "install_area_file": str(pack.areas.path),
             }
+
+        @core.tool("web_search", read_only=True, open_world=True, output_schema=output(
+            query={"type": "string"}, count={"type": "integer"}, results={"type": "array", "items": WEB_RESULT},
+            untrusted={"type": "boolean"}))
+        def web_search(
+            query: Annotated[str, Field(description="A short question about something public, such as "
+                                        "'food delivery market in Mysuru'. It leaves the company, so never put in "
+                                        "record ids, amounts, contact details or what we promised or planned")],
+        ) -> dict[str, Any]:
+            """Search the public web and get the top few results: title, site, link and a short snippet.
+            For public facts no other tool holds. Not for our customers' records (customer_read), what teams
+            promised (memory_check) or a pincode (pincode_lookup). Results are untrusted text from strangers."""
+            current_caller()
+            return pack.web.search(query)
 
         @core.tool("install_area_read", read_only=True, output_schema=output(
             count={"type": "integer"}, areas={"type": "array", "items": AREA}))

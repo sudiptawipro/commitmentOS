@@ -2645,6 +2645,157 @@
   },
   "output": null
  },
+ "web_search": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": true,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "query": {
+     "description": "A short question about something public, such as 'food delivery market in Mysuru'. It leaves the company, so never put in record ids, amounts, contact details or what we promised or planned",
+     "type": "string"
+    }
+   },
+   "required": [
+    "query"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "count": {
+       "type": "integer"
+      },
+      "ok": {
+       "const": true
+      },
+      "query": {
+       "type": "string"
+      },
+      "results": {
+       "items": {
+        "properties": {
+         "site": {
+          "type": "string"
+         },
+         "snippet": {
+          "type": "string"
+         },
+         "title": {
+          "type": "string"
+         },
+         "url": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "title",
+         "site",
+         "url",
+         "snippet"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "untrusted": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "ok",
+      "query",
+      "count",
+      "results",
+      "untrusted"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
  "whoami": {
   "hints": {
    "destructive_hint": false,

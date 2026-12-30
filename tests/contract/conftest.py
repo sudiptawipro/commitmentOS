@@ -18,6 +18,7 @@ from fastmcp.client.transports import StreamableHttpTransport
 
 from commitmentos_accounts.app import build_server
 from commitmentos_accounts.pincode import PincodeClient
+from commitmentos_accounts.web_search import WebSearchClient
 from tests.conftest import TODAY
 
 TOKENS = {
@@ -56,6 +57,22 @@ class FakeIndiaPost:
             return [{"Status": "Error", "PostOffice": None}]
         name, district, state = table[pin]
         return [{"Status": "Success", "PostOffice": [{"Name": name, "District": district, "State": state}]}]
+
+
+class FakeTavily:
+    """Answers like Tavily's search API; set raises or results to change the answer."""
+
+    def __init__(self) -> None:
+        self.raises: Exception | None = None
+        self.results: Any = [{"title": "Mysuru's cloud kitchens", "url": "https://www.example.com/mysuru",
+                              "content": "Orders grew this year.", "score": 0.9}]
+        self.calls: list[tuple[str, dict[str, Any], dict[str, str]]] = []
+
+    def __call__(self, url: str, body: dict[str, Any], headers: dict[str, str], timeout: float) -> Any:
+        self.calls.append((url, body, headers))
+        if self.raises:
+            raise self.raises
+        return {"results": self.results}
 
 
 class Harness:
@@ -148,11 +165,16 @@ def india_post():
 
 
 @pytest.fixture
-def mcp(seeded, areas, india_post):
+def tavily():
+    return FakeTavily()
+
+
+@pytest.fixture
+def mcp(seeded, areas, india_post, tavily):
     core = build_server(
         seeded, tokens=TOKENS, areas=areas,
         pincode=PincodeClient(source="india_post", fault="", fetch=india_post),
-        today=lambda: TODAY,
+        today=lambda: TODAY, web=WebSearchClient(api_key="tvly-test", post=tavily),
     )
     with anyio.from_thread.start_blocking_portal() as portal:
         h = Harness(core, portal)
