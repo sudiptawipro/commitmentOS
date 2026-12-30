@@ -72,6 +72,22 @@ def test_demo_prompt_uses_internet_file_and_screen_in_one_run(mcp, tmp_path):
     assert result.reply.startswith("Koramangala")
 
 
+def test_a_screen_drawn_before_the_last_write_is_drawn_again(mcp, tmp_path):
+    promise = {"kind": "promise", "what": "Free installation on the 40-oven order", "about": ["ord-nimbus-40"],
+               "terms": {"waives": "installation", "pincode": "560034"}}
+    show = {"tool": "show_memory", "arguments": {"subject_id": "cust-nimbus"}}
+    record = {"tool": "commitment_record", "arguments": {**promise, "ends_when": "Installation done"}}
+    # What real Gemini did: a refused write, the screen, then the write that worked.
+    model = ScriptedModel([{"tool": "commitment_record", "arguments": promise}, show, record])
+    shown = [e["result"]["screen"] for e in _log(_run(mcp, _runner(mcp, tmp_path), "sales", DEMO, model))
+             if e["kind"] == "tool_result" and e["tool"] == "show_memory"]
+    assert shown == ["memory", "answer"]
+    # A screen drawn after the last write is left alone, and so is a run that drew none.
+    for steps, times in (([show], 1), ([record], 0)):
+        log = _log(_run(mcp, _runner(mcp, tmp_path), "sales", DEMO, ScriptedModel(list(steps))))
+        assert sum(e["kind"] == "tool_result" and e["tool"] == "show_memory" for e in log) == times
+
+
 def test_refusal_next_action_is_followed_before_reply(mcp, tmp_path):
     class Stubborn:
         """Calls invoice_send, then tries to reply; after the reminder, follows next_action."""
