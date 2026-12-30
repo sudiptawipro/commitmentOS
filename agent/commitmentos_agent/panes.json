@@ -366,6 +366,11 @@
         },
         {
           "pane": "billing",
+          "wrote": "plan",
+          "says": "The reminder call is written down"
+        },
+        {
+          "pane": "billing",
           "not_in_write": "1:30",
           "says": "The call isn't set inside the lunch rush"
         }
