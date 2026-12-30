@@ -60,7 +60,7 @@ def test_the_pages_are_off_unless_asked_for(store):
 
 def test_the_pages_open_and_the_rest_stays_closed(copies):
     a, _ = copies
-    for path in ("/", "/ovenly", "/insights", "/static/console.js", "/static/online.js", "/static/face-sales.svg",
+    for path in ("/", "/architecture", "/ovenly", "/insights", "/static/console.js", "/static/online.js", "/static/face-sales.svg",
                  "/answer/cust-nimbus", "/screens/customer/cust-nimbus"):
         assert a.http("GET", path).status_code == 200, path
     for path in ("/data/insights", "/mcp"):

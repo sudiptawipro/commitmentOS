@@ -25,7 +25,7 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 from commitmentos.server import CommitmentServer
 
 
-PAGES = ("/ovenly", "/insights", "/static/", "/api/", "/setup/")
+PAGES = ("/architecture", "/ovenly", "/insights", "/static/", "/api/", "/setup/")
 FRAMED = ("/answer/", "/approvals/", "/screens/")  # the portal shows these beside a chat
 
 

@@ -43,7 +43,7 @@ from commitmentos.store.base import GraphStore
 from commitmentos_agent.console import Console, load_config
 from commitmentos_agent.model import GeminiModel, Model
 from commitmentos_agent.runner import ModelBusy, Runner
-from commitmentos_controlplane.app import PAGE
+from commitmentos_controlplane.app import ARCHITECTURE, PAGE
 from commitmentos_controlplane.onboard import AGENTS, FIRST_CALLS, JOINER, Onboarding, connect_command
 from commitmentos_controlplane.topics import COMPANIES
 
@@ -61,19 +61,17 @@ CHANGES: dict[str, tuple[tuple[str, str], ...]] = {
     "page.html": (
         ('"/api/', '"/setup/'),
         ("http://127.0.0.1:8766/#agents", "/ovenly#agents"),
-        ("Makes a token for each of Ovenly's five agents", "Gives each of Ovenly's five agents its token"),
         ("This program stopped answering. Is `uv run onboard` still running?", "The server stopped answering. Try again in a minute."),
-        (" and gives every agent a new token.", "."),
-        ("One click makes the agents' tokens, starts an empty memory", "One click starts an empty memory"),
+        ("The server and the portal open", "The server and the portal answer"),
+        ("in about ten seconds", "in a few seconds"),
     ),
     "console.html": (('<script src="/static/steps.js">', '<script src="/static/online.js"></script>\n<script src="/static/steps.js">'),),
     "insights.html": (('href="/"', 'href="/ovenly"'),),
     "agents.js": (
         ("It gets a token of its own. The server starts again with it, which takes a few seconds, and the memory stays as it is.",
          "It gets a token of its own, and the memory stays as it is."),
-        ("The token is shown in full only now.",
-         "The token is shown in full only now. This address is behind a Vercel login, so Claude Code can't reach it until that is opened."),
-        ("The full token was shown once. It is in .env on this computer.", "The full token was shown once."),
+        ("The token is in .env on this computer.",
+         "This address is behind a Vercel login, so Claude Code can't reach it until that is opened."),
     ),
     "console.js": (("No model key: set GEMINI_API_KEY in .env", "The agents can't reply online yet: no Gemini key is set"),),
 }
@@ -343,6 +341,10 @@ class OnlineConsole(Console):
             return Response(online("page.html", PAGE.read_text(encoding="utf-8")), media_type="text/html",
                             headers={"Cache-Control": "no-store"})
 
+        async def architecture(request: Request) -> Response:
+            return Response(ARCHITECTURE.read_text(encoding="utf-8"), media_type="text/html",
+                            headers={"Cache-Control": "no-store"})
+
         async def state(request: Request) -> JSONResponse:
             return JSONResponse(await run_in_threadpool(self.state))
 
@@ -377,6 +379,7 @@ class OnlineConsole(Console):
 
         return Starlette(middleware=[Middleware(GZipMiddleware, minimum_size=2_000)], routes=[
             Route("/", customers),
+            Route("/architecture", architecture),
             Route("/setup/state", setup_state),
             Route("/setup/onboard", set_up, methods=["POST"]),
             Route("/setup/check", check),
