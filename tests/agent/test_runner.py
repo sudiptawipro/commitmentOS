@@ -88,6 +88,30 @@ def test_a_screen_drawn_before_the_last_write_is_drawn_again(mcp, tmp_path):
         assert sum(e["kind"] == "tool_result" and e["tool"] == "show_memory" for e in log) == times
 
 
+def test_a_reply_that_repeats_the_instructions_is_asked_for_again(mcp, tmp_path):
+    from commitmentos_agent.model import ModelTurn
+    from commitmentos_agent.runner import SYSTEM, echoes
+
+    class ThinksAloud(ScriptedModel):
+        asked = 0
+
+        def add_user(self, text):
+            self.asked += 1
+
+        def next_turn(self):
+            if self.asked:
+                return ModelTurn("Hi! Here is our standard price list.")
+            return ModelTurn("- Only Nimbus Kitchens' records are in CommitmentOS. Work for any other customer needs no "
+                             "tool.\n\nHi! Here is our standard price list.")
+
+    model = ThinksAloud([])
+    result = _run(mcp, _runner(mcp, tmp_path), "sales", "Write a reply to Café Bloom.", model)
+    assert result.reply == "Hi! Here is our standard price list." and model.asked == 1
+    # The example sentences in the instructions are fine to say, so they are not caught.
+    assert not echoes("Sales promised Nimbus free installation, so I sent invoice 902 without it.", SYSTEM)
+    assert not echoes("I've set up the ₹10,000 credit; it's waiting on the Customer care head's OK.", SYSTEM)
+
+
 def test_refusal_next_action_is_followed_before_reply(mcp, tmp_path):
     class Stubborn:
         """Calls invoice_send, then tries to reply; after the reminder, follows next_action."""

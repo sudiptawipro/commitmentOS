@@ -170,7 +170,8 @@ class GeminiModel:
                 calls.append(ToolCall(part.function_call.name, dict(part.function_call.args or {}), part.function_call.id))
             elif part.text and not part.thought:
                 texts.append(part.text)
-        return ModelTurn(text="\n".join(texts).strip() or None, tool_calls=calls, usage=usage)
+        # The parts of one answer are pieces of the same text, cut anywhere, even inside a sentence.
+        return ModelTurn(text="".join(texts).strip() or None, tool_calls=calls, usage=usage)
 
     def add_tool_results(self, results: list[tuple[ToolCall, dict[str, Any]]]) -> None:
         from google.genai import types
