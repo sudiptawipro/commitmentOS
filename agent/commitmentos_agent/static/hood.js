@@ -1,5 +1,4 @@
-// Under the hood: the parts, one message drawn as a sequence of calls, the 14 tools and the tests.
-// Everything a person reads here is plain words; the sequence is drawn from the run's own events.
+// How it's built: the parts, what goes in memory, the 14 tools and the tests, in plain words.
 (() => {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
@@ -13,8 +12,8 @@ const GROUPS = [
     ["approval_request", "Asks a head to allow a step that crosses another team's promise or plan. Agents can't approve."]]],
   ["Ovenly's records", "var(--k-handling)", "#5B7FA8", [
     ["customer_read", "Reads Nimbus with its orders, invoices and tickets from Ovenly's systems."],
-    ["invoice_send", "Sends an invoice. Refused if a line breaks a promise in force."],
-    ["account_hold", "Puts a customer on hold. Refused if it crosses a plan in force."]]],
+    ["invoice_send", "Sends an invoice. Finance only. Refused if a line breaks a promise in force."],
+    ["account_hold", "Puts a customer on hold. Finance only. Refused if it crosses a plan in force."]]],
   ["Install-area file", "var(--k-learned)", "#6F8F72", [
     ["install_area_read", "Reads the list of districts Ovenly installs in."],
     ["install_area_add", "Adds or updates a district. Installation only."],
@@ -22,7 +21,7 @@ const GROUPS = [
   ["Internet", "var(--k-decision)", "#8A6FB0", [
     ["pincode_lookup", "Asks the India Post API which district a pincode is in, then checks the install-area file."]]],
   ["Screen", "var(--k-note)", "#8A857A", [
-    ["show_memory", "Draws Nimbus's shared memory as a Prefab UI screen, for the agent to show the person."],
+    ["show_memory", "Sends a Prefab screen when words aren't enough: the proof behind a promise for Sales, the week's report for the auditor, the whole memory for everyone else."],
     ["whoami", "Says who the server thinks is calling, from the token on the request."]]],
 ];
 const TIP = Object.fromEntries(GROUPS.flatMap(g => g[3]));
@@ -38,7 +37,7 @@ const ROWS = [
   ["Memory", "commitment_record", "The four team agents", "The kind is allowed for the team; a decision has a reason; a lesson names who said it; nobody else is on it; the server works out the value; the same request twice writes once", "ALREADY_HANDLED: leave a note instead · REASON_REQUIRED · waits on the head"],
   ["Memory", "commitment_update", "Its own team", "The version you read is still current", "VERSION_CONFLICT: read it again, then retry"],
   ["Memory", "commitment_close", "Its own team; another only with a head's OK", "A reason; crossing another team's item needs a head", "OWNER_APPROVAL_REQUIRED: ask the owner's head"],
-  ["Approvals", "approval_request", "The four team agents", "Only a signed-in head decides, in the inbox", "AGENT_CANNOT_APPROVE"],
+  ["Approvals", "approval_request", "The four team agents", "Only the head decides, with their own sign-in", "AGENT_CANNOT_APPROVE"],
   ["Ovenly's records", "customer_read", "Any agent, the auditor", "The id exists", "NOT_FOUND"],
   ["Ovenly's records", "invoice_send", "Finance", "No line breaks a promise in force", "PROMISE_IN_FORCE: send again without that line"],
   ["Ovenly's records", "account_hold", "Finance", "No plan in force says not to", "CROSSES_PLAN: ask the plan owner's head"],
@@ -93,54 +92,6 @@ function testsHtml() {
   return `<ul class="tests">${TESTS.map(([a, b]) => `<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join("")}</ul>`;
 }
 
-// ---- one run as a sequence of calls ----
-
-const LANES = {P: ["Person", "var(--k-note)", "#8A857A"], A: ["Agent", "var(--k-promise)", "#D97757"], M: ["MCP server", "var(--k-handling)", "#5B7FA8"],
-  G: ["Neo4j graph", "var(--k-decision)", "#8A6FB0"], F: ["install_areas.json", "var(--k-learned)", "#6F8F72"], I: ["India Post API", "var(--k-plan)", "#C09A3A"], H: ["Head", "var(--k-learned)", "#3FA35B"]};
-const WRITES = new Set(["commitment_record", "commitment_update", "commitment_close", "approval_request", "invoice_send", "account_hold",
-  "install_area_remove", "install_area_add"]);
-const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
-
-function argWords(tool, a) {
-  a = a || {};
-  if (tool === "memory_check" || tool === "show_memory") return a.subject_id || "";
-  if (tool === "pincode_lookup") return a.pincode || "";
-  if (tool === "commitment_record") return a.kind || "";
-  if (tool === "invoice_send") return (a.invoice_id || "") + (a.lines ? `, ${a.lines.length} line${a.lines.length === 1 ? "" : "s"}` : "");
-  if (tool === "account_hold") return a.customer_id || "";
-  if (tool === "approval_request") return a.action || "";
-  if (tool === "install_area_remove" || tool === "install_area_add") return a.district || "";
-  if (tool === "commitment_close" || tool === "commitment_update") return a.outcome || "";
-  return "";
-}
-
-function okWords(tool, r) {
-  if (tool === "memory_check") return r.count ? `${r.count} item${r.count === 1 ? "" : "s"} in force` : "nothing in force";
-  if (tool === "pincode_lookup") return `${r.district || "district found"}${r.installs === false ? ", not in the install area" : ", Ovenly installs there"}`;
-  if (tool === "install_area_read") return `${r.count} districts on the list`;
-  if (tool === "install_area_remove") return `removed ${(r.removed || {}).district || ""}`;
-  if (tool === "install_area_add") return `${r.created ? "added" : "updated"} ${(r.area || {}).district || ""}`;
-  if (tool === "commitment_record") {
-    const c = r.commitment || {};
-    return c.status === "pending" ? `saved, waiting on the ${(r.approval || {}).approver_name || "head"}` : `saved: ${c.kind || "item"} in force`;
-  }
-  if (tool === "invoice_send") return r.already_sent ? "already sent" : "invoice sent";
-  if (tool === "account_hold") return "account on hold";
-  if (tool === "approval_request") return `waiting on the ${(r.approval || {}).approver_name || "head"}`;
-  if (tool === "show_memory") return "screen drawn";
-  if (tool === "customer_read") return "Nimbus's records";
-  return "done";
-}
-
-function backend(tool) {
-  if (tool === "pincode_lookup") return ["I", "F"];
-  // Taking a district off, or putting one back, is also written to the shared memory as a decision.
-  if (tool === "install_area_remove" || tool === "install_area_add") return ["F", "G"];
-  if (tool && tool.startsWith("install_area")) return ["F"];
-  if (tool === "whoami") return [];
-  return ["G"];
-}
-
 function policyHtml(d) {
   const tint = ["#5B7FA8", "#D97757", "#8A6FB0"];
   const layers = d.layers.map((l, i) => `<div class="pl" style="--g:${tint[i % 3]}"><div class="plh"><span class="pln">${i + 1}</span><b>${esc(l.name)}</b><em>${esc(l.who)}</em></div>
@@ -150,78 +101,5 @@ function policyHtml(d) {
     <p class="tl">The list lives in the Ovenly pack. The server serves it at /data/policy, and the core reads it without importing the pack.</p>`;
 }
 
-function sequence(run, personName, agentName, rules, width) {
-  // Rows: the person's message, then for each call: the agent's call, what the server touches
-  // (one row, both ways for a read), and the server's answer. Drawn at its real size, to fit the
-  // panel's width, so nothing is scaled up or cut off.
-  const steps = [["P", "A", "say", cut(run.message, 34), run.message]];
-  const calls = [];
-  for (const e of run.events || []) {
-    if (e.kind === "tool_call") calls.push({tool: e.tool, args: e.arguments, result: null});
-    else if (e.kind === "tool_rejected") calls.push({tool: e.tool || "(not sent)", args: e.arguments, result: e.result});
-    else if (e.kind === "tool_result") {
-      const c = calls.find(x => x.tool === e.tool && x.result == null);
-      if (c) c.result = e.result; else calls.push({tool: e.tool, args: null, result: e.result});
-    }
-  }
-  for (const c of calls) {
-    const arg = argWords(c.tool, c.args);
-    steps.push(["A", "M", "call", c.tool, arg ? `(${cut(arg, 18)})` : ""]);
-    const r = c.result || {};
-    if (r.ok === false) {
-      const err = r.error || {};
-      const nxt = err.next_action || {};
-      steps.push(["M", "M", "rule", `${rules.has(err.error_code) ? "Rule" : "Check"}: ${err.error_code || "refused"}`]);
-      steps.push(["M", "A", "refuse", cut(`No: ${nxt.instruction || err.message || ""}`, 46), nxt.instruction || err.message || ""]);
-      continue;
-    }
-    for (const b of backend(c.tool)) {
-      const write = WRITES.has(c.tool) && b === "G";
-      const what = write ? `write ${c.tool === "invoice_send" ? "the invoice" : c.tool === "account_hold" ? "the hold" : c.tool.startsWith("install_area_") ? "the decision" : "the item"}`
-        : b === "I" ? "which district?" : b === "F" ? (c.tool.startsWith("install_area_") && c.tool !== "install_area_read" ? "change the list" : "check the list")
-        : c.tool === "memory_check" ? "read what's in force" : c.tool === "customer_read" ? "read Nimbus's records" : c.tool === "show_memory" ? "read for the screen" : "read";
-      steps.push(["M", b, write ? "write" : "read", what]);
-    }
-    if (c.tool === "approval_request") steps.push(["M", "H", "call", "into the head's inbox", ""]);
-    steps.push(["M", "A", "ret", cut(c.result ? okWords(c.tool, r) : "waiting...", 40)]);
-  }
-  if (run.done) steps.push(["A", "P", "ret", cut(run.reply || run.error || "Done.", 40), run.reply || run.error || ""]);
-  const order = "PAMGIFH";
-  const used = [...order].filter(l => steps.some(s => s[0] === l || s[1] === l));
-  const W = Math.max(720, Math.min(width || 1000, 1240));
-  const pad = 62, gap = (W - 2 * pad) / Math.max(1, used.length - 1);
-  const bw = Math.min(124, gap - 14);
-  const X = Object.fromEntries(used.map((l, i) => [l, pad + i * gap]));
-  const names = {P: personName, A: agentName};
-  const top = 56, row = 26, H = top + steps.length * row + 14;
-  const out = [`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="seq" role="img" aria-label="Each call this message made, in order"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`];
-  for (const l of used) {
-    const [nm, bg, c] = LANES[l]; const x = X[l]; const label = names[l] || nm; const sub = names[l] ? nm : "";
-    out.push(`<line class="life" x1="${x}" y1="${top - 6}" x2="${x}" y2="${H - 6}" stroke="${c}"/>`,
-      `<rect x="${x - bw / 2}" y="4" width="${bw}" height="40" rx="10" fill="${bg}" stroke="${c}" stroke-width="1.5"/>`,
-      `<text class="lh" x="${x}" y="${sub ? 21 : 28}" text-anchor="middle">${esc(cut(label, 18))}</text>`,
-      sub ? `<text class="ls" x="${x}" y="36" text-anchor="middle">${esc(sub)}</text>` : "");
-  }
-  steps.forEach(([a, b, k, t, more], i) => {
-    const y = top + i * row + row / 2 + 4;
-    if (a === b) {
-      const x = X[a], w = Math.min(260, t.length * 6.6 + 20);
-      out.push(`<rect x="${x + 8}" y="${y - 11}" width="${w}" height="20" rx="6" class="rulebox"/><text class="rt" x="${x + 18}" y="${y + 3}">${esc(t)}</text>`);
-      return;
-    }
-    const x1 = X[a], x2 = X[b], d = x2 > x1 ? 1 : -1;
-    const cls = {say: "c", call: "c", ret: "r", refuse: "x", write: "w", read: "c"}[k];
-    const both = k === "read" ? ` marker-start="url(#ah)"` : "";
-    out.push(`<line class="ar ${cls}" x1="${x1 + d * 4}" y1="${y}" x2="${x2 - d * 5}" y2="${y}" marker-end="url(#ah)"${both}/>`);
-    // The label sits just above its arrow, starting next to where the arrow starts, so it stays clear of the other lifelines.
-    const lx = d > 0 ? x1 + 8 : x2 + 8;
-    const label = k === "call" && more !== undefined ? `<tspan class="tn">${esc(t)}</tspan>${esc(more || "")}` : esc(t);
-    const tip = more && k !== "call" ? `<title>${esc(more)}</title>` : "";
-    out.push(`<text class="al ${cls}" x="${lx}" y="${y - 5}">${tip}${label}</text>`);
-  });
-  out.push("</svg>");
-  return out.join("");
-}
-
-window.CosHood = {partsHtml, checksHtml, testsHtml, policyHtml, sequence, esc};
+window.CosHood = {partsHtml, checksHtml, testsHtml, policyHtml};
 })();

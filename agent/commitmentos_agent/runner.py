@@ -129,6 +129,48 @@ Its records: order ord-nimbus-40 (40 ovens), order ord-nimbus-next (follow-on), 
 ticket tkt-311."""
 
 
+# The headers worth showing under the hood. The token is never one of them.
+WIRE_HEADERS = ("mcp-protocol-version", "mcp-method", "mcp-name")
+
+
+def record_wire(transport: Any, keep: Callable[[dict[str, Any]], None]) -> Any:
+    """Pass keep every MCP message this transport sends, with the server's answer, exactly as JSON.
+
+    keep never sees the Authorization header. A transport that isn't HTTP is left alone."""
+    if not isinstance(transport, StreamableHttpTransport):
+        return transport
+    import httpx2
+
+    inner = transport.httpx_client_factory
+
+    def factory(**kw: Any) -> Any:
+        if inner is not None:
+            client = inner(**kw)
+        else:
+            kw.setdefault("follow_redirects", True)
+            kw.setdefault("timeout", httpx2.Timeout(30.0, read=None))
+            client = httpx2.AsyncClient(**kw)
+
+        async def answered(response: Any) -> None:
+            request = response.request
+            if request.method != "POST" or "application/json" not in response.headers.get("content-type", ""):
+                return
+            await response.aread()
+            try:
+                sent, got = json.loads(request.content), json.loads(response.content)
+            except ValueError:
+                return
+            keep({"method": sent.get("method"), "tool": (sent.get("params") or {}).get("name"), "status": response.status_code,
+                  "headers": {k: request.headers[k] for k in WIRE_HEADERS if k in request.headers},
+                  "request": sent, "response": got})
+
+        client.event_hooks = {**client.event_hooks, "response": [*client.event_hooks.get("response", []), answered]}
+        return client
+
+    transport.httpx_client_factory = factory
+    return transport
+
+
 @dataclass
 class Pane:
     id: str
@@ -209,7 +251,11 @@ class Runner:
         model = model or self.model_factory()
         run_start = time.perf_counter()
         totals = {"model_ms": 0, "tool_ms": 0, "model_calls": 0, "tokens_in": 0, "tokens_out": 0, "tokens_thinking": 0}
-        async with Client(self.transport_factory(pane.token)) as client:
+        transport = self.transport_factory(pane.token)
+        if emit:
+            # Straight to whoever watches the run, not to the log file: these messages are long.
+            transport = record_wire(transport, lambda m: emit({"kind": "wire", "pane": pane.id, **m}))
+        async with Client(transport) as client:
             # One round trip for both: who this agent is, and its tools.
             started = time.perf_counter()
             async with anyio.create_task_group() as tg:

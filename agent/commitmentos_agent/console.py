@@ -72,6 +72,11 @@ def waiting_on(memory: dict[str, Any]) -> dict[str, list[str]]:
     return out
 
 
+def mask(token: str) -> str:
+    """Enough of a token to tell two apart, and no more."""
+    return "" if not token else "••••••••" + (token[-4:] if len(token) >= 24 else "")
+
+
 class Console:
     def __init__(self, config: dict[str, Any], runner: Runner | None = None, model_factory: Any = None) -> None:
         self.config = config
@@ -80,11 +85,9 @@ class Console:
         self.runner = runner or Runner(self.server_url, self.model_factory, log_dir=os.environ.get("LOG_DIR", "logs"))
         self.runs: dict[str, dict[str, Any]] = {}
         self.history: list[str] = []  # run keys since the last reset, oldest first
-        # Heads signed in from this console, per browser session: {session: {person_id: head}}.
-        # Each head keeps the server's own approver cookie, so deciding goes through the
-        # server's approval rules exactly as on the Approvals page.
-        self.heads: dict[str, dict[str, dict[str, Any]]] = {}
-        self.http_client: Any = None  # tests pass an httpx.AsyncClient factory that talks to the server in-process
+        # Set by `uv run onboard`, which starts this console: where to ask for a new agent's token.
+        self.control_url = os.environ.get("COMMITMENTOS_CONTROL_URL", "").rstrip("/")
+        self.control_client: Any = None  # tests pass a client factory that talks to the control plane in-process
         self._lock = threading.Lock()
         self._seq = 0
 
@@ -133,14 +136,15 @@ class Console:
         with self._lock:
             self._seq += 1
             key = f"r{self._seq}"
-            self.runs[key] = {"key": key, "pane": pane_id, "message": message, "events": [], "done": False,
+            self.runs[key] = {"key": key, "pane": pane_id, "message": message, "events": [], "wire": [], "done": False,
                               "reply": None, "error": None}
             self.history.append(key)
         state = self.runs[key]
 
         def emit(event: dict[str, Any]) -> None:
             with self._lock:
-                state["events"].append(event)
+                # The raw MCP messages are kept apart: only Under the hood asks for them, one run at a time.
+                state["wire" if event.get("kind") == "wire" else "events"].append(event)
 
         def work() -> None:
             try:
@@ -160,59 +164,10 @@ class Console:
             threading.Thread(target=work, daemon=True).start()
         return key
 
-    async def head_sign_in(self, session: str, token: str) -> dict[str, Any]:
-        import httpx
-
-        try:
-            async with (self.http_client or httpx.AsyncClient)(timeout=10) as http:
-                resp = await http.post(f"{self.server_base()}/approvals/sign-in", json={"token": token})
-            out = resp.json()
-        except Exception as exc:  # noqa: BLE001
-            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
-        cookie = resp.cookies.get("cos_approver")
-        if not out.get("ok") or not cookie or not out.get("approver"):
-            err = out.get("error") or {}
-            return {"ok": False, "message": err.get("message") or out.get("message") or "That token didn't sign in."}
-        head = out["approver"] | {"cookie": cookie}
-        with self._lock:
-            self.heads.setdefault(session, {})[head["id"]] = head
-        return {"ok": True, "head": {k: v for k, v in head.items() if k != "cookie"}}
-
-    def signed_in_heads(self, session: str) -> list[dict[str, Any]]:
-        with self._lock:
-            return [{k: v for k, v in h.items() if k != "cookie"} for h in self.heads.get(session, {}).values()]
-
-    def head_sign_out(self, session: str) -> None:
-        with self._lock:
-            self.heads.pop(session, None)
-
-    async def decide(self, session: str, approval_id: str, approver: str, decision: str, note: str = "") -> dict[str, Any]:
-        import httpx
-
-        head = self.heads.get(session, {}).get(approver)
-        if head is None:
-            return {"ok": False, "message": "Sign in as this head first."}
-        if not approval_id.replace("_", "").replace("-", "").isalnum():
-            return {"ok": False, "message": "Unknown approval."}
-        try:
-            async with (self.http_client or httpx.AsyncClient)(timeout=15, cookies={"cos_approver": head["cookie"]}) as http:
-                resp = await http.post(f"{self.server_base()}/approvals/{approval_id}/decide",
-                                       json={"decision": decision, "note": note})
-            out = resp.json()
-        except Exception as exc:  # noqa: BLE001
-            return {"ok": False, "message": f"The server didn't answer: {type(exc).__name__}"}
-        if out.get("ok") is False:
-            err = out.get("error") or out
-            if err.get("error_code") == "SIGN_IN_REQUIRED":  # the server restarted: sign in again
-                with self._lock:
-                    self.heads.get(session, {}).pop(approver, None)
-                return {"ok": False, "message": "The server restarted, so please sign in again."}
-            return {"ok": False, "message": err.get("message") or "That didn't go through."}
-        return {"ok": True, "result": out}
-
     def state(self) -> dict[str, Any]:
         with self._lock:
-            runs = [dict(self.runs[k], events=list(self.runs[k]["events"])) for k in self.history if k in self.runs]
+            runs = [{k: v for k, v in dict(self.runs[key], events=list(self.runs[key]["events"])).items() if k != "wire"}
+                    for key in self.history if key in self.runs]
             return {"ok": True, "runs": runs}
 
     async def server_json(self, path: str) -> dict[str, Any]:
@@ -276,6 +231,42 @@ class Console:
         if not path.exists():
             return None
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    def wire(self, key: str) -> list[dict[str, Any]] | None:
+        with self._lock:
+            return list(self.runs[key]["wire"]) if key in self.runs else None
+
+    async def agents(self) -> dict[str, Any]:
+        """Who connects to this company's memory: each agent as the server names it from its own token."""
+        import anyio
+
+        rows: list[dict[str, Any]] = [{} for _ in self.config["panes"]]
+
+        async def one(i: int, spec: dict[str, Any]) -> None:
+            token = os.environ.get(spec["token_env"], "")
+            who = await self.whoami(token) if token else {"ok": False, "error": {"message": "It has no token in .env"}}
+            rows[i] = {"id": spec["id"], "name": spec["title"], "person": spec["person"], "team": spec["team_name"],
+                       "token": mask(token), "connected": bool(who.get("ok")), "rights": who.get("rights") or [],
+                       "may_write": bool(who.get("may_write")), "problem": (who.get("error") or {}).get("message")}
+
+        async with anyio.create_task_group() as tg:
+            for i, spec in enumerate(self.config["panes"]):
+                tg.start_soon(one, i, spec)
+        control = await self.control("GET", "/api/state") if self.control_url else {}
+        return {"ok": True, "agents": rows, "server_url": self.server_url, "joiner": control.get("joiner"),
+                "desktop": control.get("desktop")}
+
+    async def control(self, method: str, path: str) -> dict[str, Any]:
+        """Ask the CommitmentOS side, which started the server and can let one more agent in."""
+        import httpx
+
+        if not self.control_url:
+            return {"ok": False, "message": "Start with `uv run onboard` to let a new agent join from this page."}
+        try:
+            async with (self.control_client or httpx.AsyncClient)(timeout=60) as http:
+                return (await http.request(method, f"{self.control_url}{path}")).json()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "message": f"CommitmentOS didn't answer: {type(exc).__name__}"}
 
     async def whoami(self, token: str) -> dict[str, Any]:
         try:
@@ -360,42 +351,6 @@ class Console:
         async def state(request: Request) -> JSONResponse:
             return JSONResponse(console.state())
 
-        def session_of(request: Request) -> str:
-            sid = request.cookies.get("cos_console", "")
-            return sid if sid.replace("-", "").replace("_", "").isalnum() else ""
-
-        def with_session(request: Request, resp: JSONResponse) -> JSONResponse:
-            if not session_of(request):
-                import secrets
-
-                resp.set_cookie("cos_console", secrets.token_urlsafe(18), httponly=True, samesite="strict")
-            return resp
-
-        async def heads(request: Request) -> JSONResponse:
-            return with_session(request, JSONResponse({"ok": True, "heads": console.signed_in_heads(session_of(request))}))
-
-        async def heads_sign_in(request: Request) -> JSONResponse:
-            import secrets
-
-            body = await request.json()
-            sid = session_of(request) or secrets.token_urlsafe(18)
-            out = await console.head_sign_in(sid, str(body.get("token", "")))
-            resp = JSONResponse(out, status_code=200 if out.get("ok") else 400)
-            if not session_of(request):
-                resp.set_cookie("cos_console", sid, httponly=True, samesite="strict")
-            return resp
-
-        async def heads_sign_out(request: Request) -> JSONResponse:
-            console.head_sign_out(session_of(request))
-            return JSONResponse({"ok": True})
-
-        async def decide(request: Request) -> JSONResponse:
-            body = await request.json()
-            out = await console.decide(session_of(request), request.path_params["approval_id"],
-                                       str(body.get("approver", "")), str(body.get("decision", "")),
-                                       str(body.get("note", "") or ""))
-            return JSONResponse(out, status_code=200 if out.get("ok") else 400)
-
         async def run(request: Request) -> JSONResponse:
             body = await request.json()
             message = str(body.get("message", "")).strip()
@@ -417,16 +372,34 @@ class Console:
             return JSONResponse({"ok": True, "events": events, "done": state["done"], "reply": state["reply"],
                                  "error": state["error"]})
 
+        async def wire(request: Request) -> JSONResponse:
+            messages = console.wire(request.path_params["key"])
+            if messages is None:
+                return JSONResponse({"ok": False, "message": "No such run."}, status_code=404)
+            return JSONResponse({"ok": True, "messages": messages})
+
+        async def agents(request: Request) -> JSONResponse:
+            return JSONResponse(await console.agents())
+
+        def from_this_page(request: Request) -> bool:
+            """A new token is made and shown only to this page, opened on this machine."""
+            host = request.headers.get("host", "")
+            origin = request.headers.get("origin", "")
+            return host.split(":")[0] in ("127.0.0.1", "localhost") and origin.split("://", 1)[-1] in ("", host)
+
+        async def joiner(request: Request) -> JSONResponse:
+            if not from_this_page(request):
+                return JSONResponse({"ok": False, "message": "This page may not do that."}, status_code=403)
+            path = "/api/joiner/first-calls" if request.url.path.endswith("/first-calls") else "/api/joiner"
+            out = await console.control("POST", path)
+            return JSONResponse(out, status_code=200 if out.get("ok") else 409)
+
         return Starlette(routes=[
             Route("/", index),
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
             Route("/api/reset", reset, methods=["POST"]),
             Route("/api/state", state),
-            Route("/api/heads", heads),
-            Route("/api/heads/sign-in", heads_sign_in, methods=["POST"]),
-            Route("/api/heads/sign-out", heads_sign_out, methods=["POST"]),
-            Route("/api/approvals/{approval_id}/decide", decide, methods=["POST"]),
             Route("/insights", insights_page),
             Route("/static/{name}", static),
             Route("/api/memory", memory),
@@ -434,4 +407,8 @@ class Console:
             Route("/api/policy", policy),
             Route("/api/runlog/{run_id}", runlog),
             Route("/api/runs/{key}", poll),
+            Route("/api/wire/{key}", wire),
+            Route("/api/agents", agents),
+            Route("/api/joiner", joiner, methods=["POST"]),
+            Route("/api/joiner/first-calls", joiner, methods=["POST"]),
         ])
