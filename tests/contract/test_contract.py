@@ -1,4 +1,4 @@
-"""The contract tests from the TDD. They call the real MCP tools over HTTP,
+"""The contract tests from docs/design/tdd.md. They call the real MCP tools over HTTP,
 with no model and no network. test_architecture is in tests/test_architecture.py
 and test_agent_cannot_approve is in tests/contract/test_approvals.py.
 """
