@@ -12,12 +12,18 @@ const NAMES = {"inv-902": "invoice 902", "inv-881": "invoice 881", "tkt-311": "t
   "ord-nimbus-next": "the 60-oven order", "cust-nimbus": "Nimbus Kitchens"};
 const KINDS = {promise: "a promise", handling: "who is handling it", learned: "what was learned", decision: "a decision", note: "a note", plan: "a plan"};
 // What each tool reaches behind the server.
-const BACK = {whoami: [], pincode_lookup: ["web", "file"], web_search: ["web"], install_area_read: ["file"], install_area_add: ["file", "mem"],
+const BACK = {whoami: [], search_tools: [], pincode_lookup: ["web", "file"], web_search: ["web"], install_area_read: ["file"], install_area_add: ["file", "mem"],
   install_area_remove: ["file", "mem"], show_memory: ["mem", "prefab"]};
+
+// With tool search on, call_tool carries the real tool's name and arguments inside its own.
+function really(m) {
+  const args = (m.request.params || {}).arguments || {};
+  return m.tool === "call_tool" && args.name ? {tool: args.name, args: args.arguments || {}} : {tool: m.tool, args};
+}
 
 // A title and one sentence for each message, from what it really said.
 function words(m) {
-  const res = m.response.result || {}, a = (m.request.params || {}).arguments || {}, c = res.structuredContent || {};
+  const {tool, args: a} = really(m), res = m.response.result || {}, c = res.structuredContent || {};
   if (m.method === "server/discover" || m.method === "initialize") return ["Hello, what can you do?", "The first message asks what the server offers. There is no session to open: every message carries its own version and token."];
   if (m.method === "tools/list") return ["Which tools are there?", `The server lists its ${(res.tools || []).length} tools. Each has a name, a description and the inputs it accepts. The model chooses from this list.`];
   if (m.method !== "tools/call") return [m.method, "A protocol message between the client and the server."];
@@ -26,7 +32,8 @@ function words(m) {
     return [`Stopped: ${e.error_code}`, `${e.message || ""}${(e.next_action || {}).instruction ? " The answer also carries next_action, so the agent knows what to do instead." : ""}`];
   }
   const who = NAMES[a.subject_id || a.customer_id] || a.subject_id || a.customer_id || "";
-  switch (m.tool) {
+  switch (tool) {
+    case "search_tools": return [`Look for a tool: ${a.query}`, `The server ranks its tools for these words and returns the best ${c.count}, with the arguments each one takes.`];
     case "whoami": return ["Who am I?", "The token in the header tells the server who is calling. The agent can't claim to be another team."];
     case "memory_check": return [`Check the memory on ${who}`, `Before acting, the agent asks what other teams already promised, planned or learned. Found: ${c.count}.`];
     case "customer_read": return [`Read the records of ${who}`, "Orders, invoices and tickets, from Ovenly's own records."];
@@ -42,7 +49,7 @@ function words(m) {
     case "commitment_record": return [`Write down ${KINDS[a.kind] || "an item"}`, c.approval ? `Saved as pending, because it needs the ${c.approval.approver_name}'s OK first.` : "Saved. Every other agent sees it from now on."];
     case "commitment_update": return ["Change an item", "Saved, with a new version number."];
     case "commitment_close": return [`Close an item as ${a.outcome}`, "Closed, with the reason."];
-    default: return [m.tool, ""];
+    default: return [tool, ""];
   }
 }
 
@@ -53,7 +60,7 @@ function build(messages) {
     if (m.method === "tools/list") { if (listed) continue; listed = true; }
     const [title, note] = words(m);
     const stopped = !!((m.response.result || {}).isError || m.response.error);
-    out.push({...m, title, note, stopped, back: m.method === "tools/call" ? BACK[m.tool] || ["mem"] : []});
+    out.push({...m, title, note, stopped, back: m.method === "tools/call" ? BACK[really(m).tool] || ["mem"] : []});
   }
   // A head's answer isn't MCP, and that is the point: it is shown as the step no agent can send.
   for (const a of (memory || {}).approvals || []) {

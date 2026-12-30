@@ -89,6 +89,12 @@ Every tool publishes its input and output schemas and says whether it only reads
 
 In the portal, Sales and the auditor have it. The links under an answer come from the tool's result, not from the model's words.
 
+### Tool search
+
+Every tool's description goes to the model on every call. With tool search, an agent sees three tools (`memory_check`, `search_tools` and `call_tool`) and looks up the others when it needs them. It uses FastMCP's own [search transform](https://gofastmcp.com/servers/transforms/tool-search), and a call made this way goes through the same token, rights and rule checks.
+
+It is **off** by default, because fifteen tools fit in one list and each lookup adds a turn. `TOOL_SEARCH=on` in `.env` turns it on for the server and the portal; one client can choose for itself with the header `X-Tool-Search: on`. In the portal, Menu, **How it's built**, **Tool search** asks one question both ways and shows the tokens, turns and time of each.
+
 ### Errors
 
 Every refusal has one shape, and `next_action` says what to do next:

@@ -7,6 +7,7 @@ knows which agent is calling.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import threading
@@ -102,6 +103,9 @@ class Console:
         self.runs: dict[str, dict[str, Any]] = {}
         self.history: list[str] = []  # run keys since the last reset, oldest first
         self.alone: str | None = None  # the latest "without shared memory" run, never part of the week
+        # The latest tool search comparison: a run key for "off" and "on". Never part of the week either.
+        self.searches: dict[str, str] = {}
+        self.comparing = False
         # Set by `uv run onboard`, which starts this console: where to ask for a new agent's token.
         self.control_url = os.environ.get("COMMITMENTOS_CONTROL_URL", "").rstrip("/")
         self.control_client: Any = None  # tests pass a client factory that talks to the control plane in-process
@@ -139,7 +143,7 @@ class Console:
             return {"ok": False, "message": f"The server didn't answer the reset: {type(exc).__name__}"}
         if out.get("ok"):
             with self._lock:
-                self.history, self.alone = [], None
+                self.history, self.alone, self.searches = [], None, {}
         return out
 
     async def reset(self, examples: bool = False) -> dict[str, Any]:
@@ -172,13 +176,43 @@ class Console:
 
         return self._start(pane.id, message, go, wait, alone=True)
 
-    def _start(self, pane_id: str, message: str, go: Any, wait: bool, alone: bool = False) -> str:
+    def start_search_pair(self, make_model: Any = None, wait: bool = False) -> bool:
+        """One read-only question, first with every tool listed, then with tool search on.
+
+        False if a comparison is already running. The auditor asks it, so it can't change anything."""
+        with self._lock:
+            if self.comparing:
+                return False
+            self.comparing, self.searches = True, {}
+        spec = self.config["tool_search"]
+        pane = self.pane(spec["pane"])
+
+        def both() -> None:
+            try:
+                for which in ("off", "on"):
+                    runner = copy.copy(self.runner)
+                    runner.tool_search, runner.log_dir = which == "on", self.log_dir() / "tool-search"
+                    model = make_model() if make_model else None
+                    self._start(pane.id, spec["message"], wait=True, keep=which,
+                                go=lambda emit, r=runner, m=model: r.run(pane, spec["message"], emit=emit, model=m))
+            finally:
+                self.comparing = False
+
+        if wait:
+            both()
+        else:
+            threading.Thread(target=both, daemon=True).start()
+        return True
+
+    def _start(self, pane_id: str, message: str, go: Any, wait: bool, alone: bool = False, keep: str = "") -> str:
         with self._lock:
             self._seq += 1
             key = f"r{self._seq}"
             self.runs[key] = {"key": key, "pane": pane_id, "message": message, "events": [], "wire": [], "done": False,
                               "reply": None, "error": None}
-            if alone:
+            if keep:
+                self.searches[keep] = key
+            elif alone:
                 self.alone = key
             else:
                 self.history.append(key)
@@ -213,7 +247,8 @@ class Console:
                 return {k: v for k, v in dict(self.runs[key], events=list(self.runs[key]["events"])).items() if k != "wire"}
 
             return {"ok": True, "runs": [view(key) for key in self.history if key in self.runs],
-                    "alone": view(self.alone) if self.alone else None}
+                    "alone": view(self.alone) if self.alone else None,
+                    "tool_search": {k: view(key) for k, key in self.searches.items()} | {"running": self.comparing}}
 
     async def server_json(self, path: str) -> dict[str, Any]:
         """Read one of the server's read-only views (/data/...)."""
@@ -346,6 +381,7 @@ class Console:
                 "opening": console.config.get("opening"),
                 "beats": console.config.get("beats", []),
                 "without_memory": console.config.get("without_memory"),
+                "tool_search": console.config.get("tool_search"),
                 "company": console.config.get("company", {}),
                 "customer": console.config.get("customer", {}),
             })
@@ -414,6 +450,11 @@ class Console:
                 return JSONResponse({"ok": False, "message": "It is already running."}, status_code=409)
             return JSONResponse({"ok": True, "run": console.start_alone()})
 
+        async def tool_search(request: Request) -> JSONResponse:
+            if not console.start_search_pair():
+                return JSONResponse({"ok": False, "message": "It is already running."}, status_code=409)
+            return JSONResponse({"ok": True})
+
         async def poll(request: Request) -> JSONResponse:
             state = console.runs.get(request.path_params["key"])
             if state is None:
@@ -451,6 +492,7 @@ class Console:
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
             Route("/api/without-memory", alone, methods=["POST"]),
+            Route("/api/tool-search", tool_search, methods=["POST"]),
             Route("/api/reset", reset, methods=["POST"]),
             Route("/api/state", state),
             Route("/insights", insights_page),

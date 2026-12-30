@@ -181,6 +181,8 @@ details.more > div { position: absolute; left: 14px; right: 14px; bottom: calc(1
 .tt code { display: block; font: 13.5px var(--mono); color: var(--ink); }
 .grp { display: block; font-size: 11.5px; color: var(--muted); }
 .tt td:last-child { color: var(--clay-ink); }
+.tt.ts { table-layout: fixed; margin: 14px 0; } .tt.ts td, .tt.ts td:first-child { color: var(--ink); white-space: normal; } .tt.ts tbody th { text-transform: none; letter-spacing: 0; font-size: 14px; vertical-align: top; } .tt.ts th:first-child { width: 210px; }
+#h-search .al-h { align-items: flex-end; } #h-search .bubble { max-width: 720px; }
 .q { color: var(--muted); }
 .tests { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; }
 

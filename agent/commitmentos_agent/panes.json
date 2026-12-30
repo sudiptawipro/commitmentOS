@@ -184,6 +184,10 @@
       }
     ]
   },
+  "tool_search": {
+    "pane": "auditor",
+    "message": "Which districts does Ovenly install in, and which of Nimbus Kitchens' invoices are still unpaid?"
+  },
   "without_memory": {
     "pane": "billing",
     "item": "installation",

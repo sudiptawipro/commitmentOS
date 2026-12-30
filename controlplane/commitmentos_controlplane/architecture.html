@@ -93,7 +93,7 @@ const LAYERS = [
 ];
 // Where each part runs. Say only what has been checked: Claude can't pass the online login yet.
 const WHERE = {
-  laptop: {title: "In this demo, all of it runs on one laptop", text: "Only Gemini and India Post are outside. The server listens on this laptop alone.",
+  laptop: {title: "In this demo, all of it runs on one laptop", text: "Only Gemini, India Post and the web search are outside. The server listens on this laptop alone.",
     portal: "Laptop, port 8766", server: "Laptop, port 8765", memory: "Neo4j, in Docker", claude: "Laptop", heads: "Laptop, in the browser", areas: "A file on the laptop", customers: "Laptop, port 8760"},
   online: {title: "The server, the memory and the screens also run online", text: "A separate copy, on free plans and behind a login. It uses long random tokens, not the demo ones.",
     portal: "Vercel, Singapore", server: "Vercel, Singapore", memory: "Neo4j Aura, Singapore", claude: "Not connected online", heads: "Vercel, Singapore", areas: "Kept in Neo4j online", customers: "Vercel, Singapore"},
