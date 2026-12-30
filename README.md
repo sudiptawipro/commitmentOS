@@ -221,5 +221,3 @@ Open the `.html` files in a browser.
 | [docs/design/expected-state.html](docs/design/expected-state.html) | The recording script: the order of the video, each message, what every screen shows after it, and one line to say |
 | [How it fits together](controlplane/commitmentos_controlplane/architecture.html) | The architecture, one layer at a time from simple to complete. Also at http://127.0.0.1:8760/architecture while `uv run onboard` runs |
 | [docs/design/tdd.md](docs/design/tdd.md) | The design: why it exists, the architecture, graph model, rules, approvals, runner and tests |
-
-Not part of the assignment, and not built: [docs/design/control-plane.md](docs/design/control-plane.md) and [docs/future/](docs/future/README.md) are about turning this into a real platform.
