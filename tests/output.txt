@@ -1,4 +1,4 @@
-CommitmentOS test run: 96 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 102 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -88,6 +88,12 @@ PASSED  tests/contract/test_screens.py::test_graph_lines_are_well_formed_for_eve
 PASSED  tests/contract/test_screens.py::test_after_beat_one_the_picture_is_the_promise_on_the_order_approved[memory]
 PASSED  tests/contract/test_screens.py::test_the_memory_page_opens_on_lanes_by_kind_that_fill_up[memory]
 PASSED  tests/contract/test_screens.py::test_refresh_calls_a_server_tool_inside_an_mcp_app[memory]
+PASSED  tests/controlplane/test_onboard.py::test_write_env_changes_only_the_token_lines
+PASSED  tests/controlplane/test_onboard.py::test_write_env_starts_from_the_example_when_there_is_no_env
+PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it
+PASSED  tests/controlplane/test_onboard.py::test_a_token_that_maps_to_the_wrong_agent_is_not_shown_as_connected
+PASSED  tests/controlplane/test_onboard.py::test_onboarding_stops_before_touching_env_when_the_ports_are_taken
+PASSED  tests/controlplane/test_onboard.py::test_the_page_shows_the_tokens_once
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

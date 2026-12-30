@@ -17,6 +17,7 @@ members = [
     "commitmentos",
     "commitmentos-accounts",
     "commitmentos-agent",
+    "commitmentos-controlplane",
 ]
 
 [[package]]
@@ -390,6 +391,7 @@ dependencies = [
 dev = [
     { name = "commitmentos-accounts" },
     { name = "commitmentos-agent" },
+    { name = "commitmentos-controlplane" },
     { name = "pytest" },
 ]
 
@@ -407,6 +409,7 @@ requires-dist = [
 dev = [
     { name = "commitmentos-accounts", editable = "packs/accounts" },
     { name = "commitmentos-agent", editable = "agent" },
+    { name = "commitmentos-controlplane", editable = "controlplane" },
     { name = "pytest", specifier = ">=8" },
 ]
 
@@ -438,6 +441,25 @@ requires-dist = [
     { name = "fastmcp", specifier = "==4.2.11" },
     { name = "google-genai", specifier = "==3.12.0" },
     { name = "jsonschema", specifier = ">=4" },
+    { name = "python-dotenv", specifier = ">=1.0" },
+    { name = "uvicorn", specifier = ">=0.30" },
+]
+
+[[package]]
+name = "commitmentos-controlplane"
+version = "0.1.0"
+source = { editable = "controlplane" }
+dependencies = [
+    { name = "commitmentos-accounts" },
+    { name = "commitmentos-agent" },
+    { name = "python-dotenv" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "commitmentos-accounts", editable = "packs/accounts" },
+    { name = "commitmentos-agent", editable = "agent" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
