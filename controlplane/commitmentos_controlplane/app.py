@@ -19,6 +19,7 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
 from commitmentos_controlplane.onboard import Onboarding
+from commitmentos_controlplane.topics import COMPANIES
 
 PAGE = Path(__file__).with_name("page.html")
 
@@ -44,7 +45,7 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
         return HTMLResponse(PAGE.read_text())
 
     async def state(request: Request) -> JSONResponse:
-        return JSONResponse(ob.state() | {"desktop": desktop_block()})
+        return JSONResponse(ob.state() | {"desktop": desktop_block(), "companies": COMPANIES})
 
     async def onboard(request: Request) -> JSONResponse:
         # Starting processes and waiting for ports blocks, so it runs off the event loop.

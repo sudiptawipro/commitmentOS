@@ -1,4 +1,4 @@
-CommitmentOS test run: 193 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 194 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_the_screens_open_on_the_server_the_console_talks_to
@@ -185,6 +185,7 @@ PASSED  tests/controlplane/test_onboard.py::test_the_warranty_agent_joins_later_
 PASSED  tests/controlplane/test_onboard.py::test_another_website_cannot_make_tokens
 PASSED  tests/controlplane/test_onboard.py::test_the_launcher_tells_the_portal_where_this_program_is_and_keeps_an_in_memory_server
 PASSED  tests/controlplane/test_onboard.py::test_setup_gives_the_tokens_in_full_only_once
+PASSED  tests/controlplane/test_onboard.py::test_onboarding_shows_the_topics_the_memory_really_keeps
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]
