@@ -34,7 +34,8 @@ from commitmentos.org import Caller
 from commitmentos.store.base import GraphStore, GraphTx, Node
 
 # A guard sees every commitment about to be written and may raise a Refusal.
-# draft holds kind, what, about, value, terms and the other fields.
+# draft holds kind, what, about, value, terms and the other fields. For a change to an item
+# already written, it also holds commitment_id and expected_version.
 Guard = Callable[[GraphTx, Caller, dict[str, Any]], None]
 
 UPDATABLE = ("what", "value", "terms", "reason", "ends_when", "applies_when", "happens_when")
@@ -53,7 +54,7 @@ _COMPENSATION_WORDS = ("discount", "credit", "goodwill", "compensat", "refund", 
                        "make it right", "make up for")
 
 
-def _customers_of(tx: GraphTx, ids: list[str]) -> list[str]:
+def customers_of(tx: GraphTx, ids: list[str]) -> list[str]:
     found: list[str] = []
     for start in ids:
         frontier = [start]
@@ -134,11 +135,34 @@ def subject_brief(node: Node) -> dict[str, Any]:
 
 def _credit_value(tx: GraphTx, draft: dict[str, Any]) -> int | None:
     """A credit is worth its amount in terms.credit."""
-    credit = (draft.get("terms") or {}).get("credit")
-    try:
-        return int(credit) if credit is not None else None
-    except (TypeError, ValueError):
+    return (draft.get("terms") or {}).get("credit")
+
+
+def _rupees(amount: Any) -> int | None:
+    """A whole number of rupees above zero, or None. 10000, 10000.0 and "10000" are the same amount."""
+    if isinstance(amount, bool):
         return None
+    if isinstance(amount, str) and re.fullmatch(r"[0-9]{1,12}", amount.strip()):
+        amount = int(amount)
+    if isinstance(amount, float) and amount.is_integer():
+        amount = int(amount)
+    return amount if isinstance(amount, int) and 0 < amount < 10**12 else None
+
+
+def _check_types(fields: dict[str, Any]) -> None:
+    """Each field a commitment can carry, with the type it must have. None means not set."""
+    for name, value in fields.items():
+        if value is None:
+            continue
+        if name == "value":
+            ok, want = isinstance(value, int) and not isinstance(value, bool) and value >= 0, "a whole number of rupees, 0 or more"
+        elif name == "terms":
+            ok, want = isinstance(value, dict), "an object, such as {\"credit\": 10000}"
+        else:
+            ok, want = isinstance(value, str), "text"
+        if not ok:
+            raise Refusal("VALIDATION_ERROR", f"{name} must be {want}, not {value!r}.",
+                          instruction=f"Send {name} as {want}, then call the tool again.", details={"field": name})
 
 
 class MemoryService:
@@ -241,6 +265,16 @@ class MemoryService:
                 arguments={**args, "about": about, "terms": {**terms, "credit": "<amount in rupees>"}},
                 details={"field": "terms.credit"},
             )
+        if kind == "decision" and terms.get("credit") is not None:
+            amount = _rupees(terms["credit"])
+            if amount is None:
+                raise Refusal(
+                    "VALIDATION_ERROR",
+                    f"terms.credit must be a whole number of rupees above 0, not {terms['credit']!r}.",
+                    instruction="Set terms.credit to the amount in digits, such as 10000, and call the tool again.",
+                    details={"field": "terms.credit"},
+                )
+            terms["credit"] = amount
 
     def _check_heard_from(self, tx: GraphTx, heard_from: str) -> None:
         """A lesson is what a person told us. An agent's own run notes are not lessons."""
@@ -383,6 +417,9 @@ class MemoryService:
             "happens_when": happens_when,
             "on": on,
         }
+        _check_types(fields)
+        if fields["terms"]:
+            fields["terms"] = dict(fields["terms"])
         args = {"kind": kind, "what": what, "about": about, **{k: v for k, v in fields.items() if v is not None}}
         with self.store.transaction() as tx:
             replay = self._replay(tx, caller, request_id)
@@ -537,7 +574,7 @@ class MemoryService:
         """A second team offering something for an issue another team already made good on.
         Without this, Sales offers a discount for the same late ovens Customer care gave a credit for."""
         # Look from the customer, so a discount on the next order still finds the credit on the ticket.
-        linked = self._live_linked(tx, about + _customers_of(tx, about))
+        linked = self._live_linked(tx, about + customers_of(tx, about))
         credits = [c for c in linked if c.get("kind") == "decision" and (c.get("terms") or {}).get("credit") is not None
                    and c.get("owner") != caller.team]
         if not credits:
@@ -588,6 +625,54 @@ class MemoryService:
         owner = owner_of(tx, commitment_id) or ""
         return node, owner
 
+    @staticmethod
+    def _check_changes(changes: Any) -> None:
+        bad = sorted(set(changes) - set(UPDATABLE)) if isinstance(changes, dict) else []
+        if bad or not changes or not isinstance(changes, dict):
+            raise Refusal(
+                "VALIDATION_ERROR",
+                f"changes may hold only {', '.join(UPDATABLE)}" + (f"; not {', '.join(bad)}" if bad else "") + ".",
+                instruction=f"Send changes with one or more of {', '.join(UPDATABLE)}, then call the tool again.",
+                details={"field": "changes"},
+            )
+        _check_types(changes)
+
+    def prepare_update(self, tx: GraphTx, node: Node, changes: Any) -> dict[str, Any]:
+        """Check a change to a commitment and work out its new value. Returns what to save.
+        A direct update and one a head approved both go through here."""
+        self._check_changes(changes)
+        changes = dict(changes)
+        if changes.get("terms"):
+            changes["terms"] = dict(changes["terms"])
+        merged = {**node, **changes}
+        kind = node["kind"]
+        if not (merged.get("what") or "").strip():
+            raise Refusal("VALIDATION_ERROR", "what can't be empty: say in plain words what this is.",
+                          instruction="Send what in plain words, or leave it out to keep it, then call the tool again.",
+                          details={"field": "what"})
+        for field in MUST_CARRY[kind]:
+            if field in changes and field != "reason" and not (changes[field] or "").strip():
+                raise Refusal("VALIDATION_ERROR", f"A {kind} must carry {field}, so it can't be emptied.",
+                              instruction=f"Send {field}, such as '{FIELD_EXAMPLES.get(field, field)}', or leave it out "
+                                          "to keep it, then call the tool again.",
+                              details={"field": field})
+        about = list(node.get("about_ids") or [])
+        fields = {k: merged.get(k) for k in UPDATABLE if k != "what"}
+        if "what" in changes or "terms" in changes:
+            self._check_credit(kind, merged["what"], fields, {"kind": kind, "what": merged["what"]}, about)
+        draft = {"kind": kind, "what": merged["what"], "about": about, **fields}
+        worked_out = [v for v in (valuer(tx, draft) for valuer in self.valuers) if v is not None]
+        if worked_out:  # the server, not the agent, decides what it is worth
+            changes["value"] = max(worked_out)
+        return changes
+
+    def _retire_approvals(self, tx: GraphTx, commitment_id: str) -> None:
+        """Close the head's open request about an item that has since changed."""
+        for appr in tx.into(commitment_id, "TARGETS"):
+            if appr["status"] == "pending" and appr["action"] == "agree":
+                tx.update(appr["id"], {"status": "expired", "decided_at": now(),
+                                       "outcome_note": "The item changed after the request"})
+
     def update(
         self,
         caller: Caller,
@@ -598,13 +683,7 @@ class MemoryService:
         reason: str | None = None,
     ) -> dict[str, Any]:
         require_writer(caller)
-        bad = sorted(set(changes) - set(UPDATABLE))
-        if bad or not changes:
-            raise Refusal(
-                "VALIDATION_ERROR",
-                f"changes may hold only {', '.join(UPDATABLE)}" + (f"; not {', '.join(bad)}" if bad else "") + ".",
-                details={"field": "changes"},
-            )
+        self._check_changes(changes)
         with self.store.transaction() as tx:
             tx.lock(commitment_id) if tx.get(commitment_id) else None
             node, owner = self._load_owned(tx, caller, commitment_id)
@@ -624,7 +703,9 @@ class MemoryService:
             if node.get("status") not in LIVE_STATUSES_SET:
                 raise Refusal("VALIDATION_ERROR", f"This {node['kind']} is {node['status']} and can't be changed.")
             merged = {**node, **changes}
-            draft = {"kind": node["kind"], "what": merged["what"], "about": node.get("about_ids", []), **{k: merged.get(k) for k in UPDATABLE}}
+            draft = {"kind": node["kind"], "what": merged["what"], "about": node.get("about_ids", []),
+                     "commitment_id": commitment_id, "expected_version": expected_version,
+                     **{k: merged.get(k) for k in UPDATABLE if k != "what"}}
             for guard in self.guards:  # rule 4
                 guard(tx, caller, draft)
             if node["kind"] == "decision" and not (merged.get("reason") or "").strip():  # rule 6
@@ -644,27 +725,31 @@ class MemoryService:
                     arguments={"subject_id": about[0]} if about else {},
                     details={"current_version": node["version"]},
                 )
+            sent = changes
+            changes = self.prepare_update(tx, node, changes)
             team = tx.get(caller.team) or {}
             limit = (team.get("limits") or {}).get(node["kind"])
-            value = merged.get("value")
-            raised = (
-                limit is not None
-                and value is not None
-                and value >= limit
-                and (node.get("value") or 0) < value
-            )
+            value = changes["value"] if "value" in changes else node.get("value")
+            over_limit = limit is not None and value is not None and value >= limit  # rule 8
+            waiting = node["status"] == "pending"
+            # The head agrees to a new amount, or again to one still waiting that has changed.
+            raised = over_limit and (waiting or (node.get("value") or 0) < value)
+            if waiting:
+                self._retire_approvals(tx, commitment_id)
             props = {k: v for k, v in changes.items()}
             props["version"] = node["version"] + 1
             props["updated_at"] = now()
             if raised:
                 props["status"] = "pending"
+            elif waiting:
+                props["status"] = "in_force"
             updated = tx.update(commitment_id, props)
             write_event(
                 tx,
                 actor=caller.agent_id,
                 action="commitment_update",
                 target=commitment_id,
-                summary=f"Changed {', '.join(sorted(changes))}" + (f": {reason}" if reason else ""),
+                summary=f"Changed {', '.join(sorted(sent))}" + (f": {reason}" if reason else ""),
                 subjects=list(node.get("about_ids", [])),
                 details={"changes": changes, "from_version": node["version"]},
             )
@@ -672,7 +757,7 @@ class MemoryService:
             if raised:
                 result["approval"] = self._open_approval(
                     tx, target=updated, owner_team=caller.team, action="agree",
-                    reason=f"Its value went up to ₹{value:,}, and anything from ₹{limit:,} up needs the head's OK",
+                    reason=f"It changed and is worth ₹{value:,}, and anything from ₹{limit:,} up needs the head's OK",
                     requested_by=caller.agent_id,
                 )
             return result
@@ -756,6 +841,8 @@ class MemoryService:
             target = get_or_404(tx, target_id, "commitment")
             if target["label"] != "Commitment":
                 raise Refusal("VALIDATION_ERROR", f"{target_id} is not a commitment; ask about the promise or plan itself.")
+            if action == "commitment_update":  # refuse now what the head could not approve
+                self.prepare_update(tx, target, (params or {}).get("changes"))
             owner = owner_of(tx, target_id) or ""
             for existing in tx.into(target_id, "TARGETS"):
                 if (

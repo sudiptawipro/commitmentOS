@@ -1,0 +1,2775 @@
+{
+ "account_hold": {
+  "hints": {
+   "destructive_hint": true,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "customer_id": {
+     "description": "The customer id, such as cust-nimbus",
+     "type": "string"
+    },
+    "invoice_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The overdue invoice, if there is one"
+    },
+    "reason": {
+     "description": "Why, such as 'invoice 881 is 6 days overdue'",
+     "type": "string"
+    }
+   },
+   "required": [
+    "customer_id",
+    "reason"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "customer": {
+       "type": "string"
+      },
+      "ok": {
+       "const": true
+      },
+      "on_hold": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "ok",
+      "customer",
+      "on_hold"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "approval_request": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "description": "What you want to do, such as account_hold or commitment_close",
+     "type": "string"
+    },
+    "params": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The action's arguments, as next_action gave them"
+    },
+    "reason": {
+     "description": "Why, in one line the head will read",
+     "type": "string"
+    },
+    "request_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A unique id for this request"
+    },
+    "target_id": {
+     "description": "The promise, plan or decision being crossed",
+     "type": "string"
+    }
+   },
+   "required": [
+    "target_id",
+    "action",
+    "reason"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "approval_id": {
+       "type": "string"
+      },
+      "ok": {
+       "const": true
+      },
+      "status": {
+       "type": "string"
+      },
+      "target_id": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ok",
+      "approval_id",
+      "status",
+      "target_id"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "commitment_close": {
+  "hints": {
+   "destructive_hint": true,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "commitment_id": {
+     "description": "The commitment to close",
+     "type": "string"
+    },
+    "expected_version": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The version you read"
+    },
+    "outcome": {
+     "description": "kept or withdrawn",
+     "enum": [
+      "kept",
+      "withdrawn"
+     ],
+     "type": "string"
+    },
+    "reason": {
+     "description": "Why it is being closed",
+     "type": "string"
+    }
+   },
+   "required": [
+    "commitment_id",
+    "outcome",
+    "reason"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "commitment": {
+       "properties": {
+        "about": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "promise",
+          "handling",
+          "decision",
+          "learned",
+          "plan",
+          "note"
+         ],
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "status": {
+         "enum": [
+          "pending",
+          "in_force",
+          "kept",
+          "closed",
+          "declined"
+         ],
+         "type": "string"
+        },
+        "terms": {
+         "type": "object"
+        },
+        "value": {
+         "type": "integer"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "what": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "what",
+        "status",
+        "version"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": true
+      }
+     },
+     "required": [
+      "ok",
+      "commitment"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "commitment_record": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "about": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Ids it is about, such as ['ord-nimbus-40']. A note may leave it empty."
+    },
+    "applies_when": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For a lesson: when it applies, such as 'before calling the customer'"
+    },
+    "ends_when": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For a promise: when it is kept, such as 'installation is done'"
+    },
+    "happens_when": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For a plan: when it happens"
+    },
+    "heard_from": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For a lesson: the person who told us, such as 'Nimbus ops desk, on a call'. Never an agent or a run"
+    },
+    "kind": {
+     "description": "One of: promise, handling, decision, learned, plan, note",
+     "enum": [
+      "promise",
+      "handling",
+      "decision",
+      "learned",
+      "plan",
+      "note"
+     ],
+     "type": "string"
+    },
+    "on": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For a note: the id of the commitment it is left on"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Why. A decision must have one"
+    },
+    "request_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A unique id for this write; sending it again returns the first result"
+    },
+    "terms": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Details. Free installation: {\"waives\": \"installation\", \"pincode\": \"560034\"}. A credit: {\"credit\": 10000}"
+    },
+    "value": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Worth in rupees. Leave it out for a promise or a credit: the server works it out from terms"
+    },
+    "what": {
+     "description": "In plain words, what was promised, planned, decided or learned",
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "what"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "commitment": {
+       "properties": {
+        "about": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "promise",
+          "handling",
+          "decision",
+          "learned",
+          "plan",
+          "note"
+         ],
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "status": {
+         "enum": [
+          "pending",
+          "in_force",
+          "kept",
+          "closed",
+          "declined"
+         ],
+         "type": "string"
+        },
+        "terms": {
+         "type": "object"
+        },
+        "value": {
+         "type": "integer"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "what": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "what",
+        "status",
+        "version"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": true
+      },
+      "replayed": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "ok",
+      "commitment",
+      "replayed"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "commitment_update": {
+  "hints": {
+   "destructive_hint": true,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "changes": {
+     "additionalProperties": false,
+     "description": "Only the fields to change: what, value, terms, reason, ends_when, applies_when, happens_when",
+     "properties": {
+      "applies_when": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "ends_when": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "happens_when": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "reason": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "terms": {
+       "anyOf": [
+        {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Worth in rupees; the server works it out from terms where it can"
+      },
+      "what": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      }
+     },
+     "type": "object"
+    },
+    "commitment_id": {
+     "description": "The commitment to change",
+     "type": "string"
+    },
+    "expected_version": {
+     "description": "The version you read; a stale one is refused",
+     "type": "integer"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Why it changes"
+    }
+   },
+   "required": [
+    "commitment_id",
+    "expected_version",
+    "changes"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "commitment": {
+       "properties": {
+        "about": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "promise",
+          "handling",
+          "decision",
+          "learned",
+          "plan",
+          "note"
+         ],
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "status": {
+         "enum": [
+          "pending",
+          "in_force",
+          "kept",
+          "closed",
+          "declined"
+         ],
+         "type": "string"
+        },
+        "terms": {
+         "type": "object"
+        },
+        "value": {
+         "type": "integer"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "what": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "what",
+        "status",
+        "version"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": true
+      }
+     },
+     "required": [
+      "ok",
+      "commitment"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "customer_read": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "customer_id": {
+     "description": "The customer id, such as cust-nimbus",
+     "type": "string"
+    }
+   },
+   "required": [
+    "customer_id"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "customer": {
+       "type": "object"
+      },
+      "invoices": {
+       "items": {
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "lines": {
+          "items": {
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "number": {
+          "type": "string"
+         },
+         "sent_lines": {
+          "type": [
+           "array",
+           "null"
+          ]
+         },
+         "sent_total": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "status": {
+          "type": "string"
+         },
+         "total": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "id",
+         "status",
+         "lines",
+         "total"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ok": {
+       "const": true
+      },
+      "orders": {
+       "items": {
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "tickets": {
+       "items": {
+        "type": "object"
+       },
+       "type": "array"
+      }
+     },
+     "required": [
+      "ok",
+      "customer",
+      "orders",
+      "invoices",
+      "tickets"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "install_area_add": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "aliases": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Other spellings, such as ['Mysuru']"
+    },
+    "district": {
+     "description": "District name as India Post spells it, such as Mysore",
+     "type": "string"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Any note, such as 'installs from March'. Leave it out to keep the note there is"
+    },
+    "state": {
+     "description": "State, such as Karnataka",
+     "type": "string"
+    }
+   },
+   "required": [
+    "district",
+    "state"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "area": {
+       "properties": {
+        "aliases": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "district": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "district",
+        "state",
+        "aliases",
+        "note"
+       ],
+       "type": "object"
+      },
+      "created": {
+       "type": "boolean"
+      },
+      "ok": {
+       "const": true
+      }
+     },
+     "required": [
+      "ok",
+      "area",
+      "created"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "install_area_read": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {},
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "areas": {
+       "items": {
+        "properties": {
+         "aliases": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "district": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         },
+         "state": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "district",
+         "state",
+         "aliases",
+         "note"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "count": {
+       "type": "integer"
+      },
+      "ok": {
+       "const": true
+      }
+     },
+     "required": [
+      "ok",
+      "count",
+      "areas"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "install_area_remove": {
+  "hints": {
+   "destructive_hint": true,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "district": {
+     "description": "The district to remove, such as Mysore",
+     "type": "string"
+    },
+    "reason": {
+     "default": "",
+     "description": "Why, in the person's words, such as 'our Mysuru crew moved to Hubballi'",
+     "type": "string"
+    }
+   },
+   "required": [
+    "district"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "recorded": {
+       "properties": {
+        "about": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "promise",
+          "handling",
+          "decision",
+          "learned",
+          "plan",
+          "note"
+         ],
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "status": {
+         "enum": [
+          "pending",
+          "in_force",
+          "kept",
+          "closed",
+          "declined"
+         ],
+         "type": "string"
+        },
+        "terms": {
+         "type": "object"
+        },
+        "value": {
+         "type": "integer"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "what": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "kind",
+        "what",
+        "status",
+        "version"
+       ],
+       "type": "object"
+      },
+      "removed": {
+       "properties": {
+        "aliases": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "district": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "district",
+        "state",
+        "aliases",
+        "note"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "ok",
+      "removed",
+      "recorded"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "invoice_send": {
+  "hints": {
+   "destructive_hint": true,
+   "open_world_hint": false,
+   "read_only_hint": false
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "invoice_id": {
+     "description": "The invoice id, such as inv-902",
+     "type": "string"
+    },
+    "lines": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": false,
+        "description": "One line of an invoice, as customer_read shows it.",
+        "properties": {
+         "amount": {
+          "description": "Its amount in rupees, exactly as on the invoice",
+          "minimum": 0,
+          "type": "integer"
+         },
+         "item": {
+          "description": "The line's item, such as ovens",
+          "type": "string"
+         },
+         "what": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "default": null,
+          "description": "What the line says"
+         }
+        },
+        "required": [
+         "item",
+         "amount"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The lines to send, with the invoice's own amounts; leave out to send every line"
+    }
+   },
+   "required": [
+    "invoice_id"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "invoice": {
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "lines": {
+         "items": {
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "number": {
+         "type": "string"
+        },
+        "sent_lines": {
+         "type": [
+          "array",
+          "null"
+         ]
+        },
+        "sent_total": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "status": {
+         "type": "string"
+        },
+        "total": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "status",
+        "lines",
+        "total"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": true
+      }
+     },
+     "required": [
+      "ok",
+      "invoice"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "memory_check": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "include_closed": {
+     "default": false,
+     "description": "Also return what was kept, withdrawn or declined, with who closed it, when and why. For audits and reviews",
+     "type": "boolean"
+    },
+    "subject_id": {
+     "description": "A customer, order, invoice or ticket id, such as cust-nimbus or inv-881",
+     "type": "string"
+    }
+   },
+   "required": [
+    "subject_id"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "approvals": {
+       "items": {
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "being_handled": {
+       "items": {
+        "properties": {
+         "about": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "promise",
+           "handling",
+           "decision",
+           "learned",
+           "plan",
+           "note"
+          ],
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "pending",
+           "in_force",
+           "kept",
+           "closed",
+           "declined"
+          ],
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "value": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "what": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "kind",
+         "what",
+         "status",
+         "version"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "count": {
+       "type": "integer"
+      },
+      "decisions": {
+       "items": {
+        "properties": {
+         "about": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "promise",
+           "handling",
+           "decision",
+           "learned",
+           "plan",
+           "note"
+          ],
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "pending",
+           "in_force",
+           "kept",
+           "closed",
+           "declined"
+          ],
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "value": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "what": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "kind",
+         "what",
+         "status",
+         "version"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "learned": {
+       "items": {
+        "properties": {
+         "about": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "promise",
+           "handling",
+           "decision",
+           "learned",
+           "plan",
+           "note"
+          ],
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "pending",
+           "in_force",
+           "kept",
+           "closed",
+           "declined"
+          ],
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "value": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "what": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "kind",
+         "what",
+         "status",
+         "version"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "notes": {
+       "items": {
+        "properties": {
+         "about": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "promise",
+           "handling",
+           "decision",
+           "learned",
+           "plan",
+           "note"
+          ],
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "pending",
+           "in_force",
+           "kept",
+           "closed",
+           "declined"
+          ],
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "value": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "what": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "kind",
+         "what",
+         "status",
+         "version"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "ok": {
+       "const": true
+      },
+      "plans": {
+       "items": {
+        "properties": {
+         "about": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "promise",
+           "handling",
+           "decision",
+           "learned",
+           "plan",
+           "note"
+          ],
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "pending",
+           "in_force",
+           "kept",
+           "closed",
+           "declined"
+          ],
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "value": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "what": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "kind",
+         "what",
+         "status",
+         "version"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "promises": {
+       "items": {
+        "properties": {
+         "about": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "promise",
+           "handling",
+           "decision",
+           "learned",
+           "plan",
+           "note"
+          ],
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "pending",
+           "in_force",
+           "kept",
+           "closed",
+           "declined"
+          ],
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "value": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "what": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "kind",
+         "what",
+         "status",
+         "version"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "subject": {
+       "type": "object"
+      }
+     },
+     "required": [
+      "ok",
+      "subject",
+      "count",
+      "promises",
+      "being_handled",
+      "decisions",
+      "learned",
+      "plans",
+      "notes",
+      "approvals"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "pincode_lookup": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": true,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "pincode": {
+     "description": "A 6-digit Indian pincode, such as 560034",
+     "type": "string"
+    }
+   },
+   "required": [
+    "pincode"
+   ],
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "district": {
+       "type": "string"
+      },
+      "install_area": {
+       "anyOf": [
+        {
+         "properties": {
+          "aliases": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "district": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "district",
+          "state",
+          "aliases",
+          "note"
+         ],
+         "type": "object"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "installs": {
+       "type": "boolean"
+      },
+      "ok": {
+       "const": true
+      },
+      "pincode": {
+       "type": "string"
+      },
+      "state": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ok",
+      "pincode",
+      "district",
+      "state",
+      "installs",
+      "install_area"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ },
+ "show_memory": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {
+    "subject_id": {
+     "description": "The customer id, such as cust-nimbus",
+     "type": "string"
+    }
+   },
+   "required": [
+    "subject_id"
+   ],
+   "type": "object"
+  },
+  "output": null
+ },
+ "whoami": {
+  "hints": {
+   "destructive_hint": false,
+   "open_world_hint": false,
+   "read_only_hint": true
+  },
+  "input": {
+   "additionalProperties": false,
+   "properties": {},
+   "type": "object"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "properties": {
+      "agent": {
+       "type": "string"
+      },
+      "may_write": {
+       "type": "boolean"
+      },
+      "name": {
+       "type": "string"
+      },
+      "ok": {
+       "const": true
+      },
+      "rights": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "team": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "ok",
+      "agent",
+      "name",
+      "team",
+      "may_write",
+      "rights"
+     ]
+    },
+    {
+     "properties": {
+      "error": {
+       "properties": {
+        "details": {
+         "type": "object"
+        },
+        "error_code": {
+         "enum": [
+          "ALREADY_HANDLED",
+          "CROSSES_PLAN",
+          "INTERNAL_ERROR",
+          "KIND_NOT_ALLOWED",
+          "NOT_FOUND",
+          "OUTSIDE_INSTALL_AREA",
+          "OWNER_APPROVAL_REQUIRED",
+          "PERMISSION_DENIED_READ_ONLY",
+          "PROMISE_IN_FORCE",
+          "REASON_REQUIRED",
+          "UNAUTHENTICATED",
+          "UPSTREAM_ERROR",
+          "UPSTREAM_TIMEOUT",
+          "VALIDATION_ERROR",
+          "VERSION_CONFLICT"
+         ],
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "next_action": {
+         "properties": {
+          "arguments": {
+           "type": "object"
+          },
+          "instruction": {
+           "type": "string"
+          },
+          "tool": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "instruction"
+         ],
+         "type": "object"
+        },
+        "retryable": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "error_code",
+        "message",
+        "retryable",
+        "next_action",
+        "details"
+       ],
+       "type": "object"
+      },
+      "ok": {
+       "const": false
+      }
+     },
+     "required": [
+      "ok",
+      "error"
+     ]
+    }
+   ],
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ok"
+   ],
+   "type": "object"
+  }
+ }
+}

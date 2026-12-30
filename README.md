@@ -60,19 +60,21 @@ Fourteen tools. Each returns `{"ok": true, ...}` or the error envelope below.
 | whoami | core | The caller's agent id, team and whether it may write |
 | memory_check | core | Every live commitment linked to a customer, order, invoice or ticket, with its approvals. With `include_closed`, also what was kept, withdrawn or declined, with who closed it, when and why (for audits) |
 | commitment_record | core | Writes a promise, handling item, decision, lesson, plan or note; takes a request_id |
-| commitment_update | core | Changes one, with expected_version |
+| commitment_update | core | Changes one, with expected_version. A change is checked like a new item: its value is worked out again, and one at or over the limit goes to the head |
 | commitment_close | core | Closes one as kept or withdrawn |
 | approval_request | core | Asks the owning team's head; returns the approval id, status pending |
 | show_memory | core, Prefab | Returns one customer's screens as a Prefab app, and their browser link |
 | customer_read | pack | Orders, invoices, tickets and contact details from the seeded systems |
-| invoice_send | pack | Sends an invoice; refuses a line that breaks a live promise |
-| account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan |
+| invoice_send | pack | Sends an invoice with its own lines and amounts; refuses a line that breaks a live promise, and leaves a line out only if a promise waives it |
+| account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan for that customer. A head's approval covers one hold |
 | pincode_lookup | pack, internet | Gets a pincode's district online (India Post), then checks it against the install-area list |
 | install_area_add | pack, local file | Adds a district to files/install_areas.json, or updates it |
 | install_area_read | pack, local file | Reads the list |
 | install_area_remove | pack, local file | Removes a district, and writes that to the shared memory as Installation's decision with the reason; adding it back closes that decision |
 
 Each agent sends its own bearer token from `.env`; the server maps the token to the agent and its team, so the prompt has no say in who is calling. The auditor can read everything and change nothing. Only the installation agent can change the install-area list.
+
+Every tool publishes an input schema, an output schema (its own fields on success, or the error envelope) and hints: `readOnlyHint` for tools that change nothing, `destructiveHint` for ones that send, hold, change, close or remove. `tests/contract/tool_contracts.json` holds the agreed contract, and a test fails if a tool drifts from it.
 
 Every refusal has one shape, and `next_action` says what to do next:
 
@@ -239,6 +241,9 @@ The fourteen contract tests from the TDD:
 | test_install_area_crud | Add, read, update and remove a district; then a free-installation promise there gets OUTSIDE_INSTALL_AREA | tests/contract/test_contract.py |
 | test_pincode_timeout | UPSTREAM_TIMEOUT, retryable | tests/contract/test_contract.py |
 | test_the_prompt_uses_the_internet_the_file_and_the_screen | The MCP prompt names the internet, file and screen tools | tests/contract/test_contract.py |
+| test_tool_names_schemas_and_hints_are_stable | Every tool's name, schemas and hints match the agreed contract | tests/contract/test_tool_contracts.py |
+| test_every_result_fits_the_tools_output_schema | Real results and refusals fit the output schemas | tests/contract/test_tool_contracts.py |
+| test_extreme_cases (whole file) | Ways round a rule stay closed: raised credits, changed invoice amounts, reworded promises, reused approvals, a damaged file | tests/contract/test_extreme_cases.py |
 | test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
 | test_every_write_tool_refuses_the_auditor_through_the_connector | Through `ovenly connect`, as Claude Desktop uses it, every write tool the server lists answers PERMISSION_DENIED_READ_ONLY to the auditor | tests/contract/test_auditor_connector.py |
 
