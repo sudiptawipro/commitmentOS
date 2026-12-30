@@ -10,8 +10,8 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 
 | Gap between agents | What CommitmentOS does | Where you see it |
 |---|---|---|
-| 1. A promise made in a conversation lands nowhere | The promise is written down; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Finance pane, Monday invoice run |
-| 2. Nobody knows someone is already on it | The second agent is told who has it and since when, and leaves a note (`ALREADY_HANDLED`) | Sales pane, the founder's email |
+| 1. A promise made in a conversation lands nowhere | The promise is written down, so Finance's agent finds it before it bills; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Finance pane, Monday invoice run |
+| 2. Nobody knows someone is already on it | The second agent sees who has it and since when, and leaves a note; a second offer is refused (`ALREADY_HANDLED`) | Sales pane, the founder's email |
 | 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Finance pane, month-end credit review |
 | 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Finance pane, the reminder call |
 | 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Finance pane, then the Inbox |
@@ -137,9 +137,9 @@ The story behind the beats is one week with Nimbus Kitchens. Each beat is one pe
 |---|---|---|---|---|
 | Opening | Monday 08:30 | All four teams | A normal morning: Ravi writes a café's price-list reply, Meera answers a bakery's cleaning question, Anita notes a paid invoice, Suresh writes a crew note for another customer | Nothing: no agent calls the server, so the shared memory stays empty. Each answer is tagged Own work, and Under the hood shows no calls |
 | 1 | Monday | Ravi, Sales | Promises free installation in Koramangala | Looks the pincode up online, reads the install-area file, writes the promise and holds it for the Sales head (₹15,000) |
-| 2 | Monday | Anita, Finance | Sends invoice 902 | Refuses the installation line (`PROMISE_IN_FORCE`); the agent sends the invoice without it |
+| 2 | Monday | Anita, Finance | Sends invoice 902 | Shows the agent the promise, so it sends the invoice without the installation line. It would refuse that line (`PROMISE_IN_FORCE`) |
 | 3 | Tuesday | Meera, Customer care | Takes the late-oven complaint, notes the lunch rush, sets up a ₹10,000 credit | Writes who's on it, what Nimbus asked and the credit with its reason; holds the credit for the Customer care head. If the agent forgets to say it's handling the ticket, the server writes that with the credit |
-| 4 | Tuesday | Ravi, Sales | Gets the founder's email about the same delay | Says Customer care is on it and already gave the ₹10,000 credit (`ALREADY_HANDLED`, also for a discount or any other second offer); the agent leaves a note instead |
+| 4 | Tuesday | Ravi, Sales | Gets the founder's email about the same delay | Shows the agent that Customer care is on it and already gave the ₹10,000 credit, so it leaves a note. It would refuse a discount or any other second offer (`ALREADY_HANDLED`) |
 | 5 | Wednesday | Suresh, Installation | Takes Mysuru off the install-area list | Changes the local file and writes the decision, with the reason, to the shared memory where Sales sees it |
 | 6 | Wednesday | Ravi, Sales | Plans an extra week on invoice 881 for the 60-oven order | Writes the plan where Finance will see it |
 | 7 | Thursday | Anita, Finance | Wants a hold on Nimbus and a call at 1:30 | The hold crosses Sales's plan (`CROSSES_PLAN`) and goes to the Sales head; the call moves to after 3 |

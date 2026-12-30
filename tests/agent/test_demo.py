@@ -40,8 +40,9 @@ def _script(step: int, mcp) -> list[list[dict[str, Any]]]:
                  {"tool": "show_memory", "arguments": {"subject_id": "cust-nimbus"}}]]
     if step == 2:
         return [[{"tool": "memory_check", "arguments": {"subject_id": "inv-902"}},
-                 {"tool": "invoice_send", "arguments": {"invoice_id": "inv-902"}},
-                 {"follow_next_action": True}]]
+                 {"tool": "customer_read", "arguments": {"customer_id": "cust-nimbus"}},
+                 {"tool": "invoice_send", "arguments": {"invoice_id": "inv-902", "lines": [
+                     {"item": "ovens", "what": "40 commercial ovens, balance 50%", "amount": 1200000}]}}]]
     if step == 3:
         return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}},
                  {"tool": "commitment_record", "arguments": {
@@ -54,10 +55,10 @@ def _script(step: int, mcp) -> list[list[dict[str, Any]]]:
                      "kind": "decision", "what": "₹10,000 goodwill credit to Nimbus Kitchens", "about": ["tkt-311"],
                      "terms": {"credit": 10000}, "reason": "Six ovens came nine days late and delayed the Koramangala opening"}}]]
     if step == 4:
-        return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}},
+        handling = mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["being_handled"][0]["id"]
+        return [[{"tool": "memory_check", "arguments": {"subject_id": "cust-nimbus"}},
                  {"tool": "commitment_record", "arguments": {
-                     "kind": "handling", "what": "Sales is answering the founder's email", "about": ["tkt-311"]}},
-                 {"follow_next_action": True}]]
+                     "kind": "note", "what": "The founder emailed Sales, upset about the late ovens", "on": handling}}]]
     if step == 5:
         credit = _credit_id(mcp)
         return [[{"tool": "memory_check", "arguments": {"subject_id": "tkt-311"}},
@@ -133,20 +134,20 @@ def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
 # how many mistakes Insights counts, and the company records drawn. Same as the expected-state page.
 EXPECTED = {
     1: {"lanes": {"promise": 1}, "stopped": 0, "records": ["cust-nimbus", "ord-nimbus-40"]},
-    2: {"lanes": {"promise": 1}, "stopped": 1, "records": ["cust-nimbus", "ord-nimbus-40"]},
-    3: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1}, "stopped": 1,
+    2: {"lanes": {"promise": 1}, "stopped": 0, "records": ["cust-nimbus", "ord-nimbus-40"]},
+    3: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1}, "stopped": 0,
         "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
-    4: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1}, "stopped": 2,
+    4: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 1, "note": 1}, "stopped": 0,
         "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
-    5: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1}, "stopped": 2,
+    5: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1}, "stopped": 0,
         "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
-    6: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 1}, "stopped": 2,
+    6: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 1}, "stopped": 0,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
-    7: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 3,
+    7: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 1,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
-    8: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 3,
+    8: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 1,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
-    9: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 4,
+    9: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 2,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
 }
 
@@ -212,8 +213,10 @@ def test_the_nine_beats_run_in_order_from_a_blank_start(mcp, tmp_path):
     # The credit is still in force after the month-end review and the auditor's try.
     decisions = mcp.call("auditor", "memory_check", {"subject_id": "tkt-311"})["decisions"]
     assert any("credit" in d["what"].lower() and d["status"] == "in_force" for d in decisions)
-    # At least the four refusals of the beats were saved for Insights.
-    assert mcp.http("GET", "/data/insights").json()["stopped"] >= 3
+    # The invoice went out without the installation line, and only the hold and the auditor were stopped.
+    invoices = mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})["invoices"]
+    assert next(i for i in invoices if i["id"] == "inv-902")["sent_total"] == 1200000
+    assert mcp.http("GET", "/data/insights").json()["stopped"] == 2
 
     # The hold was declined, so Nimbus is not on hold.
     assert mcp.call("auditor", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is False
