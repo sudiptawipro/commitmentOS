@@ -22,6 +22,7 @@ from commitmentos_controlplane.onboard import Onboarding
 from commitmentos_controlplane.topics import COMPANIES
 
 PAGE = Path(__file__).with_name("page.html")
+ARCHITECTURE = Path(__file__).with_name("architecture.html")
 
 
 def desktop_block() -> dict[str, Any]:
@@ -42,7 +43,10 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
     ob = onboarding or Onboarding()
 
     async def page(request: Request) -> HTMLResponse:
-        return HTMLResponse(PAGE.read_text())
+        return HTMLResponse(PAGE.read_text(encoding="utf-8"))
+
+    async def architecture(request: Request) -> HTMLResponse:
+        return HTMLResponse(ARCHITECTURE.read_text(encoding="utf-8"))
 
     async def state(request: Request) -> JSONResponse:
         return JSONResponse(ob.state() | {"desktop": desktop_block(), "companies": COMPANIES})
@@ -72,6 +76,7 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
 
     app = Starlette(routes=[
         Route("/", page),
+        Route("/architecture", architecture),
         Route("/api/state", state),
         Route("/api/onboard", onboard, methods=["POST"]),
         Route("/api/check", check),
