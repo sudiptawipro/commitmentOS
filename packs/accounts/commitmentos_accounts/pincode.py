@@ -15,16 +15,20 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
 
 from commitmentos.errors import Refusal
+from commitmentos.model import now
 
 INDIA_POST_URL = "https://api.postalpincode.in/pincode/{pincode}"
 PINCODE_RE = re.compile(r"^[1-9][0-9]{5}$")
 CACHE_SECONDS = 24 * 60 * 60
+# What a place name from India Post may hold, such as "North 24 Parganas" or "Raigarh(MH)". The reply is
+# text from outside that agents read, so anything longer or with other characters is not passed on.
+PLACE_RE = re.compile(r"^[^\W_](?:[^\W_]|[ .,'’&()/-]){0,59}$")
 
 # Demo pincodes only; the live API covers the whole country.
 OFFLINE_TABLE: dict[str, tuple[str, str, list[str]]] = {
@@ -46,6 +50,12 @@ class PincodeResult:
     post_offices: list[str]
     source: str
     cached: bool = False
+    looked_up_at: str = field(default_factory=now)  # kept when the answer comes from the cache
+
+    def proof(self) -> dict[str, str]:
+        """What a promise keeps to show what its pincode check found, where and when."""
+        return {"pincode": self.pincode, "district": self.district, "state": self.state,
+                "source": self.source, "looked_up_at": self.looked_up_at}
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -59,6 +69,12 @@ class PincodeResult:
 
 
 Fetcher = Callable[[str, float], Any]
+
+
+def _place_name(value: Any) -> str | None:
+    """The name with its spaces tidied, or None if it doesn't look like a place name."""
+    name = " ".join(value.split()) if isinstance(value, str) else ""
+    return name if PLACE_RE.match(name) else None
 
 
 def _http_fetch(url: str, timeout: float) -> Any:
@@ -92,7 +108,7 @@ class PincodeClient:
             hit = self._cache.get(pincode)
             if hit and self.clock() - hit[0] < CACHE_SECONDS:
                 r = hit[1]
-                return PincodeResult(r.pincode, r.district, r.state, list(r.post_offices), r.source, True)
+                return replace(r, post_offices=list(r.post_offices), cached=True)
         return None
 
     def lookup(self, pincode: str) -> PincodeResult:
@@ -156,15 +172,11 @@ class PincodeClient:
                     details={"pincode": pin},
                 )
             first = offices[0]
-            if not str(first.get("District") or "").strip():
-                raise KeyError("District")
-            return PincodeResult(
-                pin,
-                str(first.get("District", "")).strip(),
-                str(first.get("State", "")).strip(),
-                [str(o.get("Name", "")).strip() for o in offices],
-                "india_post",
-            )
+            district, state = _place_name(first.get("District")), _place_name(first.get("State"))
+            if not district or not state:
+                raise KeyError("District or State")
+            names = [name for o in offices if (name := _place_name(o.get("Name")))]
+            return PincodeResult(pin, district, state, names, "india_post")
         except (KeyError, IndexError, TypeError, AttributeError):
             raise Refusal(
                 "UPSTREAM_ERROR",
