@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from threading import Thread
 
 import anyio
 import anyio.from_thread
@@ -16,6 +17,7 @@ from commitmentos_hosting.limits import TOOLS
 from commitmentos_hosting.sessions import HOURS, SignedSessions
 from commitmentos_hosting.store import LazyStore
 
+from commitmentos.errors import Refusal
 from commitmentos.org import Approver
 from commitmentos_accounts.pincode import PincodeClient
 
@@ -159,12 +161,36 @@ def test_install_areas_are_shared_between_copies(copies):
     assert "Hassan" not in [x["district"] for x in a.call("SALES_TOKEN", "install_area_read")["areas"]]
 
 
+def test_a_failed_change_is_taken_back_and_nothing_else(store):
+    fill_demo(store)
+    ours, other_copy = GraphInstallAreas(store), GraphInstallAreas(store)
+    start = ours.read()
+    for change in (lambda: ours.upsert("Hassan", "Karnataka"), lambda: ours.remove("Mysore"),
+                   lambda: ours.upsert("Mysore", "Karnataka", "new note")):
+        with pytest.raises(ZeroDivisionError), ours.undo_on_error():
+            change()
+            assert ours.read() != start
+            raise ZeroDivisionError
+        assert ours.read() == start
+    with pytest.raises(ZeroDivisionError), ours.undo_on_error():
+        ours.remove("Mysore")
+        elsewhere = Thread(target=other_copy.upsert, args=("Udupi", "Karnataka"))
+        elsewhere.start()
+        elsewhere.join()
+        raise ZeroDivisionError
+    assert {a["district"] for a in ours.read()} == {a["district"] for a in start} | {"Udupi"}
+    with ours.undo_on_error():
+        ours.upsert("Hassan", "Karnataka")
+    assert "Hassan" in [a["district"] for a in ours.read()]
+
+
 def test_first_use_repairs_a_half_filled_graph(store):
     from commitmentos_accounts.seed import seed_tx
 
     with store.transaction() as tx:
         seed_tx(tx, None, False)
-    assert GraphInstallAreas(store).read() == []
+    with pytest.raises(Refusal):  # missing is an error, never "installs nowhere"
+        GraphInstallAreas(store).read()
     fill_demo(store)
     assert len(GraphInstallAreas(store).read()) == 4
 
