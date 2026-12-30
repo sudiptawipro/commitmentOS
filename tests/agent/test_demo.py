@@ -71,6 +71,8 @@ def _script(step: int, mcp) -> list[list[dict[str, Any]]]:
                      "about": ["inv-881", "ord-nimbus-next"], "happens_when": "until the follow-on order is signed"}}]]
     if step == 7:
         return [[{"tool": "memory_check", "arguments": {"subject_id": "inv-881"}},
+                 {"tool": "commitment_record", "arguments": {
+                     "kind": "handling", "what": "Finance is handling overdue invoice 881", "about": ["inv-881"]}},
                  {"tool": "account_hold", "arguments": {"customer_id": "cust-nimbus", "invoice_id": "inv-881",
                                                         "reason": "Invoice 881 is 6 days overdue"}},
                  {"follow_next_action": True},
@@ -144,11 +146,11 @@ EXPECTED = {
         "records": ["cust-nimbus", "ord-nimbus-40", "tkt-311"]},
     6: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 1}, "stopped": 0,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
-    7: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 1,
+    7: {"lanes": {"promise": 1, "handling": 2, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 1,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
-    8: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 1,
+    8: {"lanes": {"promise": 1, "handling": 2, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 1,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
-    9: {"lanes": {"promise": 1, "handling": 1, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 2,
+    9: {"lanes": {"promise": 1, "handling": 2, "learned": 1, "decision": 2, "note": 1, "plan": 2}, "stopped": 2,
         "records": ["cust-nimbus", "inv-881", "ord-nimbus-40", "ord-nimbus-next", "tkt-311"]},
 }
 
