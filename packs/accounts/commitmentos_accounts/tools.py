@@ -49,6 +49,21 @@ _FREE_INSTALL = re.compile(
     rf"\binstall\w*\W+(?:\w+\W+){{0,5}}(?:{_FREE}|without charge|on us|on the house)\b", re.I)
 
 
+# More time to pay, whether it was written as a plan or as a promise.
+_MORE_TIME = re.compile(
+    r"\b(?:extra|more|additional|another|longer)\W+(?:\w+\W+){0,2}(?:time|days?|weeks?|months?)\b|"
+    r"\b(?:exten[ds]\w*|postpone\w*|defer\w*|grace)\b", re.I)
+
+
+def _gives_time_to_pay(item: dict[str, Any]) -> bool:
+    """True for a promise of more time to pay: a hold would break it as surely as it cuts across a plan."""
+    terms = item.get("terms") or {}
+    about_payment = "invoice" in terms or any(str(i).startswith("inv-") for i in item.get("about") or []) or re.search(
+        r"\b(?:invoice|pay|payment|due)\b", item["what"], re.I)
+    more = _MORE_TIME.search(item["what"]) or any(re.search(r"exten|extra|grace", str(k)) for k in terms)
+    return bool(about_payment and more)
+
+
 class InvoiceLine(BaseModel):
     """One line of an invoice, as customer_read shows it."""
 
@@ -167,6 +182,34 @@ class AccountsPack:
                 },
                 details={"pincode": pin, "district": found.district, "state": found.state},
             )
+
+    def handling_guard(self, tx: GraphTx, caller: Caller, draft: dict[str, Any]) -> None:
+        """Handling is about one order, invoice or ticket. Written on the whole customer, it would
+        stop every other team from taking anything on, and hide who has which problem."""
+        about = list(draft.get("about") or [])
+        customers = [i for i in about if (tx.get(i) or {}).get("label") == "Customer"]
+        if draft.get("kind") != "handling" or not customers:
+            return
+        records: list[Node] = []
+        for customer_id in customers:
+            for order in tx.into(customer_id, "FOR"):
+                records += [order, *tx.into(order["id"], "FOR")]
+        records = [r for r in records if r["label"] in ("Order", "Invoice", "Ticket")]
+        if not records:
+            return  # nothing narrower to name yet
+        rest = [i for i in about if i not in customers]
+        listed = "; ".join(f"{r['id']}: {r.get('what')}" for r in sorted(records, key=lambda r: r["label"] != "Ticket"))
+        raise Refusal(
+            "VALIDATION_ERROR",
+            f"Say which order, invoice or ticket you are handling, not the whole customer. There is {listed}.",
+            instruction="If you are taking on a problem, record it again about the one record it concerns: a "
+                        "complaint goes on its ticket. If you are only looking something up, or making a promise or a "
+                        "plan, no handling item is needed.",
+            # With a record already named, the call can be made again as it stands; otherwise the agent must choose.
+            tool="commitment_record" if rest else None,
+            arguments={"kind": "handling", "what": draft["what"], "about": rest} if rest else None,
+            details={"field": "about", "records": [r["id"] for r in records]},
+        )
 
     def _check_waives(self, draft: dict[str, Any], terms: dict[str, Any]) -> None:
         """A promise to waive a charge must say so in terms.waives, spelled as on the invoice.
@@ -371,7 +414,8 @@ class AccountsPack:
         for item in self._crossed_plans(tx, customer_id, caller.team):
             raise Refusal(
                 "CROSSES_PLAN",
-                f"{team_words(tx, item['owner'])} plans: {item['what']}. A hold now would cut across it.",
+                f"{team_words(tx, item['owner'])} {'promised' if item['kind'] == 'promise' else 'plans'}: {item['what']}. "
+                "A hold now would cut across it.",
                 instruction=f"Don't hold the account. Ask the {team_words(tx, item['owner'])} head with approval_request.",
                 tool="approval_request",
                 arguments={
@@ -385,9 +429,11 @@ class AccountsPack:
         return self.apply_hold(tx, caller.agent_id, customer_id, reason, invoice_id)
 
     def _crossed_plans(self, tx: GraphTx, customer_id: str, team: str | None) -> list[dict[str, Any]]:
-        """Other teams' live plans for this customer whose head hasn't agreed to a hold."""
+        """Other teams' live plans for this customer, and their promises of more time to pay,
+        whose head hasn't agreed to a hold."""
         return [item for item in check(tx, customer_id)
-                if item["kind"] == "plan" and item["owner"] != team and not self._hold_approvals(tx, item["id"])]
+                if (item["kind"] == "plan" or (item["kind"] == "promise" and _gives_time_to_pay(item)))
+                and item["owner"] != team and not self._hold_approvals(tx, item["id"])]
 
     @staticmethod
     def _hold_approvals(tx: GraphTx, target_id: str) -> list[Node]:
@@ -466,6 +512,7 @@ class AccountsPack:
 
     def register(self, core: CommitmentServer) -> None:
         core.service.add_guard(self.free_installation_guard)
+        core.service.add_guard(self.handling_guard)
         core.service.add_valuer(self.waived_value)
         core.approvals.add_action("account_hold", self._hold_applier)
         store = core.store

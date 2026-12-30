@@ -1,4 +1,4 @@
-CommitmentOS test run: 137 passed, 0 failed (against Neo4j)
+CommitmentOS test run: 142 passed, 0 failed (against Neo4j)
 
 PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[neo4j]
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[neo4j]
@@ -112,6 +112,11 @@ PASSED  tests/contract/test_extreme_cases.py::test_a_missing_or_damaged_file_is_
 PASSED  tests/contract/test_extreme_cases.py::test_the_file_goes_back_if_the_shared_memory_fails[neo4j-install_area_remove-args0]
 PASSED  tests/contract/test_extreme_cases.py::test_the_file_goes_back_if_the_shared_memory_fails[neo4j-install_area_add-args1]
 PASSED  tests/contract/test_extreme_cases.py::test_a_wrong_argument_is_named_in_plain_words[neo4j]
+PASSED  tests/contract/test_extreme_cases.py::test_more_time_to_pay_stops_a_hold_even_when_written_as_a_promise[neo4j-Give Nimbus an extra week to pay invoice 881-about0-terms0]
+PASSED  tests/contract/test_extreme_cases.py::test_more_time_to_pay_stops_a_hold_even_when_written_as_a_promise[neo4j-Extra week on invoice 881-about1-None]
+PASSED  tests/contract/test_extreme_cases.py::test_more_time_to_pay_stops_a_hold_even_when_written_as_a_promise[neo4j-Payment extension until the 60-oven order is signed-about2-None]
+PASSED  tests/contract/test_extreme_cases.py::test_other_promises_do_not_stop_a_hold[neo4j]
+PASSED  tests/contract/test_extreme_cases.py::test_handling_names_one_record_not_the_whole_customer[neo4j]
 PASSED  tests/contract/test_insights.py::test_a_refusal_is_saved_with_who_was_stopped_and_whose_item_was_in_the_way[neo4j]
 PASSED  tests/contract/test_insights.py::test_insights_show_what_waits_on_a_head_and_each_heads_answers[neo4j]
 PASSED  tests/contract/test_insights.py::test_customer_story_tells_each_team_what_to_respect[neo4j]

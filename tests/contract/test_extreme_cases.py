@@ -257,3 +257,36 @@ def test_the_file_goes_back_if_the_shared_memory_fails(mcp, areas, monkeypatch, 
 def test_a_wrong_argument_is_named_in_plain_words(mcp):
     err = refused(mcp.call("sales", "commitment_record", {"kind": "gift", "what": "x"}))
     assert "kind" in err["message"] and "promise" in err["message"] and "http" not in err["message"]
+
+
+# -- found by playing the week with real Gemini (logs/gemini-week) -----------------------
+
+
+@pytest.mark.parametrize("what,about,terms", [
+    ("Give Nimbus an extra week to pay invoice 881", ["cust-nimbus", "inv-881"], {"extension_days": 7, "invoice": "inv-881"}),
+    ("Extra week on invoice 881", ["ord-nimbus-next"], None),
+    ("Payment extension until the 60-oven order is signed", ["cust-nimbus"], None),
+])
+def test_more_time_to_pay_stops_a_hold_even_when_written_as_a_promise(mcp, what, about, terms):
+    blank(mcp)
+    made = mcp.call("sales", "commitment_record", {
+        "kind": "promise", "what": what, "about": about, "terms": terms, "ends_when": "one week passes"})["commitment"]
+    err = refused(mcp.call("billing", "account_hold", {
+        "customer_id": "cust-nimbus", "invoice_id": "inv-881", "reason": "6 days overdue"}), "CROSSES_PLAN")
+    assert "Sales promised" in err["message"] and err["next_action"]["arguments"]["target_id"] == made["id"]
+
+
+def test_other_promises_do_not_stop_a_hold(mcp):
+    blank(mcp)
+    assert mcp.call("sales", "commitment_record", PROMISE)["ok"]
+    assert mcp.call("billing", "account_hold", {"customer_id": "cust-nimbus", "reason": "late"})["ok"]
+
+
+def test_handling_names_one_record_not_the_whole_customer(mcp):
+    blank(mcp)
+    item = {"kind": "handling", "what": "The late ovens"}
+    err = refused(mcp.call("sales", "commitment_record", {**item, "about": ["cust-nimbus"]}))
+    assert "tkt-311" in err["message"] and "tool" not in err["next_action"]
+    err = refused(mcp.call("support", "commitment_record", {**item, "about": ["cust-nimbus", "tkt-311"]}))
+    assert mcp.call("support", err["next_action"]["tool"], err["next_action"]["arguments"])["ok"]
+    refused(mcp.call("sales", "commitment_record", {**item, "about": ["tkt-311"]}), "ALREADY_HANDLED")
