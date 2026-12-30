@@ -91,12 +91,12 @@ const LAYERS = [
   ["Onboarding", "Onboarding connects the two sides", "CommitmentOS gives Ovenly's agents their tokens, starts an empty memory, opens the server and the portal, and checks that every agent connects."],
   ["Where it runs", "", ""],
 ];
-// Where each part runs. Say only what has been checked: the online copy has no screens yet.
+// Where each part runs. Say only what has been checked: no head has approved anything online, and Claude can't pass the login.
 const WHERE = {
   laptop: {title: "In this demo, all of it runs on one laptop", text: "Only Gemini and India Post are outside. The server listens on this laptop alone.",
     portal: "Laptop, port 8766", server: "Laptop, port 8765", memory: "Neo4j, in Docker", claude: "Laptop", heads: "Laptop, in the browser", areas: "A file on the laptop", customers: "Laptop, port 8760"},
-  online: {title: "The server and the memory also run online", text: "A separate copy, on free plans and behind a login. It uses long random tokens, not the demo ones.",
-    portal: "Not online yet", server: "Vercel, Singapore", memory: "Neo4j Aura, Singapore", claude: "Not connected online", heads: "Not online yet", areas: "Kept in Neo4j online", customers: "Not online yet"},
+  online: {title: "The server, the memory and the screens also run online", text: "A separate copy, on free plans and behind a login. It uses long random tokens, not the demo ones.",
+    portal: "Vercel, Singapore", server: "Vercel, Singapore", memory: "Neo4j Aura, Singapore", claude: "Not connected online", heads: "Not tried online yet", areas: "Kept in Neo4j online", customers: "Vercel, Singapore"},
 };
 const $ = id => document.getElementById(id);
 let at = 1, mode = "laptop";

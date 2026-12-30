@@ -153,7 +153,8 @@ function renderBeats() {
     const done = !next ? `<span class="bdone">${TICK}All beats done</span>` : was && was.state === "done" ? `<span class="bdone">${TICK}${esc(was.label)} done</span>` : "";
     words = done + (next ? `<button type="button" class="bnext" data-beat="${next.i}"><b>${next.state === "failed" ? "Try again" : "Next"}: ${esc(`${next.label}, ${team(next)}`)}</b> &nbsp;${esc(`${DAYS[next.day] || next.day} ${next.time} · ${next.title}`)}</button>` : "");
   }
-  setHtml($("#beats"), `<div class="bts">${nums}</div>${words}`);
+  const first = `<button type="button" class="bt" data-view="alone" title="The same invoice, by the same agent, without shared memory">Without memory</button>`;
+  setHtml($("#beats"), `<div class="bts">${first}${nums}</div>${words}`);
 }
 // Puts a beat's message in the chat it belongs to, ready to read and send.
 function loadBeat(b) {
@@ -349,7 +350,7 @@ async function sync() {
   let st;
   try { st = await (await fetch("/api/state")).json(); } catch (e) { return false; }
   if (!st.ok) return false;
-  allRuns = st.runs;
+  allRuns = st.runs; aloneRun = st.alone;
   let running = false;
   for (const id of order) {
     const p = panes[id];
@@ -367,7 +368,8 @@ async function sync() {
   $("#next-aside").hidden = beatsOn || !aside || view !== "chat" || $("#pane-auditor").classList.contains("wide");
   if (aside) $("#next-aside").textContent = `Next: ${next.title}`;
   if (view === "hood") renderHood();
-  return running;
+  if (view === "alone") renderAlone();
+  return running || !!(aloneRun && !aloneRun.done);
 }
 
 // ---------- the shared memory ----------
@@ -484,8 +486,8 @@ async function refreshMemory() {
 
 // ---------- views ----------
 
-const HASH = {agents: "agents", chat: "chats", mem: "memory", hood: "hood", how: "how"};
-const TITLE = {agents: "Agents", chat: "Team chats", mem: "Shared memory", hood: "Under the hood", how: "How it's built"};
+const HASH = {agents: "agents", alone: "without-memory", chat: "chats", mem: "memory", hood: "hood", how: "how"};
+const TITLE = {agents: "Agents", alone: "Without shared memory", chat: "Team chats", mem: "Shared memory", hood: "Under the hood", how: "How it's built"};
 function showView(v) {
   view = v;
   for (const id of Object.keys(HASH)) $(`#v-${id}`).hidden = id !== v;
@@ -500,7 +502,22 @@ function showView(v) {
   history.replaceState(null, "", `#${HASH[v]}`);
   if (v === "hood") renderHood(); else window.CosWire.stop();
   if (v === "mem" && mem) renderMemory();
+  if (v === "alone") renderAlone();
   if (v === "agents") window.CosAgents.load($("#ag-list"), $("#ag-side"));
+}
+// The same invoice twice: a run of the same agent with no shared memory, and the week's own run once it's played.
+let aloneRun = null;
+function renderAlone() {
+  const w = cfg.without_memory, spec = panes[w.pane].spec;
+  const beat = storyBeats().find(b => b.label !== "Opening" && b.runs.some(r => r.pane === w.pane));  // the server picks the same one
+  const message = beat.runs.find(r => r.pane === w.pane).message;
+  const real = allRuns.filter(r => r.pane === w.pane && r.message === message).pop();
+  setHtml($("#v-alone"), window.CosAlone.html({w, spec, message, beat, alone: aloneRun, real, live: liveLine, ready: cfg.model_ready}));
+}
+async function runAlone() {
+  const r = await (await fetch("/api/without-memory", {method: "POST"})).json();
+  if (!r.ok) toast(r.message || "That didn't start.");
+  await sync();
 }
 function showSub(s) {
   for (const id of ["lanes", "appr", "map"]) $(`#s-${id}`).hidden = id !== s;
@@ -537,6 +554,7 @@ document.addEventListener("click", ev => {
   let t;
   if (!at("#menu")) $("#menu").open = false;
   if (t = at("[data-side]")) showView(t.dataset.side === "admin" ? "agents" : "chat");
+  else if (at("#run-alone")) runAlone();
   else if (t = at("[data-view]")) showView(t.dataset.view);
   else if (t = at("[data-sub]")) showSub(t.dataset.sub);
   else if (t = at("[data-hsub]")) showHow(t.dataset.hsub);

@@ -179,6 +179,11 @@
       }
     ]
   },
+  "without_memory": {
+    "pane": "billing",
+    "item": "installation",
+    "before": "Ravi in Sales has told Nimbus that installation is free. Only Ravi's own chat knows."
+  },
   "beats": [
     {
       "title": "Ravi promises free installation",
