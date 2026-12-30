@@ -32,12 +32,14 @@ ORG = OrgSpec(
         AgentSpec("sales-agent", "Sales agent", "sales", "SALES_TOKEN", "A sales rep asks it, or a customer's email"),
         AgentSpec("support-agent", "Customer care agent", "support", "SUPPORT_TOKEN", "A customer calls with a problem"),
         AgentSpec("billing-agent", "Finance agent", "finance", "BILLING_TOKEN",
-                  "The Monday invoice run, an overdue invoice, or the finance lead"),
+                  "The Monday invoice run, an overdue invoice, or the finance lead", rights=("billing",)),
         AgentSpec(
             "install-agent", "Installation agent", "installation", "INSTALL_TOKEN",
             "The installation lead asks it", rights=("install_areas",),
         ),
         AgentSpec("auditor", "Auditor", "audit", "AUDITOR_TOKEN", "An auditor asks it", read_only=True),
+        # Joins during the demo: it has no token until the Agents page makes one, so until then nobody can use it.
+        AgentSpec("warranty-agent", "Warranty agent", "support", "WARRANTY_TOKEN", "A customer reports a fault under warranty"),
     ),
 )
 

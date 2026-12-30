@@ -64,7 +64,7 @@ def test_demo_prompt_uses_internet_file_and_screen_in_one_run(mcp, tmp_path):
     assert called == ["pincode_lookup", "install_area_read", "memory_check", "commitment_record", "show_memory"]
     results = {e["tool"]: e["result"] for e in events if e["kind"] == "tool_result"}
     assert results["pincode_lookup"]["installs"] is True
-    assert results["show_memory"]["screen_url"].endswith("/screens/customer/cust-nimbus")
+    assert results["show_memory"]["screen_url"].endswith("/answer/cust-nimbus")
     assert "view" not in results["show_memory"]  # the model sees the short summary, not the whole app
     # The runner added a request_id to the write.
     rec = next(e for e in events if e["kind"] == "tool_call" and e["tool"] == "commitment_record")

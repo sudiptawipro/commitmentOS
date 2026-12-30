@@ -56,7 +56,8 @@ def _person_text(value, key=""):
 def test_every_pane_uses_the_one_name_for_its_team():
     panes = {p["id"]: p for p in load_config()["panes"]}
     assert set(panes) == set(TEAMS)
-    agents = {a.team: a.name for a in ORG.agents}
+    # The Warranty agent has no pane: it joins from the Agents page.
+    agents = {a.team: a.name for a in ORG.agents if a.id != "warranty-agent"}
     teams = {t.id: t for t in ORG.teams}
     team_of_pane = {"sales": "sales", "support": "support", "billing": "finance",
                     "install": "installation", "auditor": "audit"}
