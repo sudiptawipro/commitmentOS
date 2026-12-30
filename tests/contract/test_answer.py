@@ -95,3 +95,17 @@ def test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen(mcp):
                                                    "happens_when": "tomorrow"})
     for path in (f"/answer/item/{made['commitment']['id']}", "/answer/report/cust-nimbus"):
         assert "{{ token }}" not in mcp.http("GET", path).text
+
+
+@pytest.mark.parametrize("offices, said, place", [
+    # What India Post really returns for 560034: the shortest name is the wrong neighbourhood.
+    (["Agara", "Koramangala", "Koramangala I Block", "St. John's Medical College"], "", "Koramangala"),
+    (["Agara", "Koramangala", "Koramangala I Block"], "Free installation in Agara", "Agara"),
+    (["Museum Road", "Vidhana Soudha"], "Free installation on the 40-oven order", "Bangalore"),
+    (["HSR Layout"], "", "HSR Layout"),
+    ([], "", "Bangalore"),
+])
+def test_the_proof_names_the_right_place(offices, said, place):
+    from commitmentos_accounts.answer import _place
+
+    assert _place(offices, "Bangalore", said) == place
