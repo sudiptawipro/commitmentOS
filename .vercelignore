@@ -1,0 +1,13 @@
+# What never leaves this machine when deploying. Vercel's upload did not skip .env.hosted without this file.
+.env
+.env.*
+!.env.example
+.vercel
+.git
+.venv
+.cache
+.pytest_cache
+__pycache__
+node_modules
+data
+logs

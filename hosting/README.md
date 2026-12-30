@@ -21,7 +21,8 @@ An empty database is filled with the Ovenly demo on the first request. A databas
 2. Run `python3 hosting/make_env.py`. It writes `.env.hosted`, which git ignores.
 3. Copy the four `NEO4J_` values from the credentials file into `.env.hosted`.
 4. In the Vercel project, open Settings, Environment Variables, and paste the whole file.
-5. Deploy, with the function region set close to the database's region. One tool call makes several database trips, so distance adds up.
+5. Turn on Vercel Authentication for all deployments, unless the address is meant to be open. `.vercelignore` keeps the settings files out of the upload; check `npx vercel deploy --dry` lists no `.env` file before a first deployment from a new machine.
+6. Deploy, with the function region set close to the database's region. One tool call makes several database trips, so distance adds up.
 
 ## Limits to know
 
