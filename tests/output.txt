@@ -1,4 +1,4 @@
-CommitmentOS test run: 194 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 197 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_the_screens_open_on_the_server_the_console_talks_to
@@ -178,14 +178,17 @@ PASSED  tests/contract/test_tool_contracts.py::test_hints_say_what_reads_and_wha
 PASSED  tests/contract/test_tool_contracts.py::test_every_result_fits_the_tools_output_schema[memory]
 PASSED  tests/controlplane/test_onboard.py::test_write_env_changes_only_the_token_lines
 PASSED  tests/controlplane/test_onboard.py::test_write_env_starts_from_the_example_when_there_is_no_env
-PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it
+PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_its_own_token_and_the_same_one_every_time
+PASSED  tests/controlplane/test_onboard.py::test_the_example_settings_hold_the_same_demo_tokens_and_a_real_token_stays_hidden
+PASSED  tests/controlplane/test_onboard.py::test_the_page_can_show_each_step_as_it_runs
 PASSED  tests/controlplane/test_onboard.py::test_a_token_that_maps_to_the_wrong_agent_is_not_shown_as_connected
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_stops_before_touching_env_when_the_ports_are_taken
 PASSED  tests/controlplane/test_onboard.py::test_the_warranty_agent_joins_later_and_only_the_server_starts_again
 PASSED  tests/controlplane/test_onboard.py::test_another_website_cannot_make_tokens
 PASSED  tests/controlplane/test_onboard.py::test_the_launcher_tells_the_portal_where_this_program_is_and_keeps_an_in_memory_server
-PASSED  tests/controlplane/test_onboard.py::test_setup_gives_the_tokens_in_full_only_once
+PASSED  tests/controlplane/test_onboard.py::test_setup_from_the_page_connects_every_agent
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_shows_the_topics_the_memory_really_keeps
+PASSED  tests/controlplane/test_onboard.py::test_the_architecture_page_opens_from_the_customers_page
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

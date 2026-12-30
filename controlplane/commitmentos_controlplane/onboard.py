@@ -2,7 +2,9 @@
 
 What "Set up Ovenly" does, in order:
 
-1. Makes a fresh token for each of Ovenly's agents and for Lata, the auditor.
+1. Gives each of Ovenly's agents, Lata the auditor and each department head a token of their own.
+   These are fixed demo values, the same on every try, so a retake needs nothing new typed or copied.
+   They are safe only because the server listens on this computer alone.
 2. Writes them into .env, the file the server, the console and the Claude Desktop connector already read.
    Every other line of .env stays as it was.
 3. Starts the shared memory from a blank slate with the Ovenly pack (`ovenly reset`).
@@ -19,7 +21,6 @@ Nothing in the core changes. The core still maps tokens from the environment, as
 from __future__ import annotations
 
 import os
-import secrets
 import socket
 import subprocess
 import sys
@@ -62,17 +63,43 @@ FIRST_CALLS: tuple[tuple[str, dict[str, Any]], ...] = (
 )
 
 
-def new_token() -> str:
-    """A long random token. The prefix makes a leaked one easy to spot in logs."""
-    return "cos_live_" + secrets.token_urlsafe(24)
+@dataclass(frozen=True)
+class HeadSlot:
+    env: str
+    name: str
+    approves: str
 
 
-def new_tokens() -> dict[str, str]:
-    return {slot.env: new_token() for slot in AGENTS}
+HEADS: tuple[HeadSlot, ...] = (
+    HeadSlot("SALES_HEAD_TOKEN", "Sales head", "beats 1 and 7"),
+    HeadSlot("SUPPORT_HEAD_TOKEN", "Customer care head", "beat 3"),
+    HeadSlot("FINANCE_HEAD_TOKEN", "Finance head", ""),
+    HeadSlot("INSTALL_LEAD_TOKEN", "Installation lead", ""),
+)
+
+# Demo values, for one computer only. The server tells callers apart by token, so each needs its own.
+DEMO_TOKENS: dict[str, str] = {
+    "SALES_TOKEN": "sales-123",
+    "SUPPORT_TOKEN": "care-123",
+    "BILLING_TOKEN": "finance-123",
+    "INSTALL_TOKEN": "install-123",
+    "AUDITOR_TOKEN": "auditor-123",
+    "WARRANTY_TOKEN": "warranty-123",
+    "SALES_HEAD_TOKEN": "sales-head-123",
+    "SUPPORT_HEAD_TOKEN": "care-head-123",
+    "FINANCE_HEAD_TOKEN": "finance-head-123",
+    "INSTALL_LEAD_TOKEN": "install-lead-123",
+}
+
+
+def setup_tokens() -> dict[str, str]:
+    """Everyone's token except the Warranty agent's, which joins later."""
+    return {slot.env: DEMO_TOKENS[slot.env] for slot in (*AGENTS, *HEADS)}
 
 
 def mask(token: str) -> str:
-    return token[:9] + "•" * 12 + token[-4:]
+    """Hide a real token. A demo value is in the README, so hiding it would only pretend it is a secret."""
+    return token if token in DEMO_TOKENS.values() else token[:9] + "•" * 12 + token[-4:]
 
 
 def write_env(path: Path, values: dict[str, str], example: Path | None = None) -> None:
@@ -223,9 +250,10 @@ class Onboarding:
     whoami: Whoami = whoami_over_mcp
     call_tools: CallTools = call_over_mcp
     tokens: dict[str, str] = field(default_factory=dict)
-    shown: bool = False
     done: bool = False
     step: int = 0  # which of the page's four steps is running, 0 when none is
+    took: dict[int, float] = field(default_factory=dict)  # seconds each finished step really took
+    _since: float = field(default=0.0, repr=False)
     _busy: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def __post_init__(self) -> None:
@@ -233,7 +261,7 @@ class Onboarding:
             self.launcher = Launcher(self.repo)
 
     def onboard(self) -> dict[str, Any]:
-        """Run the whole setup. Returns the tokens in full only this once."""
+        """Run the whole setup."""
         if not self._busy.acquire(blocking=False):
             return {"ok": False, "message": "A setup is already running. Give it a moment."}
         try:
@@ -242,36 +270,46 @@ class Onboarding:
             self.step = 0
             self._busy.release()
 
+    def _begin(self, step: int) -> None:
+        now = time.monotonic()
+        if self.step and self.step != step:
+            self.took[self.step] = round(now - self._since, 1)
+        self.step, self._since = step, now
+
     def _onboard(self) -> dict[str, Any]:
-        self.done, self.step = False, 1
+        self.done, self.took, self.tokens = False, {}, {}
+        self._begin(1)
         self.launcher.stop()
         busy = self.launcher.blocked_ports()
         if busy:
             return {"ok": False, "message": (
                 "Something is already running on port " + " and ".join(str(p) for p in busy) + ". Stop "
                 "`uv run ovenly serve` and `uv run console` in your terminals, then press Set up again. "
-                "This page starts both for you, with the new tokens.")}
-        tokens = new_tokens() | {JOINER.env: ""}  # the Warranty agent joins later, so its line is emptied
+                "This page starts both for you.")}
+        tokens = setup_tokens() | {JOINER.env: ""}  # the Warranty agent joins later, so its line is emptied
         write_env(self.repo / ".env", tokens, example=self.repo / ".env.example")
+        self.tokens = tokens
         try:
-            self.step = 2
+            self._begin(2)
             self.launcher.reset(tokens)
-            self.step = 3
+            self._begin(3)
             self.launcher.start(tokens)
         except RuntimeError as err:
             self.launcher.stop()
+            self.tokens = {}
             return {"ok": False, "message": str(err)}
-        self.tokens, self.shown, self.done = tokens, True, True
+        self._begin(4)
+        self.done = True
         return {"ok": True, "endpoint": self.url, "agents": self.agents(full=True)}
 
     def join(self) -> dict[str, Any]:
-        """Let the Warranty agent in: a token of its own, and a server that knows it. Shown in full only here."""
+        """Let the Warranty agent in: a token of its own, and a server that knows it."""
         if not self._busy.acquire(blocking=False):
             return {"ok": False, "message": "Another change is still running. Give it a moment."}
         try:
             if not self.done:
                 return {"ok": False, "message": "Set up Ovenly first."}
-            token = new_token()
+            token = DEMO_TOKENS[JOINER.env]
             tokens = {**self.tokens, JOINER.env: token}
             try:
                 self.launcher.restart_server(tokens)
@@ -309,6 +347,10 @@ class Onboarding:
                  "client": s.client, "token": (self.tokens.get(s.env, "") if full else mask(self.tokens[s.env]))
                  if s.env in self.tokens else ""} for s in AGENTS]
 
+    def heads(self) -> list[dict[str, Any]]:
+        """What each department head types to approve or decline."""
+        return [{"name": h.name, "approves": h.approves, "token": mask(self.tokens[h.env])} for h in HEADS if self.tokens.get(h.env)]
+
     async def check(self) -> list[dict[str, Any]]:
         """whoami with each new token. A row is connected only if the server names the right agent."""
         rows = []
@@ -330,5 +372,5 @@ class Onboarding:
         return rows
 
     def state(self) -> dict[str, Any]:
-        return {"done": self.done, "step": self.step, "endpoint": self.url, "agents": self.agents() if self.done else
-                [dict(a, token="") for a in self.agents()], "joiner": self.joiner()}
+        return {"done": self.done, "step": self.step, "took": dict(self.took), "endpoint": self.url, "agents": self.agents(),
+                "heads": self.heads(), "joiner": self.joiner()}

@@ -74,7 +74,10 @@ def waiting_on(memory: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def mask(token: str) -> str:
-    """Enough of a token to tell two apart, and no more."""
+    """Enough of a token to tell two apart, and no more. The laptop's demo values (sales-123) are in the README,
+    so they show as they are, the same as on the setup page."""
+    if len(token) < 24 and token.endswith("-123"):
+        return token
     return "" if not token else "••••••••" + (token[-4:] if len(token) >= 24 else "")
 
 

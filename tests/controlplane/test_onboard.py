@@ -20,7 +20,7 @@ from commitmentos.store import MemoryStore
 from commitmentos_accounts.app import build_server
 from commitmentos_accounts.seed import seed
 from commitmentos_controlplane.app import build_app
-from commitmentos_controlplane.onboard import AGENTS, JOINER, Launcher, Onboarding, mask, write_env
+from commitmentos_controlplane.onboard import AGENTS, DEMO_TOKENS, JOINER, Launcher, Onboarding, mask, write_env
 
 
 class FakeLauncher:
@@ -96,7 +96,7 @@ def test_write_env_starts_from_the_example_when_there_is_no_env(tmp_path: Path) 
     assert (tmp_path / ".env").read_text() == "NEO4J_PASSWORD=x\nSALES_TOKEN=fresh\n"
 
 
-def test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it(tmp_path: Path) -> None:
+def test_onboarding_gives_each_agent_its_own_token_and_the_same_one_every_time(tmp_path: Path) -> None:
     (tmp_path / ".env").write_text("GEMINI_API_KEY=abc\nSALES_TOKEN=change-me-sales\n")
     launcher = FakeLauncher()
     ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher))
@@ -105,7 +105,7 @@ def test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it(tmp_
 
     assert result["ok"] and launcher.calls == ["stop", "reset", "start"]
     tokens = {a["env"]: a["token"] for a in result["agents"]}
-    assert len(set(tokens.values())) == len(AGENTS) and all(t.startswith("cos_live_") for t in tokens.values())
+    assert len(set(tokens.values())) == len(AGENTS) and tokens["SALES_TOKEN"] == "sales-123"
     env = (tmp_path / ".env").read_text()
     assert "GEMINI_API_KEY=abc" in env and "change-me-sales" not in env
     assert all(f"{k}={v}" in env for k, v in tokens.items())
@@ -114,9 +114,40 @@ def test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it(tmp_
     assert [r["ok"] for r in rows] == [True] * len(AGENTS)
     assert rows[-1]["detail"] == "whoami answered: auditor, reads only"
 
-    # After the first answer, the page only ever gets masked tokens back.
-    later = ob.state()["agents"]
-    assert all(a["token"] == mask(tokens[a["env"]]) for a in later)
+    # The heads' sign-ins are fixed too, and a retake changes none of them.
+    assert "SALES_HEAD_TOKEN=sales-head-123" in env
+    assert {a["env"]: a["token"] for a in ob.onboard()["agents"]} == tokens
+    assert (tmp_path / ".env").read_text() == env
+
+
+def test_the_example_settings_hold_the_same_demo_tokens_and_a_real_token_stays_hidden() -> None:
+    """Starting by hand and starting with one click give the same sign-ins."""
+    from dotenv import dotenv_values
+
+    example = dotenv_values(Path(__file__).resolve().parents[2] / ".env.example")
+    assert {k: v for k, v in DEMO_TOKENS.items() if k != JOINER.env} == {k: example[k] for k in DEMO_TOKENS if k != JOINER.env}
+    assert len(set(DEMO_TOKENS.values())) == len(DEMO_TOKENS)  # the server tells callers apart by token
+    real = "cos_live_" + "x" * 32
+    assert mask("sales-123") == "sales-123" and real not in mask(real) and "•" in mask(real)
+
+
+def test_the_page_can_show_each_step_as_it_runs(tmp_path: Path) -> None:
+    seen: list[dict[str, Any]] = []
+
+    class Watched(FakeLauncher):
+        def reset(self, tokens: dict[str, str]) -> None:
+            seen.append(ob.state())
+
+        def start(self, tokens: dict[str, str]) -> None:
+            seen.append(ob.state())
+            super().start(tokens)
+
+    ob = Onboarding(repo=tmp_path, launcher=Watched())
+    ob.onboard()
+    assert [s["step"] for s in seen] == [2, 3] and not any(s["done"] for s in seen)
+    assert seen[0]["agents"][0]["token"] == "sales-123" and list(seen[1]["took"]) == [1, 2]
+    assert [h["name"] for h in seen[0]["heads"] if h["approves"]] == ["Sales head", "Customer care head"]
+    assert ob.state()["done"] and ob.state()["step"] == 0
 
 
 def test_a_token_that_maps_to_the_wrong_agent_is_not_shown_as_connected(tmp_path: Path) -> None:
@@ -156,7 +187,7 @@ def test_the_warranty_agent_joins_later_and_only_the_server_starts_again(tmp_pat
     assert f"Bearer {got['token']}" in got["command"] and got["command"].startswith("claude mcp add --transport http")
     assert {k: v for k, v in ob.tokens.items() if k != JOINER.env} == {k: v for k, v in before.items() if k != JOINER.env}
     assert f"WARRANTY_TOKEN={got['token']}" in (tmp_path / ".env").read_text()
-    assert ob.state()["joiner"]["token"] == mask(got["token"]) and got["token"] not in json.dumps(ob.state())
+    assert got["token"] == "warranty-123" and ob.state()["joiner"]["joined"]
 
     calls = anyio.run(ob.first_calls)["calls"]
     assert calls[0]["result"]["agent"] == "warranty-agent" and calls[1]["result"]["ok"]
@@ -184,7 +215,7 @@ def test_the_launcher_tells_the_portal_where_this_program_is_and_keeps_an_in_mem
         launcher.restart_server({"COMMITMENTOS_STORE": "memory"})
 
 
-def test_setup_gives_the_tokens_in_full_only_once(tmp_path: Path) -> None:
+def test_setup_from_the_page_connects_every_agent(tmp_path: Path) -> None:
     launcher = FakeLauncher()
     ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher))
     with TestClient(build_app(ob)) as client:
@@ -192,9 +223,6 @@ def test_setup_gives_the_tokens_in_full_only_once(tmp_path: Path) -> None:
         assert "No customers yet" in page and "Set up Ovenly" in page  # it starts empty
         first = client.post("/api/onboard").json()
         assert first["ok"] and first["desktop"]["mcpServers"]["commitmentos-auditor"]["args"][-2:] == ["--as", "auditor"]
-        full = {a["env"]: a["token"] for a in first["agents"]}
-        again = client.get("/api/state").json()
-        assert all("•" in a["token"] and a["token"] != full[a["env"]] for a in again["agents"])
         assert all(r["ok"] for r in client.get("/api/check").json()["rows"])
 
 
@@ -218,3 +246,14 @@ def test_onboarding_shows_the_topics_the_memory_really_keeps():
     assert [k for k, _ in shown] == [k for k in KINDS if k != "note"]
     assert "note" in ready[0]["also"]
     assert len(companies) > 1 and all(c["topics"] and t["example"] for c in companies for t in c["topics"])
+
+
+def test_the_architecture_page_opens_from_the_customers_page() -> None:
+    """It starts with one simple picture and names all 14 tools' server, never a tool count that has drifted."""
+    from commitmentos.store import MemoryStore as Store
+
+    with TestClient(build_app(Onboarding(launcher=FakeLauncher()))) as client:
+        assert 'href="/architecture"' in client.get("/").text
+        page = client.get("/architecture").text
+    tools = anyio.run(build_server(Store()).mcp.list_tools)
+    assert f"{len(tools)} tools" in page and "let at = 1" in page
