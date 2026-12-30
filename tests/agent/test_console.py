@@ -30,6 +30,14 @@ def test_pages_and_static_files(tmp_path):
         assert client.get(bad).status_code == 404
 
 
+def test_the_screens_open_on_the_server_the_console_talks_to(monkeypatch):
+    path = "/screens/customer/cust-nimbus"
+    monkeypatch.delenv("COMMITMENTOS_URL", raising=False)
+    assert Console(load_config(), runner=_FakeRunner()).config["screens_url"] == f"http://localhost:8765{path}"
+    monkeypatch.setenv("COMMITMENTOS_URL", "http://127.0.0.1:18965/mcp")
+    assert Console(load_config(), runner=_FakeRunner()).config["screens_url"] == f"http://localhost:18965{path}"
+
+
 def test_run_logs_are_summed_up_for_insights(tmp_path):
     log = tmp_path / "run-20261228-120000-abc123.jsonl"
     events = [
