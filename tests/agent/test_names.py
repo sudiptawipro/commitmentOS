@@ -44,6 +44,7 @@ UI_FILES = [
     "packs/accounts/commitmentos_accounts/decision.py",
     "packs/accounts/commitmentos_accounts/report.py",
     "controlplane/commitmentos_controlplane/page.html",
+    "controlplane/commitmentos_controlplane/architecture.html",
     "README.md",
 ]
 

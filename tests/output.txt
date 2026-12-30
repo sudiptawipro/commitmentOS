@@ -1,6 +1,9 @@
-CommitmentOS test run: 192 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 200 passed, 0 failed (in-memory store, no model, no network)
 
+PASSED  tests/agent/test_alone.py::test_the_same_agent_without_memory_charges_what_was_promised_free
+PASSED  tests/agent/test_alone.py::test_each_try_starts_from_a_fresh_copy
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
+PASSED  tests/agent/test_console.py::test_the_screens_open_on_the_server_the_console_talks_to
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
 PASSED  tests/agent/test_console.py::test_a_reload_keeps_every_chat_and_never_resets_the_memory
 PASSED  tests/agent/test_console.py::test_every_pane_reads_like_a_person_and_offers_its_beats
@@ -18,6 +21,7 @@ PASSED  tests/agent/test_names.py::test_the_beats_name_teams_the_same_way
 PASSED  tests/agent/test_names.py::test_the_page_and_the_server_agree_on_what_counts_as_blocked_by_a_rule
 PASSED  tests/agent/test_runner.py::test_demo_prompt_uses_internet_file_and_screen_in_one_run[memory]
 PASSED  tests/agent/test_runner.py::test_a_screen_drawn_before_the_last_write_is_drawn_again[memory]
+PASSED  tests/agent/test_runner.py::test_a_reply_that_repeats_the_instructions_is_asked_for_again[memory]
 PASSED  tests/agent/test_runner.py::test_refusal_next_action_is_followed_before_reply[memory]
 PASSED  tests/agent/test_runner.py::test_retryable_error_is_retried[memory]
 PASSED  tests/agent/test_runner.py::test_lost_reply_is_retried_and_replayed[memory]
@@ -47,6 +51,7 @@ PASSED  tests/contract/test_answer.py::test_sales_gets_the_answer_after_its_prom
 PASSED  tests/contract/test_answer.py::test_without_a_promise_the_answer_page_is_the_shared_memory[memory]
 PASSED  tests/contract/test_answer.py::test_the_pincode_box_answers_in_plain_words[memory]
 PASSED  tests/contract/test_answer.py::test_the_auditor_gets_a_report_filled_from_the_graph[memory]
+PASSED  tests/contract/test_answer.py::test_the_report_ends_on_figures_worked_out_from_the_memory[memory]
 PASSED  tests/contract/test_answer.py::test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen[memory]
 PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices0--Koramangala]
 PASSED  tests/contract/test_answer.py::test_the_proof_names_the_right_place[offices1-Free installation in Agara-Agara]
@@ -176,14 +181,17 @@ PASSED  tests/contract/test_tool_contracts.py::test_hints_say_what_reads_and_wha
 PASSED  tests/contract/test_tool_contracts.py::test_every_result_fits_the_tools_output_schema[memory]
 PASSED  tests/controlplane/test_onboard.py::test_write_env_changes_only_the_token_lines
 PASSED  tests/controlplane/test_onboard.py::test_write_env_starts_from_the_example_when_there_is_no_env
-PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it
+PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_its_own_token_and_the_same_one_every_time
+PASSED  tests/controlplane/test_onboard.py::test_the_example_settings_hold_the_same_demo_tokens_and_a_real_token_stays_hidden
+PASSED  tests/controlplane/test_onboard.py::test_the_page_can_show_each_step_as_it_runs
 PASSED  tests/controlplane/test_onboard.py::test_a_token_that_maps_to_the_wrong_agent_is_not_shown_as_connected
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_stops_before_touching_env_when_the_ports_are_taken
 PASSED  tests/controlplane/test_onboard.py::test_the_warranty_agent_joins_later_and_only_the_server_starts_again
 PASSED  tests/controlplane/test_onboard.py::test_another_website_cannot_make_tokens
 PASSED  tests/controlplane/test_onboard.py::test_the_launcher_tells_the_portal_where_this_program_is_and_keeps_an_in_memory_server
-PASSED  tests/controlplane/test_onboard.py::test_setup_gives_the_tokens_in_full_only_once
+PASSED  tests/controlplane/test_onboard.py::test_setup_from_the_page_connects_every_agent
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_shows_the_topics_the_memory_really_keeps
+PASSED  tests/controlplane/test_onboard.py::test_the_architecture_page_opens_from_the_customers_page
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

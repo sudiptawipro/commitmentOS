@@ -109,7 +109,7 @@ def test_plugin_holds_the_connection_and_the_skill_but_no_token():
     assert "PERMISSION_DENIED_READ_ONLY" in skill
     for path in PLUGIN.rglob("*"):
         if path.is_file():
-            assert "change-me" not in path.read_text() and "t-auditor" not in path.read_text(), path
+            assert "auditor-123" not in path.read_text() and "t-auditor" not in path.read_text(), path
 
 
 def test_the_auditor_sees_what_was_closed_with_who_when_and_why(mcp):

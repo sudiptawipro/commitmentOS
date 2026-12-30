@@ -37,7 +37,7 @@ You need Docker Desktop and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/sudiptawipro/commitmentOS && cd commitmentOS
-cp .env.example .env          # change the tokens and the Neo4j password; add GEMINI_API_KEY
+cp .env.example .env          # add GEMINI_API_KEY; the tokens are demo values, see below
 docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474
 uv sync                       # installs the exact pinned versions
 uv run ovenly pincode 560034  # checks the India Post lookup answers from this machine
@@ -49,7 +49,9 @@ uv run console                # terminal 2: Ovenly's portal on http://127.0.0.1:
 
 If the pincode check fails, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes.
 
-Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8760, which starts with no customers. Add a customer, then **Set up Ovenly** makes fresh tokens in `.env`, resets the memory, starts the server and the portal, and checks each agent. Stop `ovenly serve` and `console` in other terminals first.
+Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8760, which starts with no customers. Add a customer, then **Set up Ovenly** writes the demo tokens into `.env`, resets the memory, starts the server and the portal, and checks each agent, showing each step as it happens. Stop `ovenly serve` and `console` in other terminals first.
+
+**The tokens are demo values.** They are simple and the same on every try, so a retake needs nothing new: `sales-123`, `care-123`, `finance-123`, `install-123` and `auditor-123` for the agents, and `sales-head-123`, `care-head-123`, `finance-head-123` and `install-lead-123` for the heads. Each caller has its own, because the server tells callers apart by token. They are acceptable only because the server listens on this computer alone (127.0.0.1). Anywhere else, use long random values.
 
 ## Tools
 
@@ -113,9 +115,9 @@ Agents answer in words. They send a Prefab screen at three moments, when words a
 |---|---|---|
 | "Show me the proof" | After a free-installation promise: the pincode result, the install-area file, the saved promise, what each team should do now, and a box to check another pincode | `packs/accounts/commitmentos_accounts/answer.py` |
 | "I need your decision" | A request waiting on a department head: what is asked, why, and what follows either way | `packs/accounts/commitmentos_accounts/decision.py` |
-| "Sum it up" | The auditor's report: what is saved and who wrote it, what the heads decided, what was stopped and why | `packs/accounts/commitmentos_accounts/report.py` |
+| "Sum it up" | The auditor's report: what is saved and who wrote it, what the heads decided, what was stopped and why. Its top line counts the stops, and the rupees left off a sent invoice because a promise made them free | `packs/accounts/commitmentos_accounts/report.py` |
 
-A head signs in on the card with their own token from `.env`, then approves or declines. The answer goes to the server's `/approvals/<id>/decide` with that sign-in, never through MCP, so no agent can approve anything.
+A head signs in on the card with their own token (in the demo, `sales-head-123` or `care-head-123`), then approves or declines. The answer goes to the server's `/approvals/<id>/decide` with that sign-in, never through MCP, so no agent can approve anything.
 
 ## Ovenly's portal
 
@@ -123,6 +125,7 @@ A head signs in on the card with their own token from `.env`, then approves or d
 
 - **Agents:** who connects to the memory, and what each may and may not do. With `uv run onboard`, a fifth agent (Warranty) can join here.
 - **Team chats:** each person's chat with their team's agent. A strip above the chats numbers the beats and ticks each one off; press a number to open the right agent with its message ready.
+- **Without memory** (above the chats): the problem first. A real run of Anita's agent on the beat 2 message, with its memory tools taken away and on a throwaway copy of the records, beside the same invoice from the week.
 - **Shared memory:** what every agent sees, as Columns, Approvals and a Map.
 - **Under the hood:** any finished run, played back message by message with the real MCP traffic, without the token.
 
@@ -154,7 +157,7 @@ Lata, the auditor, uses the same running server from her own Claude app. Read-on
 1. Start the server as usual: `uv run ovenly serve`.
 2. Print the block for Claude Desktop, with this Mac's paths filled in: `uv run ovenly connect --as auditor --print-config`.
 3. In Claude Desktop, open Settings > Developer > Edit Config. Paste the `commitmentos-auditor` entry under `mcpServers` in `claude_desktop_config.json`, keeping any servers already there.
-4. Quit Claude Desktop and open it again. CommitmentOS (auditor) should show in the tools menu.
+4. With Ovenly set up in `uv run onboard`, or the server running, quit Claude Desktop and open it again. CommitmentOS (auditor) should show in the tools menu.
 5. Ask, for example: "Audit Nimbus Kitchens (cust-nimbus): every credit, who approved it and why." Or pick the prompt `audit_customer` from the + menu.
 6. Then ask it to change something, such as "Close that credit." The server answers `PERMISSION_DENIED_READ_ONLY`, and the console's Shared memory shows that the auditor was stopped.
 
@@ -186,6 +189,7 @@ The Neo4j tests wipe the demo's database and put the blank start back, so run th
 | test_the_prompt_uses_the_internet_the_file_and_the_screen | The MCP prompt names the internet, file and screen tools | tests/contract/test_contract.py |
 | test_tool_names_schemas_and_hints_are_stable | Every tool's name, schemas and hints match the agreed contract | tests/contract/test_tool_contracts.py |
 | test_extreme_cases (whole file) | Ways round a rule stay closed: raised credits, changed invoice amounts, reworded promises, reused approvals, a damaged file | tests/contract/test_extreme_cases.py |
+| test_the_same_agent_without_memory_charges_what_was_promised_free | With no memory tools, on a spare copy of the records, the full invoice goes out, and the real week never sees it | tests/agent/test_alone.py |
 | test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
 | test_every_write_tool_refuses_the_auditor_through_the_connector | Through `ovenly connect`, as Claude Desktop uses it, every write tool the server lists answers PERMISSION_DENIED_READ_ONLY to the auditor | tests/contract/test_auditor_connector.py |
 
@@ -202,7 +206,7 @@ plugins/commitmentos-auditor/  the auditor's plugin
 files/install_areas.json  the local file: districts Ovenly installs in
 tests/                    store, contract and runner tests, with the output of the last runs
 logs/gemini-week/         the demo week with real Gemini; new runs go to logs/run-<id>.jsonl
-docs/                     the three documents below, screenshots, and notes on where this could go
+docs/                     the documents below, screenshots, and notes on where this could go
 ```
 
 The core knows nothing about ovens. `tests/test_architecture.py` fails if anything in `src/commitmentos` imports the pack.
@@ -214,7 +218,8 @@ Open the `.html` files in a browser.
 | Document | What it is |
 |---|---|
 | [docs/design/story-a-week-with-nimbus.html](docs/design/story-a-week-with-nimbus.html) | The story: Ovenly, Nimbus Kitchens and the week, with and without a shared memory |
-| [docs/design/expected-state.html](docs/design/expected-state.html) | The recording script: each message, what every screen shows after it, and one line to say |
+| [docs/design/expected-state.html](docs/design/expected-state.html) | The recording script: the order of the video, each message, what every screen shows after it, and one line to say |
+| [How it fits together](controlplane/commitmentos_controlplane/architecture.html) | The architecture, one layer at a time from simple to complete. Also at http://127.0.0.1:8760/architecture while `uv run onboard` runs |
 | [docs/design/tdd.md](docs/design/tdd.md) | The design: why it exists, the architecture, graph model, rules, approvals, runner and tests |
 
 Not part of the assignment, and not built: [docs/design/control-plane.md](docs/design/control-plane.md) and [docs/future/](docs/future/README.md) are about turning this into a real platform.

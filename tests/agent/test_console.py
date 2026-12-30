@@ -22,11 +22,20 @@ def test_pages_and_static_files(tmp_path):
     client = TestClient(_console(tmp_path).app())
     for path, words in (("/", "Runs on CommitmentOS"), ("/insights", "Patterns across agents"),
                         ("/static/console.js", "showView"), ("/static/wire.js", "CosWire"), ("/static/agents.js", "CosAgents"),
-                        ("/static/map.js", "CosMap"), ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
+                        ("/static/map.js", "CosMap"), ("/static/alone.js", "CosAlone"),
+                        ("/static/steps.js", "CosSteps"), ("/static/theme.css", "--clay")):
         resp = client.get(path)
         assert resp.status_code == 200 and words in resp.text, path
     for bad in ("/static/console.py", "/static/.env", "/static/nope.js"):
         assert client.get(bad).status_code == 404
+
+
+def test_the_screens_open_on_the_server_the_console_talks_to(monkeypatch):
+    path = "/screens/customer/cust-nimbus"
+    monkeypatch.delenv("COMMITMENTOS_URL", raising=False)
+    assert Console(load_config(), runner=_FakeRunner()).config["screens_url"] == f"http://localhost:8765{path}"
+    monkeypatch.setenv("COMMITMENTOS_URL", "http://127.0.0.1:18965/mcp")
+    assert Console(load_config(), runner=_FakeRunner()).config["screens_url"] == f"http://localhost:18965{path}"
 
 
 def test_run_logs_are_summed_up_for_insights(tmp_path):
@@ -230,6 +239,8 @@ def test_the_agents_page_lets_one_more_agent_in(monkeypatch, tmp_path):
     page = client.get("/api/agents").json()
     assert [a["id"] for a in page["agents"]] == ["sales", "support", "billing", "install", "auditor"]
     assert page["agents"][0]["connected"] and "cos_live_" not in json.dumps(page["agents"])  # tokens stay masked
+    monkeypatch.setenv("SALES_TOKEN", "sales-123")
+    assert client.get("/api/agents").json()["agents"][0]["token"] == "sales-123"  # a demo value shows as it is
     assert page["joiner"]["name"] == "Warranty agent" and not page["joiner"]["joined"]
 
     assert client.post("/api/joiner", headers={"Origin": "http://evil.example"}).status_code == 403
@@ -237,7 +248,7 @@ def test_the_agents_page_lets_one_more_agent_in(monkeypatch, tmp_path):
     got = client.post("/api/joiner", headers={"Origin": "http://127.0.0.1:8766"}).json()
     assert got["ok"] and got["token"] in got["command"]
     after = client.get("/api/agents").json()
-    assert after["joiner"]["joined"] and got["token"] not in json.dumps(after)
+    assert after["joiner"]["joined"] and after["joiner"]["token"] == "warranty-123"  # a demo value, not a secret
     calls = client.post("/api/joiner/first-calls").json()["calls"]
     assert [c["tool"] for c in calls] == ["whoami", "memory_check", "account_hold"] and not calls[2]["result"]["ok"]
 

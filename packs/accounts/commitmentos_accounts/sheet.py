@@ -23,6 +23,7 @@ _CSS = """
 .ans-k{font-size:14px;color:var(--cos-muted)}
 .ans-t{font-family:'Source Serif 4',Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
 .ans-big{font-size:30px;line-height:1.14}.ans-h{font-size:20px;line-height:1.25}
+.ans-sum{font:500 23px/1.3 var(--cos-serif,"Source Serif 4",Georgia,serif);color:light-dark(#9A4A30,#F0A586)}
 .ans-b{font-size:16px;color:var(--cos-ink2)}
 .ans-ev{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
 .ans-ok{color:light-dark(#3E6B4A,#9FCBA6);font-weight:600;font-size:15px}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it fits together · CommitmentOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FAF9F5,#1F1E1D);--panel:light-dark(#FFF,#262624);--soft:light-dark(#F0EEE6,#30302E);--ink:light-dark(#141413,#F0EEE6);--muted:light-dark(#6B6A65,#B0AEA5);--line:light-dark(#D9D5C9,#4A4844);--clay:light-dark(#B85C3F,#E08B6D);--tint:light-dark(#FBEDE6,#43302A);--serif:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif}
+.bar{flex:none;display:flex;align-items:center;gap:12px;height:54px;padding:0 28px;background:#262624;color:#C9C6BA;font-size:15px}.bar b{font:600 19px var(--serif);color:#fff}.bar a{color:#C9C6BA;margin-left:auto}
+main{flex:1;width:100%;max-width:1240px;margin:auto;padding:18px 28px 16px;display:flex;flex-direction:column;gap:8px}
+.head{min-height:92px;display:flex;justify-content:space-between;gap:20px;align-items:flex-start}h1{font:500 32px/1.15 var(--serif);letter-spacing:-.01em;margin:0}.head p{margin:5px 0 0;color:var(--muted);max-width:80ch}
+figure{margin:0}svg{display:block;width:100%;height:auto;max-height:calc(100vh - 244px)}
+.nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button{font:600 15px Figtree,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 16px;min-height:42px;cursor:pointer}button:hover{border-color:var(--muted)}button:disabled{opacity:.45;cursor:default}
+#next{background:#B85C3F;border-color:#B85C3F;color:#fff}:focus-visible{outline:3px solid #D97757;outline-offset:2px}
+.steps{display:flex;gap:6px;margin:0 auto}.steps button{border-radius:999px;padding:6px 13px;font-weight:500;font-size:14px;min-height:36px}.steps [aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.where{display:flex;gap:6px;flex:none}.where [aria-pressed=true]{background:var(--tint);border-color:var(--clay)}
+.box{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.core{fill:var(--tint);stroke:var(--clay)}.zone{fill:var(--soft);opacity:.6}.pill{fill:var(--soft)}
+svg text{fill:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:15px}svg .h{font:500 21px var(--serif)}svg .s{fill:var(--muted);font-size:14px}svg .z{font:600 15px Figtree,sans-serif;fill:var(--clay)}svg .w{font-size:14px;font-weight:600;fill:var(--clay)}
+.arrow{fill:none;stroke:var(--ink);stroke-width:1.8;marker-end:url(#tip);marker-start:none}.both{marker-start:url(#tip)}.web{stroke-dasharray:6 5}
+[data-from]{transition:opacity .45s}.off{opacity:0;pointer-events:none}.new .box{stroke:var(--clay);stroke-width:2.6}.new .arrow{stroke:var(--clay)}
+@media(prefers-reduced-motion:reduce){[data-from]{transition:none}}
+@media(max-width:760px){.head{flex-direction:column}main{padding:16px}.steps{order:3;flex-wrap:wrap;margin:0}figure{overflow-x:auto}svg{min-width:820px;max-height:none}h1{font-size:26px}.bar{padding:0 16px}}
+</style>
+</head>
+<body>
+<div class="bar"><b>CommitmentOS</b><span>How it fits together</span><a href="/">Customers</a></div>
+<main>
+  <div class="head"><div aria-live="polite"><h1 id="title"></h1><p id="text"></p></div><div class="where" id="whereRow" role="group" aria-label="Where it runs"><button type="button" data-mode="laptop">On the laptop</button><button type="button" data-mode="online">Online copy</button></div></div>
+  <figure>
+  <svg viewBox="0 0 1200 520" role="img" aria-labelledby="title text">
+    <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+
+    <g data-from="5"><rect class="zone" x="10" y="98" width="400" height="418" rx="20"/><text class="z" x="30" y="124">Ovenly</text>
+      <rect class="zone" x="480" y="98" width="710" height="418" rx="20"/><text class="z" x="500" y="124">CommitmentOS</text></g>
+
+    <!-- 1: agents and one memory -->
+    <g data-from="1"><rect class="box" x="30" y="140" width="360" height="190" rx="16"/>
+      <g data-from="1" data-to="2"><text class="h" x="52" y="174">A company's AI agents</text>
+        <rect class="pill" x="52" y="196" width="150" height="44" rx="10"/><text x="127" y="223" text-anchor="middle">One for sales</text>
+        <rect class="pill" x="218" y="196" width="150" height="44" rx="10"/><text x="293" y="223" text-anchor="middle">One for finance</text>
+        <rect class="pill" x="52" y="252" width="150" height="44" rx="10"/><text x="127" y="279" text-anchor="middle">One for support</text>
+        <rect class="pill" x="218" y="252" width="150" height="44" rx="10"/><text x="293" y="279" text-anchor="middle">And so on</text></g></g>
+    <g data-from="1"><rect class="box" x="930" y="140" width="240" height="230" rx="16"/><text class="h" x="952" y="174">Shared memory</text>
+      <text x="952" y="204">Promises</text><text x="952" y="228">Who is handling what</text><text x="952" y="252">Decisions and why</text><text x="952" y="276">What was learned</text><text x="952" y="300">Plans</text></g>
+    <g data-from="1" data-to="1"><path class="arrow both" d="M392 235H928"/><text x="660" y="222" text-anchor="middle">Look before acting, write down what others need</text></g>
+
+    <!-- 2: the MCP server between them -->
+    <g data-from="2"><rect class="box core" x="500" y="140" width="290" height="250" rx="16"/><text class="h" x="522" y="174">CommitmentOS server</text>
+      <text x="522" y="206">14 tools, such as:</text><text class="s" x="522" y="229">check the memory, record a promise,</text><text class="s" x="522" y="249">close it, ask a head, show a screen</text>
+      <text x="522" y="284">Rules, checked on every call:</text><text class="s" x="522" y="307">who is calling, may they do this,</text><text class="s" x="522" y="327">does it break a promise or a plan</text></g>
+    <g data-from="2"><path class="arrow both" d="M392 235H498"/><text x="445" y="224" text-anchor="middle">MCP</text>
+      <path class="arrow both" d="M792 235H928"/><text x="860" y="224" text-anchor="middle">Reads, writes</text></g>
+
+    <!-- 3: Ovenly's people and agents -->
+    <g data-from="3"><text class="h" x="52" y="174">Ovenly's portal: four agents</text>
+      <rect class="pill" x="52" y="194" width="150" height="46" rx="10"/><text x="127" y="222" text-anchor="middle">Sales, Ravi</text>
+      <rect class="pill" x="218" y="194" width="150" height="46" rx="10"/><text x="293" y="222" text-anchor="middle">Care, Meera</text>
+      <rect class="pill" x="52" y="250" width="150" height="46" rx="10"/><text x="127" y="278" text-anchor="middle">Finance, Anita</text>
+      <rect class="pill" x="218" y="250" width="150" height="46" rx="10"/><text x="293" y="278" text-anchor="middle">Install, Suresh</text></g>
+    <g data-from="3"><rect class="box" x="30" y="344" width="360" height="74" rx="14"/><text x="52" y="368" font-weight="600">Lata, the auditor, in Claude Desktop</text><text class="s" x="52" y="387" data-where="lata">Same server, over MCP. Reads, never changes</text>
+      <path class="arrow" d="M392 372H440V330H498"/></g>
+    <g data-from="3"><rect class="box" x="30" y="432" width="360" height="74" rx="14"/><text x="52" y="456" font-weight="600">Department heads</text><text class="s" x="52" y="475">Approve or decline on a web page, never over MCP</text>
+      <path class="arrow web" d="M392 462H456V368H498"/></g>
+
+    <!-- 4: what they reach for -->
+    <g data-from="4"><rect class="box" x="30" y="8" width="360" height="62" rx="14"/><text x="52" y="34" font-weight="600">Gemini, the model</text><text class="s" x="52" y="55">Reads the message, picks the next tool</text><path class="arrow both" d="M210 138V72"/></g>
+    <g data-from="4"><rect class="box" x="500" y="8" width="290" height="62" rx="14"/><text x="522" y="34" font-weight="600">India Post, on the internet</text><text class="s" x="522" y="55">Which district is this pincode in?</text><path class="arrow both" d="M645 138V72"/></g>
+    <g data-from="4"><rect class="box" x="930" y="400" width="240" height="106" rx="14"/><text x="952" y="428" font-weight="600">Install areas</text><text class="s" x="952" y="449">Where Ovenly installs</text>
+      <path class="arrow both" d="M792 360H860V440H928"/></g>
+
+    <!-- 5: onboarding -->
+    <g data-from="5"><rect class="box" x="500" y="432" width="290" height="74" rx="14"/><text x="522" y="456" font-weight="600">Customers page: onboarding</text><text class="s" x="522" y="475" data-where="setup">Tokens, empty memory, start, check</text><path class="arrow" d="M645 430V392"/></g>
+
+    <!-- 6: where each part runs -->
+    <g data-from="6"><text class="w" x="52" y="318" data-where="portal"></text><text class="w" x="522" y="370" data-where="server"></text><text class="w" x="952" y="346" data-where="memory"></text><text class="w" x="52" y="406" data-where="claude"></text><text class="w" x="52" y="494" data-where="heads"></text><text class="w" x="952" y="484" data-where="areas"></text><text class="w" x="522" y="494" data-where="customers"></text></g>
+  </svg>
+  </figure>
+  <div class="nav"><button type="button" id="back">Back</button><div class="steps" id="steps" role="group" aria-label="Layers"></div><button type="button" id="next">Next</button></div>
+</main>
+<script>
+// Six layers, simple to complete. Each press adds one, and what is already there stays where it was.
+const LAYERS = [
+  ["The idea", "Many agents, one memory", "Each team's agent remembers only its own chats. A shared memory holds the few things the other teams need to know."],
+  ["The server", "One server stands in front of the memory", "Agents never touch the memory directly. They call tools over MCP, and the server checks the rules before it saves anything."],
+  ["Ovenly", "Ovenly's people and agents use it", "Four team agents and an auditor, each with its own token. When a decision needs a person, a department head answers."],
+  ["The outside", "Agents reach the outside world too", "The model picks the next tool. The server looks up pincodes on the internet and keeps the list of install areas."],
+  ["Onboarding", "Onboarding connects the two sides", "CommitmentOS gives Ovenly's agents their tokens, starts an empty memory, opens the server and the portal, and checks that every agent connects."],
+  ["Where it runs", "", ""],
+];
+// Where each part runs. Say only what has been checked: no head has approved anything online, and Claude can't pass the login.
+const WHERE = {
+  laptop: {title: "In this demo, all of it runs on one laptop", text: "Only Gemini and India Post are outside. The server listens on this laptop alone.",
+    portal: "Laptop, port 8766", server: "Laptop, port 8765", memory: "Neo4j, in Docker", claude: "Laptop", heads: "Laptop, in the browser", areas: "A file on the laptop", customers: "Laptop, port 8760"},
+  online: {title: "The server, the memory and the screens also run online", text: "A separate copy, on free plans and behind a login. It uses long random tokens, not the demo ones.",
+    portal: "Vercel, Singapore", server: "Vercel, Singapore", memory: "Neo4j Aura, Singapore", claude: "Not connected online", heads: "Not tried online yet", areas: "Kept in Neo4j online", customers: "Vercel, Singapore"},
+};
+const $ = id => document.getElementById(id);
+let at = 1, mode = "laptop";
+$("steps").innerHTML = LAYERS.map((l, i) => `<button type="button" data-step="${i + 1}">${i + 1}. ${l[0]}</button>`).join("");
+function draw() {
+  for (const g of document.querySelectorAll("[data-from]")) {
+    const from = +g.dataset.from, to = +(g.dataset.to || 99);
+    g.classList.toggle("off", at < from || at > to);
+    g.classList.toggle("new", at === from && at > 1);
+  }
+  const last = at === LAYERS.length, w = WHERE[mode];
+  $("title").textContent = last ? w.title : LAYERS[at - 1][1];
+  $("text").textContent = last ? w.text : LAYERS[at - 1][2];
+  for (const t of document.querySelectorAll(".w")) t.textContent = w[t.dataset.where];
+  for (const b of $("steps").children) +b.dataset.step === at ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current");
+  $("back").disabled = at === 1; $("next").disabled = last;
+  $("whereRow").style.visibility = last ? "visible" : "hidden";
+  for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === mode);
+}
+const go = n => { at = Math.min(LAYERS.length, Math.max(1, n)); draw(); };
+$("next").onclick = () => go(at + 1);
+$("back").onclick = () => go(at - 1);
+document.addEventListener("click", ev => {
+  const s = ev.target.closest("[data-step]"), m = ev.target.closest("[data-mode]");
+  if (s) go(+s.dataset.step);
+  if (m) { mode = m.dataset.mode; draw(); }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "ArrowRight") go(at + 1); if (ev.key === "ArrowLeft") go(at - 1); });
+draw();
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ dist/
 data/
 logs/*.jsonl
 logs/*.log
+logs/without-memory/
 .cache/
 
 # OS

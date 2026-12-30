@@ -10,9 +10,11 @@ from __future__ import annotations
 import json
 import os
 import threading
+from dataclasses import replace
 from importlib import resources
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
@@ -22,7 +24,7 @@ from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from commitmentos_agent.model import GeminiModel, Model, models_from_env
-from commitmentos_agent.runner import ModelBusy, Pane, Runner
+from commitmentos_agent.runner import MEMORY_TOOLS, ModelBusy, Pane, Runner
 
 
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
@@ -73,18 +75,33 @@ def waiting_on(memory: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def mask(token: str) -> str:
-    """Enough of a token to tell two apart, and no more."""
+    """Enough of a token to tell two apart, and no more. The laptop's demo values (sales-123) are in the README,
+    so they show as they are, the same as on the setup page."""
+    if len(token) < 24 and token.endswith("-123"):
+        return token
     return "" if not token else "••••••••" + (token[-4:] if len(token) >= 24 else "")
+
+
+def screens_url(config: dict[str, Any], server_url: str) -> str:
+    """The screens' address, on the server the console really talks to. COMMITMENTOS_URL can move that one,
+    and a head's card must never open against another server. localhost keeps the heads' sign-in cookies."""
+    url, server = urlsplit(config.get("screens_url") or ""), urlsplit(server_url)
+    if server_url == config["server_url"]:
+        return url.geturl()
+    host = server.netloc.replace("127.0.0.1", "localhost")
+    return urlunsplit((server.scheme, host, url.path, url.query, ""))
 
 
 class Console:
     def __init__(self, config: dict[str, Any], runner: Runner | None = None, model_factory: Any = None) -> None:
         self.config = config
         self.server_url = os.environ.get("COMMITMENTOS_URL", config["server_url"])
+        self.config = {**config, "screens_url": screens_url(config, self.server_url)}
         self.model_factory = model_factory or (lambda: GeminiModel())
         self.runner = runner or Runner(self.server_url, self.model_factory, log_dir=os.environ.get("LOG_DIR", "logs"))
         self.runs: dict[str, dict[str, Any]] = {}
         self.history: list[str] = []  # run keys since the last reset, oldest first
+        self.alone: str | None = None  # the latest "without shared memory" run, never part of the week
         # Set by `uv run onboard`, which starts this console: where to ask for a new agent's token.
         self.control_url = os.environ.get("COMMITMENTOS_CONTROL_URL", "").rstrip("/")
         self.control_client: Any = None  # tests pass a client factory that talks to the control plane in-process
@@ -122,7 +139,7 @@ class Console:
             return {"ok": False, "message": f"The server didn't answer the reset: {type(exc).__name__}"}
         if out.get("ok"):
             with self._lock:
-                self.history = []
+                self.history, self.alone = [], None
         return out
 
     async def reset(self, examples: bool = False) -> dict[str, Any]:
@@ -133,12 +150,38 @@ class Console:
     def start_run(self, pane_id: str, message: str, model: Model | None = None, wait: bool = False) -> str:
         """Start one agent run. Every run is kept here, so a reloaded page shows it again."""
         pane = self.pane(pane_id)
+        return self._start(pane_id, message, lambda emit: self.runner.run(pane, message, emit=emit, model=model), wait)
+
+    def start_alone(self, model: Model | None = None, wait: bool = False) -> str:
+        """The week's own invoice message, sent to the same agent without its memory tools.
+
+        A real run of the same model. It works on a spare copy of the records, so the invoice it sends
+        never reaches the week, and it is kept out of the chats and out of Insights."""
+        from commitmentos_accounts.spare import spare_records
+
+        spec = self.config["without_memory"]
+        pane = self.pane(spec["pane"])
+        message = next(r["message"] for b in self.config["beats"] for r in b["runs"] if r["pane"] == pane.id)
+        token_env = next(p["token_env"] for p in self.config["panes"] if p["id"] == pane.id)
+        tools = tuple(t for t in pane.tools or () if t not in MEMORY_TOOLS)
+
+        def go(emit: Any) -> Any:
+            with spare_records(token_env) as (url, token):
+                runner = Runner(url, self.model_factory, log_dir=self.log_dir() / "without-memory")
+                return runner.run(replace(pane, token=token, tools=tools, alone=True), message, emit=emit, model=model)
+
+        return self._start(pane.id, message, go, wait, alone=True)
+
+    def _start(self, pane_id: str, message: str, go: Any, wait: bool, alone: bool = False) -> str:
         with self._lock:
             self._seq += 1
             key = f"r{self._seq}"
             self.runs[key] = {"key": key, "pane": pane_id, "message": message, "events": [], "wire": [], "done": False,
                               "reply": None, "error": None}
-            self.history.append(key)
+            if alone:
+                self.alone = key
+            else:
+                self.history.append(key)
         state = self.runs[key]
 
         def emit(event: dict[str, Any]) -> None:
@@ -148,7 +191,7 @@ class Console:
 
         def work() -> None:
             try:
-                result = self.runner.run(pane, message, emit=emit, model=model)
+                result = go(emit)
                 state["reply"] = result.reply
                 state["log"] = result.log_path
             except ModelBusy as exc:
@@ -166,9 +209,11 @@ class Console:
 
     def state(self) -> dict[str, Any]:
         with self._lock:
-            runs = [{k: v for k, v in dict(self.runs[key], events=list(self.runs[key]["events"])).items() if k != "wire"}
-                    for key in self.history if key in self.runs]
-            return {"ok": True, "runs": runs}
+            def view(key: str) -> dict[str, Any]:
+                return {k: v for k, v in dict(self.runs[key], events=list(self.runs[key]["events"])).items() if k != "wire"}
+
+            return {"ok": True, "runs": [view(key) for key in self.history if key in self.runs],
+                    "alone": view(self.alone) if self.alone else None}
 
     async def server_json(self, path: str) -> dict[str, Any]:
         """Read one of the server's read-only views (/data/...)."""
@@ -300,6 +345,7 @@ class Console:
                 "model_ready": model_ready,
                 "opening": console.config.get("opening"),
                 "beats": console.config.get("beats", []),
+                "without_memory": console.config.get("without_memory"),
                 "company": console.config.get("company", {}),
                 "customer": console.config.get("customer", {}),
             })
@@ -362,6 +408,12 @@ class Console:
                 return JSONResponse({"ok": False, "message": "Unknown pane."}, status_code=404)
             return JSONResponse({"ok": True, "run": key})
 
+        async def alone(request: Request) -> JSONResponse:
+            running = console.runs.get(console.alone or "")
+            if running and not running["done"]:
+                return JSONResponse({"ok": False, "message": "It is already running."}, status_code=409)
+            return JSONResponse({"ok": True, "run": console.start_alone()})
+
         async def poll(request: Request) -> JSONResponse:
             state = console.runs.get(request.path_params["key"])
             if state is None:
@@ -398,6 +450,7 @@ class Console:
             Route("/", index),
             Route("/api/config", config),
             Route("/api/run", run, methods=["POST"]),
+            Route("/api/without-memory", alone, methods=["POST"]),
             Route("/api/reset", reset, methods=["POST"]),
             Route("/api/state", state),
             Route("/insights", insights_page),

@@ -24,10 +24,12 @@ def report_facts(core: CommitmentServer, subject_id: str) -> dict[str, Any]:
     with core.store.transaction() as tx:
         get_or_404(tx, subject_id, "customer, order, invoice or ticket")
         view = customer_data(tx, subject_id, core.affects)
+        invoices = [n for n in (tx.get(r["id"]) for r in view["records"]) if n and n["label"] == "Invoice"]
     names = view["names"]
     order = list(KIND)
     return {
         "customer": view["subject"].get("name") or subject_id,
+        "kept_off": sum(kept_off(inv) for inv in invoices),
         "items": [{"id": c["id"], "kind": KIND.get(c["kind"], c["kind"]), "what": c["what"], "value": c.get("value"),
                    "by": names.get(c.get("made_by") or "", "An agent"), "why": c.get("reason"),
                    "agreed_by": names.get(c.get("agreed_by") or ""), "pending": c.get("status") == "pending"}
@@ -40,6 +42,22 @@ def report_facts(core: CommitmentServer, subject_id: str) -> dict[str, Any]:
     }
 
 
+def kept_off(invoice: dict[str, Any]) -> int:
+    """Rupees left off an invoice that was sent. The server lets a line be left out only when a promise in the
+    shared memory made it free, so this is money the customer would have been charged against a promise."""
+    if invoice.get("status") != "sent" or not invoice.get("sent_lines"):
+        return 0
+    sent = {line.get("item") for line in invoice["sent_lines"]}
+    return sum(int(line.get("amount") or 0) for line in invoice.get("lines") or [] if line.get("item") not in sent)
+
+
+def closing_line(f: dict[str, Any]) -> str:
+    """What the shared memory was worth, from what it holds. Money is named only where kept_off can show it."""
+    stopped = f"{_count(len(f['stopped']), 'wrong step', 'wrong steps')} stopped" if f["stopped"] else ""
+    kept = f"₹{f['kept_off']:,} promised free, and kept off the invoice" if f["kept_off"] else ""
+    return ". ".join(x for x in (stopped, kept) if x)
+
+
 def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -49,6 +67,8 @@ def build_report_app(f: dict[str, Any], base: str = "") -> PrefabApp:
     with sheet(f"Report on {f['customer']}") as app:
         with Column(gap=6):
             heading(f"Report on {f['customer']}", "What we agreed, who wrote it, and what was stopped")
+            if closing_line(f):
+                Text(closing_line(f), css_class="ans-sum")
             with Grid(columns=3, gap=3):
                 fact("Shared memory", _count(len(f["items"]), "item saved", "items saved"), f"{waiting} waiting on a head" if waiting else "All in force", not waiting)
                 fact("Heads", _count(len(f["decided"]), "decision", "decisions"), "Each with the head's own sign-in")
