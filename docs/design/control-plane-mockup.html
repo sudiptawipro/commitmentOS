@@ -124,7 +124,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
 .tpl .badge{position:absolute;top:14px;right:14px}
 .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button{flex:none;border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tabs button.on{background:var(--panel);color:var(--ink);box-shadow:var(--sh)}
 .tg{flex:none;width:40px;height:23px;border-radius:999px;background:var(--line);position:relative;border:0;cursor:pointer;transition:.2s;padding:0}
 .tg::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.2s}
@@ -148,6 +148,24 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
 .li:last-child{border-bottom:0}
 .li .tx{flex:1;color:var(--ink2)}
 .li .k{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.kind{display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.6fr);gap:14px;align-items:center;padding:13px 20px;border-bottom:1px solid var(--line)}
+.kind:last-child{border-bottom:0}
+.kind .nm{display:flex;align-items:center;gap:8px;font-weight:600}
+.kind .nm span[contenteditable]{border-bottom:1.5px dashed var(--line);outline:none;padding:0 2px}
+.kind .nm span[contenteditable]:focus{border-bottom-color:var(--clay)}
+.kind .base{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--soft);border-radius:7px;padding:3px 8px;justify-self:start;color:var(--ink2)}
+.kind .dep{font-size:13px;color:var(--muted)}
+.kind.off .nm{color:var(--muted)}
+.kind .warn{grid-column:2/-1;display:none;background:var(--warn-bg);color:var(--warn);border-radius:9px;padding:8px 11px;font-size:13px}
+.kind.off .warn{display:block}
+.kind.new{background:var(--clay-bg)}
+@media(max-width:760px){.kind.kh{display:none}.kind{grid-template-columns:auto minmax(0,1fr)}.kind .base,.kind .dep{grid-column:2}.kind .warn{grid-column:1/-1}}
+.bases{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:16px 20px}
+.bases div{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--ink2)}
+.bases b{display:block;font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--ink);margin-bottom:2px}
+.seg{display:inline-flex;gap:4px;background:var(--soft);padding:3px;border-radius:10px}
+.seg button{border:0;background:none;border-radius:8px;padding:5px 11px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:var(--sh)}
 .own{margin-top:14px;padding:14px 18px;background:var(--soft);border-radius:var(--r);font-size:14px;color:var(--ink2)}
 .noun{padding:16px 18px}
 .noun h4{font-size:17px;display:flex;align-items:center;gap:8px}
@@ -300,13 +318,19 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
       <div class="eyebrow">Step 2 of 4</div>
       <h1 class="h1">Start from a template</h1>
       <p class="lead">A template brings the teams, the things your teams talk about, the rules and what counts as memory. You change any of it in the next step.</p>
-      <div class="cols3">
+      <div class="cols3" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
         <div class="card tpl sel" data-t="0">
           <span class="pill clay badge">Fits Ovenly</span>
           <div class="thumb"><i style="height:70%;background:var(--k1)"></i><i style="height:45%;background:var(--k2)"></i><i style="height:85%;background:var(--k3)"></i><i style="height:55%;background:var(--k5)"></i></div>
           <h3>B2B equipment seller</h3>
           <p>For companies that sell, bill, service and install equipment for business customers.</p>
-          <dl><dt>Teams</dt><dd>Sales, Customer care, Finance, Installation, Audit</dd><dt>Nouns</dt><dd>Customer, order, invoice, ticket, install area</dd><dt>Rules</dt><dd>9 checks, 3 written by the server</dd></dl>
+          <dl><dt>Teams</dt><dd>Sales, Customer care, Finance, Installation, Audit</dd><dt>Kinds</dt><dd>Promises, who's handling what, decisions, what we've learned, plans</dd><dt>Rules</dt><dd>9 checks, 3 written by the server</dd></dl>
+        </div>
+        <div class="card tpl" data-t="3">
+          <div class="thumb"><i style="height:55%;background:var(--k4)"></i><i style="height:80%;background:var(--k3)"></i><i style="height:40%;background:var(--k5)"></i><i style="height:65%;background:var(--k2)"></i></div>
+          <h3>Research and build team</h3>
+          <p>For product, research and platform teams whose agents run experiments and agree interfaces with each other.</p>
+          <dl><dt>Teams</dt><dd>Research, Platform, Product, Design</dd><dt>Kinds</dt><dd>Experiments, interfaces agreed, findings, open questions, risks, plans</dd><dt>Rules</dt><dd>5 checks, 2 written by the server</dd></dl>
         </div>
         <div class="card tpl" data-t="1">
           <div class="thumb"><i style="height:50%;background:var(--k2)"></i><i style="height:80%;background:var(--k4)"></i><i style="height:35%;background:var(--k1)"></i><i style="height:65%;background:var(--k6)"></i></div>
@@ -331,6 +355,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
       <p class="lead">This is what your agents share and how the server checks them. It's all plain sentences, and nothing needs code.</p>
       <div class="tabs" id="ptabs">
         <button class="on" data-p="teams">Teams and heads</button>
+        <button data-p="kinds">Memory kinds</button>
         <button data-p="rules">Rules</button>
         <button data-p="memory">What goes in memory</button>
         <button data-p="nouns">Business nouns</button>
@@ -475,6 +500,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:.
     <p class="lead">Changes apply to new writes. Items already in memory keep the rules they were saved under.</p>
     <div class="tabs" id="ptabs2">
       <button class="on" data-p="teams">Teams and heads</button>
+      <button data-p="kinds">Memory kinds</button>
       <button data-p="rules">Rules</button>
       <button data-p="memory">What goes in memory</button>
       <button data-p="nouns">Business nouns</button>
@@ -547,13 +573,38 @@ const MEM=[
  ['CommitmentOS checks every write','Catches what an agent got wrong, and says what to do instead',[
   ['A second offer for an issue already made good is sent back with who has it','k2'],['An invoice line that breaks a promise is refused','k1'],["A change to another team's item goes to that team's head",'k3'],['A decision without a reason is refused','k3']]]];
 const NOUNS=[['Customer','k1',['name','city','kitchens','account owner'],'Has orders and tickets'],['Order','k2',['number','ovens','value','install pincode'],'Belongs to a customer'],['Invoice','k3',['number','lines','due date','status'],'Belongs to an order'],['Ticket','k4',['number','issue','opened','priority'],'Belongs to a customer'],['Install area','k5',['district','state','aliases','note'],'Kept by Installation in a file']];
+
+const BASES=[['commitment','Something promised to someone, with when it ends. The server stops an action that would break it'],['owner','Who is on something, and since when. A second team is told, and leaves a note instead'],['decision','A choice and its reason. Can\'t be saved without the reason, or undone without the owning team'],['finding','Something learned, with who said it. Comes back to every agent that checks'],['plan','Something that will happen. An action that crosses it goes to the plan owner\'s head'],['risk','Something that may go wrong, with what would set it off. Shown before acting'],['dependency','One team waiting on another. The waiting team sees when it moves']];
+const KSETS={ovenly:[
+ ['Promises','k1','commitment','An invoice can\'t break a promise; free installation only where Ovenly installs','With no commitment kind, the server can\'t stop an invoice that breaks a promise.'],
+ ["Who's handling what",'k2','owner','A second offer or second handler is sent back with who has it','With no owner kind, agents won\'t be told when someone is already on it.'],
+ ['Decisions and why','k3','decision','A decision needs its reason; only the owning team can undo it','With no decision kind, a credit could be taken back with no one asking why.'],
+ ["What we've learned",'k4','finding','Comes back to every agent that checks before acting','With no finding kind, a customer has to say it again to each team.'],
+ ['Plans','k5','plan','An action that crosses a plan goes to that team\'s head','With no plan kind, a hold can land in the middle of another team\'s deal.']],
+ research:[
+ ['Experiments','k1','plan','A change that would spoil a running experiment goes to its owner','With no plan kind, a teammate can change the setup mid-run without asking.'],
+ ['Interfaces agreed','k2','commitment','A change that breaks an agreed interface is stopped, with who agreed it','With no commitment kind, an agent can change an API another team builds on.'],
+ ['Findings','k4','finding','Comes back to every agent that works on the same area','With no finding kind, each agent finds the same result again.'],
+ ['Open questions and assumptions','k5','risk','Shown before an agent builds on the assumption','With no risk kind, an agent builds on a guess as if it were settled.'],
+ ['Risks','k3','risk','Shown before acting; a new one goes to the area\'s lead','With no risk kind, a known risk stays in one agent\'s notes.'],
+ ['Plans','k6','plan','An action that crosses a plan goes to that team\'s lead','With no plan kind, two teams can schedule the same work.']]};
+let kset='ovenly';
+function kindsHTML(){const set=KSETS[kset];return `<div class="card" style="margin-bottom:16px"><div class="ch"><h3>Memory kinds</h3><div class="seg" data-kset><button data-ks="ovenly" class="${kset==='ovenly'?'on':''}">Ovenly's template</button><button data-ks="research" class="${kset==='research'?'on':''}">Research and build team</button></div></div>
+<div class="kind kh" style="padding-top:9px;padding-bottom:9px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em"><span>On</span><span>Kind, as your teams call it</span><span>Behaves like</span><span>Rules that depend on it</span></div>
+${set.map(k=>`<div class="kind"><button class="tg on" aria-label="Turn this kind on or off"></button><div class="nm"><span class="sq" style="background:var(--${k[1]})"></span><span contenteditable="true" spellcheck="false">${k[0]}</span></div><span class="base">${k[2]}</span><span class="dep">${k[3]}</span><div class="warn">${k[4]}</div></div>`).join('')}
+<div class="kind new"><button class="tg on" aria-label="Turn this kind on or off"></button><div class="nm"><span class="sq" style="background:var(--clay)"></span><span contenteditable="true" spellcheck="false">${kset==='ovenly'?'Workaround in place':'Benchmark baseline'}</span> <span class="pill clay">Custom</span></div><span class="base">${kset==='ovenly'?'risk':'finding'}</span><span class="dep">${kset==='ovenly'?'Shown before acting on that customer, until someone closes it':'Comes back to every agent that runs the benchmark'}</span><div class="warn">Turned off: agents stop writing this kind. Items already saved stay, read-only.</div></div>
+<div style="padding:12px 20px"><button class="btn sm">Add a kind</button> <span class="small muted" style="margin-left:8px">A new kind must pick the base type it behaves like, so the server knows how to protect it.</span></div></div>
+<div class="card" style="margin-bottom:16px"><div class="ch"><h3>The base types CommitmentOS understands</h3><span class="r">Rules work on these, not on names</span></div><div class="bases">${BASES.map(b=>`<div><b>${b[0]}</b>${b[1]}</div>`).join('')}</div></div>
+<div class="note"><span><b>Items can end on their own.</b> A kind can carry "ends when", such as "until the 40-oven order is installed". The server then closes the item when that passes, with who and why, so old promises don't block new work. This is future core work.</span></div>`}
 function packHTML(p){
+ if(p==='kinds')return kindsHTML();
  if(p==='teams')return `<div class="card"><div class="ch"><h3>Teams and their heads</h3><button class="btn sm">Add team</button></div><div class="rows">${TEAMS.map(t=>`<div>${av(t[4],t[0][0])}<div class="grow"><b>${t[0]}</b><div class="small muted">${t[1]} · ${t[2]}</div></div><span class="pill ${t[4]==='aud'?'':'clay'}">${t[3]}</span><span class="pill good"><span class="dot"></span>Invite sent</span></div>`).join('')}</div></div><div class="note"><span><b>Each team has one head.</b> Heads sign in by email link to approve or decline. They never need an agent or a token.</span></div>`;
  if(p==='rules')return `<div class="card"><div class="ch"><h3>Rules the server checks</h3><span class="r">Tap a highlighted word to change it</span></div>${RULES.map((r,i)=>`<div class="rule${r[3]?'':' off'}"><button class="tg ${r[3]?'on':''} ${r[3]===2?'locked':''}" aria-label="Turn rule on or off"></button><div class="txt"><b>${r[0]}</b><span>${r[1]}</span></div><span class="code-tag">${r[2]}</span></div>`).join('')}</div>`;
  if(p==='memory')return `<div class="test"><div><div class="eyebrow" style="margin-bottom:2px">The test for every line</div><q>Would another team act differently if they knew it?</q></div></div><div class="cols3">${MEM.map(L=>`<div class="card layer"><div class="lh"><h4>${L[0]}</h4><span>${L[1]}</span></div>${L[2].map(x=>`<div class="li"><span class="tx"><span class="k" style="background:var(--${x[1]})"></span>${x[0]}</span><button class="tg on" aria-label="Turn line on or off"></button></div>`).join('')}</div>`).join('')}</div><div class="own"><b>Stays as each team's own work:</b> a price-list reply to a café, a cleaning tip for a bakery, a note that an invoice was paid, a crew note for one job. None of these would change what another team does.</div>`;
  return `<div class="cols3">${NOUNS.map(n=>`<div class="card noun"><h4><span class="sq" style="background:var(--${n[1]})"></span>${n[0]}</h4><div class="fields">${n[2].map(f=>`<span>${f}</span>`).join('')}</div><div class="rel">${n[3]}</div></div>`).join('')}<div class="card noun" style="border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px"><h4>Add a noun</h4><div class="rel">Anything your teams make promises about.</div><button class="btn sm">Add</button></div></div><div class="note"><span><b>Where the records come from:</b> loaded from a file for now. Later, a read-only link to your own CRM or billing system, so memory items point at real records.</span></div>`}
 function wirePack(tabsSel,bodySel){const tabs=$(tabsSel),body=$(bodySel);const show=p=>{body.innerHTML=packHTML(p);tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
- body.querySelectorAll('.tg').forEach(t=>t.onclick=()=>{if(t.classList.contains('locked')){toast('The auditor always stays read-only');return}t.classList.toggle('on');const r=t.closest('.rule');if(r)r.classList.toggle('off',!t.classList.contains('on'))});
+ body.querySelectorAll('.tg').forEach(t=>t.onclick=()=>{if(t.classList.contains('locked')){toast('The auditor always stays read-only');return}t.classList.toggle('on');const r=t.closest('.rule,.kind');if(r)r.classList.toggle('off',!t.classList.contains('on'))});
+ body.querySelectorAll('[data-ks]').forEach(b=>b.onclick=()=>{kset=b.dataset.ks;show('kinds')});
  body.querySelectorAll('.chip').forEach(c=>c.onclick=()=>toast('Opens a picker in the real product'));};
  tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)};show('teams')}
 wirePack('#ptabs','#pbody');wirePack('#ptabs2','#pbody2');

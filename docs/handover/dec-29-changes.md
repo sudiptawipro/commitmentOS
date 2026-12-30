@@ -23,6 +23,7 @@ Tests: 96 on the in-memory store, 78 on Neo4j.
   1. **CommitmentOS console** (the platform team): companies, health and usage, pack templates. It never shows a company's memory.
   2. **Company admin** (the self-service control plane): onboarding, the pack builder (teams, heads, rules, what goes in memory, nouns), agents and tokens, the connection check.
   3. **Company workspace** (the company's people): shared memory, approvals (heads only, never through MCP), under the hood (audit, calls, refusals), and an optional agent chat as a playground, since most companies keep their agents in their own tools.
+- Memory kinds are chosen at onboarding, not forced on every company: the template suggests a set, the admin can rename, turn off or add kinds, and each kind maps to a base type (commitment, owner, decision, finding, plan, risk, dependency) that the server's rules work on. The demo keeps Ovenly's five. See "Memory kinds" in `docs/design/control-plane.md`.
 
 ## 3. Hard limits for now
 
