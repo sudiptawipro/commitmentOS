@@ -92,7 +92,7 @@ Agents never touch the graph directly. Every read and write goes through the ser
 | Graph store | Saves and walks the shared memory. A GraphStore interface with a Neo4j adapter and an in-memory adapter for tests | neo4j Python driver; Neo4j 5 Community in Docker, heap capped at 1 GB |
 | Approvals route | Takes a head's approve or decline, and re-checks the target's version before applying | Route on the same server, approver cookie |
 | Prefab screens | The proof behind a promise, a head's approval card, the auditor's report, and one customer's shared memory | prefab-ui 0.22.0 |
-| CommitmentOS's page | Adds Ovenly in one click: makes the tokens, resets the memory, starts the server and the portal, checks each agent | `uv run onboard`, controlplane/, on localhost:8760 |
+| CommitmentOS's page | Adds Ovenly in one click: writes the demo tokens, resets the memory, starts the server and the portal, checks each agent | `uv run onboard`, controlplane/, on localhost:8760 |
 | Customer-accounts pack | Customers, orders, invoices and tickets as seeded stand-ins for the company's systems; the pack's tools; the rule list for what goes into memory | Python package in packs/accounts |
 | Auditor plugin | The connection and an audit-a-customer skill for Claude Code | plugins/commitmentos-auditor |
 
@@ -223,6 +223,8 @@ Heads sign in with their own token (SALES\_HEAD\_TOKEN, SUPPORT\_HEAD\_TOKEN, FI
 3. Approve or decline posts to the approvals route with the cookie, not through MCP.
 4. On approve, the server re-checks the target's version and applies the action. If the target changed, the approval expires and says why.
 5. The answer comes back into the asking team's chat as a note, and every agent sees it in memory\_check.
+
+In the demo these are fixed, simple values (`DEMO_TOKENS` in controlplane/), the same on every try and one per caller, because the server tells callers apart by token. That is acceptable only because the server listens on 127.0.0.1.
 
 ADMIN\_TOKEN lets only the console's Start over reset the demo.
 

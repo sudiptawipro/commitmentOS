@@ -237,7 +237,7 @@ def test_the_agents_page_lets_one_more_agent_in(monkeypatch, tmp_path):
     got = client.post("/api/joiner", headers={"Origin": "http://127.0.0.1:8766"}).json()
     assert got["ok"] and got["token"] in got["command"]
     after = client.get("/api/agents").json()
-    assert after["joiner"]["joined"] and got["token"] not in json.dumps(after)
+    assert after["joiner"]["joined"] and after["joiner"]["token"] == "warranty-123"  # a demo value, not a secret
     calls = client.post("/api/joiner/first-calls").json()["calls"]
     assert [c["tool"] for c in calls] == ["whoami", "memory_check", "account_hold"] and not calls[2]["result"]["ok"]
 

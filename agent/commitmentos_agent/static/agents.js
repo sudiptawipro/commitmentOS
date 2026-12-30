@@ -47,7 +47,7 @@ function joinerHtml(a) {
     return `<div class="agcall"><code>${esc(c.tool)}</code><span class="${no ? "bad" : ""}">${esc(said)}</span></div>`;
   }).join("");
   return `<h3>Connect it from Claude Code</h3><div class="agcode"><code>${esc(command)}</code>${fresh ? `<button type="button" data-copy="command">Copy</button>` : ""}</div>
-    <p class="muted small">${fresh ? "The token is shown in full only now." : "The full token was shown once. It is in .env on this computer."}</p>
+    <p class="muted small">The token is in .env on this computer.</p>
     <h3>Its first calls</h3>${rows || `<p>Who am I, what do the others remember, and one thing it may not do.</p>`}
     <button type="button" class="${calls ? "" : "deep"}" data-calls ${busy ? "disabled" : ""}>${busy === "calls" ? "Calling the server" : calls ? "Make them again" : "Make its first calls"}</button>
     <span class="muted small">Real calls, made here with this agent's own token.</span>${err}`;
