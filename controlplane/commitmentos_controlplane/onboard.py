@@ -1,6 +1,6 @@
-"""Onboarding one company for the demo.
+"""Setting up one company, Ovenly, for the demo.
 
-What "Onboard Ovenly" does, in order:
+What "Set up Ovenly" does, in order:
 
 1. Makes a fresh token for each of Ovenly's agents and for Lata, the auditor.
 2. Writes them into .env, the file the server, the console and the Claude Desktop connector already read.
@@ -9,6 +9,9 @@ What "Onboard Ovenly" does, in order:
 4. Starts the MCP server and the agent console with the new tokens. The server reads tokens once, when it
    starts, so this program starts both itself instead of asking for a restart.
 5. Checks each new token with `whoami` over MCP, the way any agent would connect.
+
+Later, from the Agents page of Ovenly's portal, one more agent can join: `join` makes the Warranty agent's
+token and restarts only the MCP server, so the portal stays open and the Neo4j memory stays as it is.
 
 Nothing in the core changes. The core still maps tokens from the environment, as it always has.
 """
@@ -20,10 +23,12 @@ import secrets
 import socket
 import subprocess
 import sys
+import threading
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[2]
 SERVER_PORT = 8765
@@ -46,6 +51,14 @@ AGENTS: tuple[AgentSlot, ...] = (
     AgentSlot("BILLING_TOKEN", "billing-agent", "Anita", "Finance agent", "Finance", "the agent console"),
     AgentSlot("INSTALL_TOKEN", "install-agent", "Suresh", "Installation agent", "Installation", "the agent console"),
     AgentSlot("AUDITOR_TOKEN", "auditor", "Lata", "Auditor", "Audit", "Claude Desktop"),
+)
+
+# Known to Ovenly's pack from the start, but with no token until it joins.
+JOINER = AgentSlot("WARRANTY_TOKEN", "warranty-agent", "", "Warranty agent", "Customer care", "Claude Code")
+FIRST_CALLS: tuple[tuple[str, dict[str, Any]], ...] = (
+    ("whoami", {}),
+    ("memory_check", {"subject_id": "cust-nimbus"}),
+    ("account_hold", {"customer_id": "cust-nimbus", "reason": "Checking what this agent is allowed to do"}),
 )
 
 
@@ -104,25 +117,30 @@ def port_busy(port: int, host: str = "127.0.0.1") -> bool:
 class Launcher:
     """Starts and stops the MCP server and the console as child processes of this program."""
 
-    def __init__(self, repo: Path = REPO) -> None:
+    def __init__(self, repo: Path = REPO, control_url: str = "http://127.0.0.1:8760") -> None:
         self.repo = repo
+        self.control_url = control_url
         self.children: dict[str, subprocess.Popen] = {}
 
     def _env(self, tokens: dict[str, str]) -> dict[str, str]:
         # Like load_dotenv: .env first, the shell on top of it, then the new tokens on top of both.
-        return {**read_env(self.repo / ".env"), **os.environ, **tokens}
+        return {**read_env(self.repo / ".env"), **os.environ, **tokens,
+                "COMMITMENTOS_CONTROL_URL": self.control_url}
 
-    def stop(self) -> None:
-        for proc in self.children.values():
+    def stop(self, *names: str) -> None:
+        """Stop the named children, or all of them."""
+        going = {n: p for n, p in self.children.items() if not names or n in names}
+        for proc in going.values():
             if proc.poll() is None:
                 proc.terminate()
-        for proc in self.children.values():
+        for name, proc in going.items():
             try:
                 proc.wait(timeout=8)
             except subprocess.TimeoutExpired:
                 proc.kill()
-        self.children.clear()
-        for port in (SERVER_PORT, CONSOLE_PORT):
+            del self.children[name]
+        ports = {"server": SERVER_PORT, "console": CONSOLE_PORT}
+        for port in [ports[n] for n in going]:
             for _ in range(40):
                 if not port_busy(port):
                     break
@@ -157,23 +175,42 @@ class Launcher:
         self._start("server", ["commitmentos_accounts.cli", "serve"], SERVER_PORT, tokens)
         self._start("console", ["commitmentos_agent.cli"], CONSOLE_PORT, tokens)
 
+    def restart_server(self, tokens: dict[str, str]) -> None:
+        """Start only the MCP server again, so it reads one more token. The console keeps running."""
+        if (self._env(tokens).get("COMMITMENTOS_STORE") or "").lower() == "memory":
+            raise RuntimeError("The shared memory is only held in the server, so a restart would lose it. "
+                               "Use Neo4j to add an agent.")
+        self.stop("server")
+        self._start("server", ["commitmentos_accounts.cli", "serve"], SERVER_PORT, tokens)
+
 
 Whoami = Callable[[str, str], Awaitable[dict[str, Any]]]
+CallTools = Callable[[str, str, tuple[tuple[str, dict[str, Any]], ...]], Awaitable[list[dict[str, Any]]]]
 
 
-async def whoami_over_mcp(url: str, token: str) -> dict[str, Any]:
-    """Connect as an agent would, with only the address and a Bearer token, and ask who we are."""
+async def call_over_mcp(url: str, token: str, calls: tuple[tuple[str, dict[str, Any]], ...]) -> list[dict[str, Any]]:
+    """Connect as an agent would, with only the address and a Bearer token, and make these calls in order."""
     import json
 
     from fastmcp import Client
     from fastmcp.client.transports import StreamableHttpTransport
 
-    transport = StreamableHttpTransport(url, headers={"Authorization": f"Bearer {token}"})
-    async with Client(transport) as client:
-        result = await client.call_tool("whoami", {}, raise_on_error=False)
-    if result.structured_content is not None:
-        return result.structured_content
-    return json.loads(result.content[0].text)
+    out = []
+    async with Client(StreamableHttpTransport(url, headers={"Authorization": f"Bearer {token}"})) as client:
+        for tool, args in calls:
+            result = await client.call_tool(tool, args, raise_on_error=False)
+            out.append(result.structured_content if result.structured_content is not None
+                       else json.loads(result.content[0].text))
+    return out
+
+
+async def whoami_over_mcp(url: str, token: str) -> dict[str, Any]:
+    return (await call_over_mcp(url, token, (("whoami", {}),)))[0]
+
+
+def connect_command(url: str, token: str) -> str:
+    """The one line that connects Claude Code to this server as the agent the token belongs to."""
+    return f'claude mcp add --transport http commitmentos {url} --header "Authorization: Bearer {token}"'
 
 
 @dataclass
@@ -184,9 +221,12 @@ class Onboarding:
     url: str = f"http://127.0.0.1:{SERVER_PORT}/mcp"
     launcher: Any = None
     whoami: Whoami = whoami_over_mcp
+    call_tools: CallTools = call_over_mcp
     tokens: dict[str, str] = field(default_factory=dict)
     shown: bool = False
     done: bool = False
+    step: int = 0  # which of the page's four steps is running, 0 when none is
+    _busy: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def __post_init__(self) -> None:
         if self.launcher is None:
@@ -194,23 +234,75 @@ class Onboarding:
 
     def onboard(self) -> dict[str, Any]:
         """Run the whole setup. Returns the tokens in full only this once."""
+        if not self._busy.acquire(blocking=False):
+            return {"ok": False, "message": "A setup is already running. Give it a moment."}
+        try:
+            return self._onboard()
+        finally:
+            self.step = 0
+            self._busy.release()
+
+    def _onboard(self) -> dict[str, Any]:
+        self.done, self.step = False, 1
         self.launcher.stop()
         busy = self.launcher.blocked_ports()
         if busy:
             return {"ok": False, "message": (
                 "Something is already running on port " + " and ".join(str(p) for p in busy) + ". Stop "
-                "`uv run ovenly serve` and `uv run console` in your terminals, then press Onboard again. "
+                "`uv run ovenly serve` and `uv run console` in your terminals, then press Set up again. "
                 "This page starts both for you, with the new tokens.")}
-        tokens = new_tokens()
+        tokens = new_tokens() | {JOINER.env: ""}  # the Warranty agent joins later, so its line is emptied
         write_env(self.repo / ".env", tokens, example=self.repo / ".env.example")
         try:
+            self.step = 2
             self.launcher.reset(tokens)
+            self.step = 3
             self.launcher.start(tokens)
         except RuntimeError as err:
             self.launcher.stop()
             return {"ok": False, "message": str(err)}
         self.tokens, self.shown, self.done = tokens, True, True
         return {"ok": True, "endpoint": self.url, "agents": self.agents(full=True)}
+
+    def join(self) -> dict[str, Any]:
+        """Let the Warranty agent in: a token of its own, and a server that knows it. Shown in full only here."""
+        if not self._busy.acquire(blocking=False):
+            return {"ok": False, "message": "Another change is still running. Give it a moment."}
+        try:
+            if not self.done:
+                return {"ok": False, "message": "Set up Ovenly first."}
+            token = new_token()
+            tokens = {**self.tokens, JOINER.env: token}
+            try:
+                self.launcher.restart_server(tokens)
+            except RuntimeError as err:
+                return {"ok": False, "message": str(err)}
+            write_env(self.repo / ".env", {JOINER.env: token}, example=self.repo / ".env.example")
+            self.tokens = tokens
+            return {"ok": True, "agent": self.joiner(), "token": token, "command": connect_command(self.url, token)}
+        finally:
+            self._busy.release()
+
+    async def first_calls(self) -> dict[str, Any]:
+        """Three real calls with the Warranty agent's own token: who am I, read, and one it may not make."""
+        token = self.tokens.get(JOINER.env)
+        if not token:
+            return {"ok": False, "message": "The Warranty agent has no token yet."}
+        try:
+            answers = await self.call_tools(self.url, token, FIRST_CALLS)
+        except Exception as err:  # noqa: BLE001 - shown on the page, not hidden
+            return {"ok": False, "message": f"Couldn't reach the server: {type(err).__name__}"}
+        return {"ok": True, "calls": [{"tool": tool, "arguments": args, "result": got}
+                                      for (tool, args), got in zip(FIRST_CALLS, answers)]}
+
+    def joiner(self) -> dict[str, Any]:
+        from commitmentos_accounts.seed import ORG
+
+        spec = next(a for a in ORG.agents if a.id == JOINER.agent_id)
+        token = self.tokens.get(JOINER.env)
+        return {"agent": JOINER.agent_id, "name": JOINER.name, "team": JOINER.team, "client": JOINER.client,
+                "rights": list(spec.rights), "may_write": not spec.read_only, "joined": bool(token),
+                "token": mask(token) if token else ""}
 
     def agents(self, full: bool = False) -> list[dict[str, Any]]:
         return [{"env": s.env, "agent": s.agent_id, "person": s.person, "name": s.name, "team": s.team,
@@ -238,5 +330,5 @@ class Onboarding:
         return rows
 
     def state(self) -> dict[str, Any]:
-        return {"done": self.done, "endpoint": self.url, "agents": self.agents() if self.done else
-                [dict(a, token="") for a in self.agents()]}
+        return {"done": self.done, "step": self.step, "endpoint": self.url, "agents": self.agents() if self.done else
+                [dict(a, token="") for a in self.agents()], "joiner": self.joiner()}

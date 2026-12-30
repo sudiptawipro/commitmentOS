@@ -26,6 +26,7 @@ TOKENS = {
     "BILLING_TOKEN": "t-billing",
     "INSTALL_TOKEN": "t-install",
     "AUDITOR_TOKEN": "t-auditor",
+    "WARRANTY_TOKEN": "t-warranty",
     "SALES_HEAD_TOKEN": "t-sales-head",
     "SUPPORT_HEAD_TOKEN": "t-support-head",
     "ADMIN_TOKEN": "t-admin",

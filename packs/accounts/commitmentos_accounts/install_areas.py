@@ -8,10 +8,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+
+from commitmentos.errors import Refusal
 
 DEFAULT_PATH = Path("files/install_areas.json")
 
@@ -33,7 +38,23 @@ DEFAULT_AREAS: list[dict[str, Any]] = [
     {"district": "Tumkur", "state": "Karnataka", "aliases": ["Tumakuru"], "note": "installs from March"},
 ]
 
-_lock = threading.Lock()
+_lock = threading.RLock()
+
+# A place name: letters first, then letters, marks, spaces, dots, apostrophes, brackets or hyphens.
+_PLACE = re.compile(r"^[^\W\d_][^\d_/\\<>{}\[\]\"]{1,59}$")
+
+
+def _place(value: str, field: str) -> str:
+    name = " ".join((value or "").split())
+    if not _PLACE.match(name):
+        raise Refusal(
+            "VALIDATION_ERROR",
+            f"{value!r} is not a {field} name.",
+            instruction=f"Send the {field}'s name as India Post spells it, such as "
+                        f"{'Karnataka' if field == 'state' else 'Mysore'}, then call the tool again.",
+            details={"field": field},
+        )
+    return name
 
 
 def _key(name: str) -> str:
@@ -49,11 +70,34 @@ class InstallAreas:
         self.path = Path(path) if path else path_from_env()
 
     def read(self) -> list[dict[str, Any]]:
-        if not self.path.exists():
-            return []
-        with self.path.open(encoding="utf-8") as fh:
-            data = json.load(fh)
-        return list(data.get("areas", []))
+        """The list. A missing or damaged file is an error, never an empty list: an empty
+        list would say Ovenly installs nowhere."""
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            areas = data["areas"]
+            if not isinstance(areas, list) or not all(isinstance(a["district"], str) for a in areas):
+                raise TypeError("areas")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            state = "missing" if isinstance(exc, FileNotFoundError) else "damaged"
+            raise Refusal(
+                "INTERNAL_ERROR",
+                f"The install-area list ({self.path}) is {state}, so nobody can tell where Ovenly installs.",
+                instruction="Stop. Don't promise or refuse an installation from this. Tell the person the "
+                            "install-area file must be put back first.",
+                details={"file": str(self.path), "state": state},
+            ) from None
+        return list(areas)
+
+    @contextmanager
+    def undo_on_error(self) -> Iterator[None]:
+        """Put the list back as it was if the block fails, so the file and the shared memory agree."""
+        with _lock:
+            before = self.read()
+            try:
+                yield
+            except BaseException:
+                self._write(before)
+                raise
 
     def _write(self, areas: list[dict[str, Any]]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,17 +122,30 @@ class InstallAreas:
         return None
 
     def upsert(
-        self, district: str, state: str, note: str = "", aliases: list[str] | None = None
+        self, district: str, state: str, note: str | None = None, aliases: list[str] | None = None
     ) -> tuple[dict[str, Any], bool]:
-        """Add the district, or update it if listed. Returns (entry, created)."""
+        """Add the district, or update it if listed. Returns (entry, created).
+        On an update, leaving note out keeps the note there is."""
+        district, state = _place(district, "district"), _place(state, "state")
+        aliases = [_place(a, "alias") for a in aliases or []]
         with _lock:
             areas = self.read()
             existing = self.find(district)
+            for alias in aliases:
+                other = self.find(alias)
+                if other and (existing is None or other["district"] != existing["district"]):
+                    raise Refusal(
+                        "VALIDATION_ERROR",
+                        f"{alias} already means {other['district']} on the list, so it can't be another "
+                        f"name for {district}.",
+                        instruction="Leave that alias out, then call the tool again.",
+                        details={"field": "aliases", "listed_as": other["district"]},
+                    )
             entry = {
-                "district": existing["district"] if existing else district.strip(),
-                "state": state.strip(),
-                "aliases": sorted(set((existing or {}).get("aliases", []) + (aliases or []))),
-                "note": note.strip(),
+                "district": existing["district"] if existing else district,
+                "state": state,
+                "aliases": sorted(set((existing or {}).get("aliases", []) + aliases)),
+                "note": (existing or {}).get("note", "") if note is None else note.strip(),
             }
             if existing:
                 areas = [a for a in areas if a["district"] != existing["district"]]

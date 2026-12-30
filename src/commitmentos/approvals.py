@@ -21,6 +21,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from commitmentos.commitments import maker_of, public, write_event
+from commitmentos.errors import Refusal
 from commitmentos.model import CLOSE_OUTCOMES, LIVE_STATUSES_SET, now
 from commitmentos.org import Approver, Identities
 from commitmentos.store.base import GraphStore, GraphTx, Node
@@ -45,8 +46,20 @@ def _apply_agree(tx: GraphTx, approval: Node, target: Node, approver: Approver) 
     return f"{approver.name} agreed: {target['what']}"
 
 
-def _apply_update(tx: GraphTx, approval: Node, target: Node, approver: Approver) -> str:
-    changes = dict((approval.get("params") or {}).get("changes") or {})
+def _update_applier(approvals: Approvals) -> Applier:
+    def apply(tx: GraphTx, approval: Node, target: Node, approver: Approver) -> str:
+        return _apply_update(tx, approval, target, approver, approvals.prepare_update)
+
+    return apply
+
+
+def _apply_update(tx: GraphTx, approval: Node, target: Node, approver: Approver,
+                  prepare: Callable[[GraphTx, Node, Any], dict[str, Any]]) -> str:
+    """The same checks as commitment_update, so an approval can't change what the tool may not."""
+    try:
+        changes = prepare(tx, target, (approval.get("params") or {}).get("changes"))
+    except Refusal as refusal:
+        raise ApprovalError(409, refusal.code, f"This change can't be made: {refusal.message}") from None
     tx.update(target["id"], {**changes, "version": target["version"] + 1, "updated_at": now()})
     return f"{approver.name} agreed to change {', '.join(sorted(changes)) or 'nothing'} on: {target['what']}"
 
@@ -62,15 +75,21 @@ def _apply_close(tx: GraphTx, approval: Node, target: Node, approver: Approver) 
     return f"{approver.name} agreed to close as {outcome}: {target['what']}"
 
 
+def _no_updates(tx: GraphTx, node: Node, changes: Any) -> dict[str, Any]:
+    raise ApprovalError(500, "INTERNAL_ERROR", "No checks are set for updates.")
+
+
 class Approvals:
     def __init__(self, store: GraphStore, identities: Identities) -> None:
         self.store = store
         self.identities = identities
         self.appliers: dict[str, Applier] = {
             "agree": _apply_agree,
-            "commitment_update": _apply_update,
+            "commitment_update": _update_applier(self),
             "commitment_close": _apply_close,
         }
+        # The server sets this to the memory service's checks on a change.
+        self.prepare_update: Callable[[GraphTx, Node, Any], dict[str, Any]] = _no_updates
         self._sessions: dict[str, Approver] = {}
         self._lock = threading.Lock()
 

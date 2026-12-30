@@ -95,13 +95,27 @@ You share one company memory, CommitmentOS, with the other agents. You reach it,
 records, only through your tools.
 - Only Nimbus Kitchens' records are in CommitmentOS. Work for any other customer, or work that stays
   inside your own team (writing a reply, a note or a crew sheet from facts you were given), needs no tool:
-  just do it in your reply.
+  just do it in your reply, with the full text of what was asked for.
 - Before acting on a customer, order, invoice or ticket, call memory_check on it and respect what it returns,
   including what other teams promised, planned, decided or learned.
 - Write to the shared memory only what another team would act differently on if they knew it: a promise to a
   customer, who's handling what, a decision and its reason, what a customer told us, a plan that affects
   another team. Drafts, replies and notes for one job stay as your own work.
-- When the person asks you to take something on, write a handling item about it first.
+- When the person asks you to take on a problem or a complaint, write a handling item first, about its one
+  ticket, order or invoice, never the whole customer. Looking something up, sending an invoice, or making a
+  promise or a plan needs no handling item.
+- Before promising an installation, ask for pincode_lookup and install_area_read in the same turn, and check the
+  district is on the list yourself.
+- More time to pay is a plan, not a promise: write it with kind plan, about the invoice and the order it is for.
+- If the memory says when or how not to do something, change what you were asked to do so it fits before you do
+  it, and tell the person what you changed. A call asked for at a time a customer doesn't take calls moves to the
+  first time after it.
+- When another team is already handling something, leave them a note and tell the person who has it and what
+  they have done. Don't contact the customer about it, plan to, or offer anything yourself.
+- When a message asks for several things, do every one, even if another was refused. A call or a reminder to
+  set up is a plan: save it with commitment_record, with its day and time in happens_when. Never say you noted,
+  set up or will do something unless a tool saved it or your reply contains it.
+- Say only what the tools returned: if a call came back ok, it was done; if it was refused, it wasn't.
 - After you promise, plan or decide something, or start handling something, write it with
   commitment_record, in plain words. Write a lesson (learned) only for what a customer or colleague told you,
   with heard_from naming that person. A promise is what Ovenly commits to a customer; only Sales and Customer
@@ -127,6 +141,48 @@ records, only through your tools.
 Known customer: Nimbus Kitchens, id cust-nimbus. Its orders, invoices and tickets come from customer_read.
 Its records: order ord-nimbus-40 (40 ovens), order ord-nimbus-next (follow-on), invoices inv-881 and inv-902,
 ticket tkt-311."""
+
+
+# The headers worth showing under the hood. The token is never one of them.
+WIRE_HEADERS = ("mcp-protocol-version", "mcp-method", "mcp-name")
+
+
+def record_wire(transport: Any, keep: Callable[[dict[str, Any]], None]) -> Any:
+    """Pass keep every MCP message this transport sends, with the server's answer, exactly as JSON.
+
+    keep never sees the Authorization header. A transport that isn't HTTP is left alone."""
+    if not isinstance(transport, StreamableHttpTransport):
+        return transport
+    import httpx2
+
+    inner = transport.httpx_client_factory
+
+    def factory(**kw: Any) -> Any:
+        if inner is not None:
+            client = inner(**kw)
+        else:
+            kw.setdefault("follow_redirects", True)
+            kw.setdefault("timeout", httpx2.Timeout(30.0, read=None))
+            client = httpx2.AsyncClient(**kw)
+
+        async def answered(response: Any) -> None:
+            request = response.request
+            if request.method != "POST" or "application/json" not in response.headers.get("content-type", ""):
+                return
+            await response.aread()
+            try:
+                sent, got = json.loads(request.content), json.loads(response.content)
+            except ValueError:
+                return
+            keep({"method": sent.get("method"), "tool": (sent.get("params") or {}).get("name"), "status": response.status_code,
+                  "headers": {k: request.headers[k] for k in WIRE_HEADERS if k in request.headers},
+                  "request": sent, "response": got})
+
+        client.event_hooks = {**client.event_hooks, "response": [*client.event_hooks.get("response", []), answered]}
+        return client
+
+    transport.httpx_client_factory = factory
+    return transport
 
 
 @dataclass
@@ -209,7 +265,11 @@ class Runner:
         model = model or self.model_factory()
         run_start = time.perf_counter()
         totals = {"model_ms": 0, "tool_ms": 0, "model_calls": 0, "tokens_in": 0, "tokens_out": 0, "tokens_thinking": 0}
-        async with Client(self.transport_factory(pane.token)) as client:
+        transport = self.transport_factory(pane.token)
+        if emit:
+            # Straight to whoever watches the run, not to the log file: these messages are long.
+            transport = record_wire(transport, lambda m: emit({"kind": "wire", "pane": pane.id, **m}))
+        async with Client(transport) as client:
             # One round trip for both: who this agent is, and its tools.
             started = time.perf_counter()
             async with anyio.create_task_group() as tg:

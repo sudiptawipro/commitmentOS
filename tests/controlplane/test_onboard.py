@@ -1,4 +1,4 @@
-"""The demo onboarding program: tokens into .env, then each agent checked over MCP.
+"""The CommitmentOS side of the demo: tokens into .env, then each agent checked over MCP.
 
 No processes are started here. A fake launcher stands in for the server and console, and whoami goes to
 the real MCP server in this process, built with the tokens the onboarding just made.
@@ -20,7 +20,7 @@ from commitmentos.store import MemoryStore
 from commitmentos_accounts.app import build_server
 from commitmentos_accounts.seed import seed
 from commitmentos_controlplane.app import build_app
-from commitmentos_controlplane.onboard import AGENTS, Onboarding, mask, write_env
+from commitmentos_controlplane.onboard import AGENTS, JOINER, Launcher, Onboarding, mask, write_env
 
 
 class FakeLauncher:
@@ -42,11 +42,15 @@ class FakeLauncher:
         self.calls.append("start")
         self.tokens = dict(tokens)
 
+    def restart_server(self, tokens: dict[str, str]) -> None:
+        self.calls.append("restart_server")
+        self.tokens = dict(tokens)
 
-def whoami_in_process(launcher: FakeLauncher):
-    """whoami against the real server, built with whatever tokens the launcher was started with."""
 
-    async def call(url: str, token: str) -> dict[str, Any]:
+def calls_in_process(launcher: FakeLauncher):
+    """Tool calls against the real server, built with whatever tokens the launcher was started with."""
+
+    async def call(url: str, token: str, calls: Any) -> list[dict[str, Any]]:
         store = MemoryStore()
         seed(store)
         app = build_server(store, tokens=launcher.tokens).http_app()
@@ -57,10 +61,22 @@ def whoami_in_process(launcher: FakeLauncher):
 
         transport = StreamableHttpTransport("http://localhost/mcp", headers={"Authorization": f"Bearer {token}"},
                                             httpx_client_factory=factory)
+        out = []
         async with app.router.lifespan_context(app):
             async with Client(transport) as client:
-                result = await client.call_tool("whoami", {}, raise_on_error=False)
-        return result.structured_content or json.loads(result.content[0].text)
+                for tool, args in calls:
+                    result = await client.call_tool(tool, args, raise_on_error=False)
+                    out.append(result.structured_content or json.loads(result.content[0].text))
+        return out
+
+    return call
+
+
+def whoami_in_process(launcher: FakeLauncher):
+    calls = calls_in_process(launcher)
+
+    async def call(url: str, token: str) -> dict[str, Any]:
+        return (await calls(url, token, (("whoami", {}),)))[0]
 
     return call
 
@@ -123,11 +139,57 @@ def test_onboarding_stops_before_touching_env_when_the_ports_are_taken(tmp_path:
     assert "reset" not in launcher.calls
 
 
-def test_the_page_shows_the_tokens_once(tmp_path: Path) -> None:
+def test_the_warranty_agent_joins_later_and_only_the_server_starts_again(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("WARRANTY_TOKEN=left-from-last-time\nGEMINI_API_KEY=abc\n")
+    launcher = FakeLauncher()
+    ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher),
+                    call_tools=calls_in_process(launcher))
+    assert not ob.join()["ok"] and "Set up Ovenly" in ob.join()["message"]
+    ob.onboard()
+    assert "WARRANTY_TOKEN=\n" in (tmp_path / ".env").read_text() and not ob.state()["joiner"]["joined"]
+    assert not anyio.run(ob.first_calls)["ok"]
+
+    before = dict(ob.tokens)
+    got = ob.join()
+
+    assert got["ok"] and launcher.calls == ["stop", "reset", "start", "restart_server"]
+    assert f"Bearer {got['token']}" in got["command"] and got["command"].startswith("claude mcp add --transport http")
+    assert {k: v for k, v in ob.tokens.items() if k != JOINER.env} == {k: v for k, v in before.items() if k != JOINER.env}
+    assert f"WARRANTY_TOKEN={got['token']}" in (tmp_path / ".env").read_text()
+    assert ob.state()["joiner"]["token"] == mask(got["token"]) and got["token"] not in json.dumps(ob.state())
+
+    calls = anyio.run(ob.first_calls)["calls"]
+    assert calls[0]["result"]["agent"] == "warranty-agent" and calls[1]["result"]["ok"]
+    assert calls[2]["result"]["error"]["error_code"] == "PERMISSION_DENIED_READ_ONLY"
+
+    ob.onboard()  # a retake starts without the Warranty agent again
+    assert not ob.state()["joiner"]["joined"]
+
+
+def test_another_website_cannot_make_tokens(tmp_path: Path) -> None:
+    launcher = FakeLauncher()
+    with TestClient(build_app(Onboarding(repo=tmp_path, launcher=launcher))) as client:
+        for path in ("/api/onboard", "/api/joiner"):
+            assert client.post(path, headers={"Origin": "http://evil.example"}).status_code == 403
+            assert client.post(path, headers={"Host": "evil.example"}).status_code == 400
+    assert "reset" not in launcher.calls
+
+
+def test_the_launcher_tells_the_portal_where_this_program_is_and_keeps_an_in_memory_server(tmp_path: Path) -> None:
+    import pytest
+
+    launcher = Launcher(tmp_path, control_url="http://127.0.0.1:9999")
+    assert launcher._env({"SALES_TOKEN": "x"})["COMMITMENTOS_CONTROL_URL"] == "http://127.0.0.1:9999"
+    with pytest.raises(RuntimeError, match="would lose it"):
+        launcher.restart_server({"COMMITMENTOS_STORE": "memory"})
+
+
+def test_setup_gives_the_tokens_in_full_only_once(tmp_path: Path) -> None:
     launcher = FakeLauncher()
     ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher))
     with TestClient(build_app(ob)) as client:
-        assert "Onboard Ovenly" in client.get("/").text
+        page = client.get("/").text
+        assert "No customers yet" in page and "Set up Ovenly" in page  # it starts empty
         first = client.post("/api/onboard").json()
         assert first["ok"] and first["desktop"]["mcpServers"]["commitmentos-auditor"]["args"][-2:] == ["--as", "auditor"]
         full = {a["env"]: a["token"] for a in first["agents"]}
