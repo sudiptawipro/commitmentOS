@@ -41,7 +41,7 @@ An agent never approves, and neither does the person who asked it. In the demo, 
 | The five gaps for Ovenly's customer accounts, shown with Nimbus Kitchens | Real CRM, help desk or billing systems; seeded stand-ins play them |
 | Four team agents and an auditor, plus a Warranty agent that can join | A2A itself; agents may use it, but it isn't built here |
 | Approvals for department heads | Real sign-in; tokens are demo-grade |
-| One pack and one company | More than one company. `control-plane.md` is a design for that, not a build |
+| One pack and one company | More than one company |
 
 ## Architecture
 
