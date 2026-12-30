@@ -112,34 +112,47 @@ function noteHtml(n) {
   return `<div class="sysnote ${n.status === "approved" ? "ok" : "no"}"><span class="dot"></span>${esc(n.text)}<span class="muted small"> ${esc(when(n.at))}</span></div>`;
 }
 
-// The next beat nobody has sent yet, so each chat offers one message instead of the whole week.
-function nextBeat() {
-  const sent = new Set(allRuns.map(r => `${r.pane}|${r.message}`));
-  return storyBeats().find(b => b.runs.some(r => !sent.has(`${r.pane}|${r.message}`)));
+// Where a beat stands: todo, working, waiting (on a head), failed or done. Done means its agents have replied
+// and any request they left has been answered. The latest try of a message is the one that counts.
+function beatState(b) {
+  const tries = b.runs.map(r => allRuns.filter(x => x.pane === r.pane && x.message === r.message).pop());
+  if (tries.some(r => r && !r.done)) return "working";
+  if (tries.some(r => r && r.error)) return "failed";
+  if (tries.some(r => !r)) return "todo";
+  const asked = tries.flatMap(r => JSON.stringify(r.events.filter(e => ASKS.has(e.tool)).map(e => e.result || 0)).match(/\bappr-\w+/g) || []);
+  const status = Object.fromEntries(((mem || {}).approvals || []).map(a => [a.id, a.status]));
+  // A request the memory hasn't shown yet is still waiting, so a beat never looks done too early.
+  return asked.some(id => (status[id] || "pending") === "pending") ? "waiting" : "done";
 }
+// The next beat to send, so each chat offers one message instead of the whole week. One that failed is offered again.
+const nextBeat = () => storyBeats().find(b => ["todo", "failed"].includes(beatState(b)));
 
 // A demo aid: the story's beats in order above the chats, and what comes next. The Menu hides it, for the recording.
 let beatsOn = true;
 try { beatsOn = localStorage.getItem("cos-beats") !== "off"; } catch (e) { /* no storage: it stays on */ }
+const TICK = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.4L4.8 9.2L10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function renderBeats() {
-  const all = storyBeats(), next = nextBeat(), on = beatsOn && all.length > 0;
+  const all = storyBeats().map((b, i) => ({...b, i, state: beatState(b)})), on = beatsOn && all.length > 0;
   $("#beats").hidden = !on;
   $("#v-chat").classList.toggle("with-beats", on);
   $("#beats-switch").textContent = beatsOn ? "Hide the beat numbers" : "Show the beat numbers";
   $("#beats-switch").setAttribute("aria-pressed", String(beatsOn));
   if (!on) return;
-  const sent = new Set(allRuns.map(r => `${r.pane}|${r.message}`));
   const team = b => b.runs.length > 1 ? "all four chats" : panes[b.runs[0].pane].spec.team_name;
-  const nums = all.map((b, i) => {
-    const done = b.runs.every(r => sent.has(`${r.pane}|${r.message}`)), now = b === all.find(x => next && x.label === next.label);
-    return `<button type="button" class="bt${done ? " done" : ""}${now ? " now" : ""}" data-beat="${i}"${now ? ' aria-current="step"' : ""} title="${esc(`${b.label}, ${team(b)}: ${b.title}`)}" aria-label="${esc(`${b.label}${done ? ", sent" : ""}, ${team(b)}: ${b.title}`)}">${i || "Start"}</button>`;
-  }).join("");
-  // A request waiting on a head comes before the next beat: the later beats build on the answer.
-  const ask = waitingApprovals()[0], busy = allRuns.some(r => !r.done);
-  const words = busy ? `<span class="muted">The agent is working</span>`
-    : ask ? `<button type="button" class="bnext" data-request="${esc(ask.id)}"><b>First:</b> the ${esc(ask.approver_name)} answers</button>`
-    : next ? `<button type="button" class="bnext" data-beat="${all.findIndex(b => b.label === next.label)}"><b>Next: ${esc(`${next.label}, ${team(next)}`)}</b> &nbsp;${esc(`${DAYS[next.day] || next.day} ${next.time} · ${next.title}`)}</button>`
-    : `<span class="muted">That was the last beat</span>`;
+  const SAY = {todo: "", working: ", the agent is working", waiting: ", waiting on a head", failed: ", didn't finish", done: ", done"};
+  const open = all.find(b => b.state === "working") || all.find(b => b.state === "waiting");
+  const next = all.find(b => ["todo", "failed"].includes(b.state)), now = open || next;
+  const nums = all.map(b => `<button type="button" class="bt ${b.state}${b === now ? " now" : ""}" data-beat="${b.i}"${b === now ? ' aria-current="step"' : ""} title="${esc(`${b.label}, ${team(b)}: ${b.title}${SAY[b.state]}`)}" aria-label="${esc(`${b.label}, ${team(b)}: ${b.title}${SAY[b.state]}`)}">${b.state === "done" ? TICK : ""}${b.i || "Start"}</button>`).join("");
+  // What just happened, then what to do. A request waiting on a head comes before the next beat.
+  const last = allRuns.length ? beatOf(allRuns[allRuns.length - 1]) : null, was = last && all.find(b => b.label === last.label);
+  const ask = waitingApprovals()[0];
+  let words;
+  if (open && open.state === "working") words = `<span class="muted">${esc(open.label)}: the agent is working</span>`;
+  else if (ask) words = `<button type="button" class="bnext" data-request="${esc(ask.id)}"><b>${open ? `${esc(open.label)} isn't done yet:` : "First:"}</b> the ${esc(ask.approver_name)} must answer</button>`;
+  else {
+    const done = !next ? `<span class="bdone">${TICK}All beats done</span>` : was && was.state === "done" ? `<span class="bdone">${TICK}${esc(was.label)} done</span>` : "";
+    words = done + (next ? `<button type="button" class="bnext" data-beat="${next.i}"><b>${next.state === "failed" ? "Try again" : "Next"}: ${esc(`${next.label}, ${team(next)}`)}</b> &nbsp;${esc(`${DAYS[next.day] || next.day} ${next.time} · ${next.title}`)}</button>` : "");
+  }
   setHtml($("#beats"), `<div class="bts">${nums}</div>${words}`);
 }
 // Puts a beat's message in the chat it belongs to, ready to read and send.
@@ -438,6 +451,7 @@ async function refreshMemory() {
     setConn(true);
     renderMemory();
     renderInbox();
+    renderBeats();
     for (const id of order) renderPane(id);
     if (answer && answer.seen !== memoryMark()) { answer.seen = memoryMark(); $("#answer-frame").src = answer.url; }
   } catch (e) { setConn(false); }
