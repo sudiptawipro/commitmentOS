@@ -52,7 +52,7 @@ agent/commitmentos_agent/ agent runner (one loop per pane, own MCP client and to
 plugins/commitmentos-auditor/  Claude Code plugin: .mcp.json (http) and the audit-a-customer skill
 files/install_areas.json  the local file
 tests/                    store, contract, agent (scripted model) and architecture tests
-docs/                     PRD, TDD, story pages, mockup, feature list, recording script, screenshots
+docs/                     story, recording script, design (tdd.md), screenshots, platform notes
 ```
 
 - **Run (Mac):** `cp .env.example .env` (tokens, Neo4j password, GEMINI_API_KEY), `docker compose up -d`, `uv sync`, `uv run ovenly reset`, then `uv run ovenly serve` (MCP at http://127.0.0.1:8765/mcp) and `uv run console`.
@@ -78,14 +78,12 @@ docs/                     PRD, TDD, story pages, mockup, feature list, recording
 |---|---|
 | [docs/design/story-a-week-with-nimbus.html](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/story-a-week-with-nimbus.html) | Current. Includes "Beyond Ovenly", "What we'd add next" and, after PR 23, "From demo to platform" |
 | [docs/design/expected-state.html](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/expected-state.html) | Current recording script: Opening + 9 beats + Lata |
-| [docs/design/console-mockup.html](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/console-mockup.html) | Current: the mockup the console was built from |
 | [docs/screens/](https://github.com/sudiptawipro/commitmentOS/tree/main/docs/screens) | Current: screenshots at 1440x800 |
-| [docs/design/prd.md](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/prd.md), [docs/design/tdd.md](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/tdd.md) | Current after PR 24: 4 teams, Opening + 9 beats, rule list, real architecture drawing (Mermaid) |
+| [docs/design/tdd.md](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/tdd.md) | Current: the one design document. The parts of the PRD still needed moved into it on Dec 30 |
 | [docs/design/control-plane.md](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/control-plane.md), [docs/design/control-plane-mockup.html](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/control-plane-mockup.html) | Design only: three apps by who uses them (our console, the company admin, the company workspace), how a company onboards itself (sign up, pick pack, register agents, get endpoint and tokens), screens, data model, future core work. Nothing built |
-| [docs/design/feature-list.html](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/feature-list.html) | Build order with why, requirements and definition of done. Current after PR 24 |
-| [docs/design/story-frozen.md](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/design/story-frozen.md), `story-when-ai-agents-share-work-old.html` | Kept for the record only |
+| PRD, feature list, console mockup, the two old story pages, docs index | Removed on Dec 30; they are in the git history |
 
-Use only these GitHub copies. Docs index: [docs/README.md](https://github.com/sudiptawipro/commitmentOS/blob/main/docs/README.md). The story page on main has the full "From demo to platform" section.
+Use only these GitHub copies. The list of documents is at the end of the README. The story page on main has the full "From demo to platform" section.
 
 ## 8. Future plan (product direction, after Jan 8)
 
