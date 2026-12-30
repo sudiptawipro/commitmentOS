@@ -2,8 +2,7 @@
 
 Ovenly's five are the kinds the core saves today (commitmentos.model.KINDS) and the columns of its
 portal's Shared memory; a test keeps the three in step. The other kinds of company are examples: picking
-topics that change the memory needs kinds loaded from settings, which is future core work
-(docs/design/control-plane.md, "Memory kinds")."""
+topics that change the memory needs kinds loaded from settings, which is future core work."""
 
 from __future__ import annotations
 
