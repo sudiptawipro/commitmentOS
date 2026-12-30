@@ -12,9 +12,10 @@ if (!executablePath) {
   executablePath = await chromium.executablePath();
   args = chromium.args;
 }
-const base = process.env.CONSOLE || "http://127.0.0.1:8770/";
-const sizes = [[1440, 800], [1500, 850]];
-const views = [["chat"], ["mem", "lanes"], ["mem", "appr"], ["mem", "map"], ["hood", "parts"], ["hood", "msg"], ["hood", "tools"], ["hood", "tests"]];
+const base = process.env.CONSOLE || "http://127.0.0.1:8766/";
+const sizes = [[1100, 680], [1440, 800], [1500, 850]];
+const views = [["chat"], ["mem", "lanes"], ["mem", "appr"], ["mem", "map"], ["hood"], ["agents"],
+  ["how", "parts"], ["how", "policy"], ["how", "tools"], ["how", "tests"]];
 const browser = await puppeteer.launch({executablePath, args: [...args, "--no-proxy-server"], headless: true});
 let bad = 0;
 for (const [w, h] of sizes) {

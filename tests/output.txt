@@ -1,4 +1,4 @@
-CommitmentOS test run: 102 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 120 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -8,6 +8,8 @@ PASSED  tests/agent/test_console.py::test_a_heads_answer_comes_back_to_the_askin
 PASSED  tests/agent/test_console.py::test_a_teams_chat_stops_waiting_the_moment_the_head_answers
 PASSED  tests/agent/test_console.py::test_insights_leave_out_runs_from_before_the_last_start_over
 PASSED  tests/agent/test_console.py::test_every_view_fits_one_laptop_frame
+PASSED  tests/agent/test_console.py::test_the_agents_page_lets_one_more_agent_in
+PASSED  tests/agent/test_console.py::test_without_the_control_plane_the_agents_page_still_lists_who_connects
 PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[memory]
 PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_names.py::test_every_pane_uses_the_one_name_for_its_team
@@ -32,6 +34,19 @@ PASSED  tests/agent/test_runner.py::test_read_tools_are_marked_read_only[memory]
 PASSED  tests/agent/test_runner.py::test_memory_check_names_its_record[memory]
 PASSED  tests/agent/test_runner.py::test_timings_leave_out_old_runs_and_list_steps[memory]
 PASSED  tests/agent/test_runner.py::test_pane_sees_only_its_tools[memory]
+PASSED  tests/agent/test_runner.py::test_under_the_hood_gets_the_real_messages_and_never_the_token[memory]
+PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-sales]
+PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-support]
+PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-install]
+PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-warranty]
+PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-auditor]
+PASSED  tests/contract/test_answer.py::test_finance_still_can[memory]
+PASSED  tests/contract/test_answer.py::test_the_warranty_agent_reads_and_writes_for_customer_care[memory]
+PASSED  tests/contract/test_answer.py::test_sales_gets_the_answer_after_its_promise_and_everyone_else_the_memory[memory]
+PASSED  tests/contract/test_answer.py::test_without_a_promise_the_answer_page_is_the_shared_memory[memory]
+PASSED  tests/contract/test_answer.py::test_the_pincode_box_answers_in_plain_words[memory]
+PASSED  tests/contract/test_answer.py::test_the_auditor_gets_a_report_filled_from_the_graph[memory]
+PASSED  tests/contract/test_answer.py::test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen[memory]
 PASSED  tests/contract/test_approvals.py::test_agent_cannot_approve[memory]
 PASSED  tests/contract/test_approvals.py::test_sales_head_declines_the_hold[memory]
 PASSED  tests/contract/test_approvals.py::test_approve_rechecks_the_version[memory]
@@ -41,7 +56,7 @@ PASSED  tests/contract/test_approvals.py::test_admin_reset_puts_the_demo_back_an
 PASSED  tests/contract/test_approvals.py::test_a_promise_sent_with_value_0_still_goes_to_approval[memory]
 PASSED  tests/contract/test_approvals.py::test_billing_may_not_record_a_promise[memory]
 PASSED  tests/contract/test_approvals.py::test_a_missing_field_says_which_and_gives_an_example[memory]
-PASSED  tests/contract/test_approvals.py::test_a_head_decides_inside_the_console[memory]
+PASSED  tests/contract/test_approvals.py::test_the_decision_screen_shows_the_request_and_only_the_heads_own_sign_in_answers_it[memory]
 PASSED  tests/contract/test_approvals.py::test_a_credit_cant_skip_the_head_by_being_written_as_a_promise[memory]
 PASSED  tests/contract/test_approvals.py::test_a_credit_decision_must_say_how_much[memory]
 PASSED  tests/contract/test_auditor_connector.py::test_every_write_tool_refuses_the_auditor_through_the_connector[memory]
@@ -93,7 +108,10 @@ PASSED  tests/controlplane/test_onboard.py::test_write_env_starts_from_the_examp
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_a_new_token_that_the_server_maps_to_it
 PASSED  tests/controlplane/test_onboard.py::test_a_token_that_maps_to_the_wrong_agent_is_not_shown_as_connected
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_stops_before_touching_env_when_the_ports_are_taken
-PASSED  tests/controlplane/test_onboard.py::test_the_page_shows_the_tokens_once
+PASSED  tests/controlplane/test_onboard.py::test_the_warranty_agent_joins_later_and_only_the_server_starts_again
+PASSED  tests/controlplane/test_onboard.py::test_another_website_cannot_make_tokens
+PASSED  tests/controlplane/test_onboard.py::test_the_launcher_tells_the_portal_where_this_program_is_and_keeps_an_in_memory_server
+PASSED  tests/controlplane/test_onboard.py::test_setup_gives_the_tokens_in_full_only_once
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]

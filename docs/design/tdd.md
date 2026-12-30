@@ -43,7 +43,7 @@ Agents never touch the graph directly. Every read and write goes through the ser
 
 | Component | Job | Built with |
 | --- | --- | --- |
-| Agent console | Team chats for the four teams, with the auditor in the side panel; Shared memory (Columns, Approvals, Map); Under the hood (The parts, What goes in memory, One message step by step, The 14 tools, Tests); the heads' inbox. Every view fits one laptop window | Starlette page served by the runner on localhost:8766 |
+| Ovenly's portal (the console) | Admin: Agents, who connects and what each may do. Workspace: Team chats for the four teams, Shared memory (Columns, Approvals, Map) and Under the hood (each run's MCP messages, played back). Prefab screens open beside the chat. The auditor and How it's built are in the Menu. Every view fits one laptop window | Starlette page served by the runner on localhost:8766 |
 | Agent runner | Runs each team's agent loop with its own MCP client and token. Caps a run at 15 steps and 20 tool calls. Logs every step | Python, fastmcp.Client, Gemini behind a model adapter; models and retries set in .env |
 | MCP server | Exposes the tools and prompts, maps each token to an agent, turns every refusal into the error envelope | FastMCP 4.2.11 over Streamable HTTP on localhost:8765/mcp, run by Uvicorn |
 | Desktop connector | Lets Claude Desktop use the running server as one agent | `ovenly connect`: a FastMCP proxy from stdio to the server, with the agent's token read from .env |
@@ -177,7 +177,7 @@ Each team's client sends a bearer token from .env: SALES\_TOKEN, SUPPORT\_TOKEN,
 Heads sign in with their own token (SALES\_HEAD\_TOKEN, SUPPORT\_HEAD\_TOKEN, FINANCE\_HEAD\_TOKEN, INSTALL\_LEAD\_TOKEN), which sets a cookie. An approval works like this:
 
 1. approval\_request, or a write over the limit, creates an Approval linked to its target and to the head of the owning team.
-2. The head sees it in the console's inbox, or on the server's page, with what is at stake.
+2. The head sees it on a Prefab card beside the chat that asked, or on the server's page, with what is at stake.
 3. Approve or decline posts to the approvals route with the cookie, not through MCP.
 4. On approve, the server re-checks the target's version and applies the action. If the target changed, the approval expires and says why.
 5. The answer comes back into the asking team's chat as a note, and every agent sees it in memory\_check.
