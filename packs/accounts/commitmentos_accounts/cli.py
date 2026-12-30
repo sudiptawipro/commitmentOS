@@ -80,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
                 seed(store)
                 agents = -1
             core = build_server(store)
+            core.public_url = f"http://localhost:{args.port}"  # the links to the Prefab screens
             print(f"CommitmentOS on http://{args.host}:{args.port}/mcp  (store: {store.name})")
             if agents == -1:
                 print("The in-memory store starts empty, so the demo seed was loaded. It is lost when the server stops.")

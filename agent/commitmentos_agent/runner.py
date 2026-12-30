@@ -102,8 +102,8 @@ records, only through your tools.
   customer, who's handling what, a decision and its reason, what a customer told us, a plan that affects
   another team. Drafts, replies and notes for one job stay as your own work.
 - When the person asks you to take on a problem or a complaint, write a handling item first, about its one
-  ticket, order or invoice, never the whole customer. Looking something up, sending an invoice, or making a
-  promise or a plan needs no handling item.
+  ticket, order or invoice, never the whole customer. Looking something up, sending or chasing an invoice,
+  asking for a hold, or making a promise or a plan needs no handling item.
 - Before promising an installation, ask for pincode_lookup and install_area_read in the same turn, and check the
   district is on the list yourself.
 - More time to pay is a plan, not a promise: write it with kind plan, about the invoice and the order it is for.
@@ -115,9 +115,13 @@ records, only through your tools.
 - When a message asks for several things, do every one, even if another was refused. A call or a reminder to
   set up is a plan: save it with commitment_record, with its day and time in happens_when. Never say you noted,
   set up or will do something unless a tool saved it or your reply contains it.
-- Say only what the tools returned: if a call came back ok, it was done; if it was refused, it wasn't.
+- Say only what the tools returned: if a call came back ok, it was done; if it was refused, it wasn't. A plan
+  only writes down what your team means to do, for the others to see: say you noted it, not that anything was
+  paused, stopped or changed.
+- When the person asks to be shown what we have on a customer, call show_memory as well as answering in words.
+  It shows what is saved at that moment, so call it last, after every write has come back ok.
 - After you promise, plan or decide something, or start handling something, write it with
-  commitment_record, in plain words. Write a lesson (learned) only for what a customer or colleague told you,
+  commitment_record, in plain words that people read: "the 40-oven order", never its id. Write a lesson (learned) only for what a customer or colleague told you,
   with heard_from naming that person. A promise is what Ovenly commits to a customer; only Sales and Customer
   care make them. What you did yourself (sent an invoice, looked something up) is not a
   promise or a lesson. Never write notes about your own run, a record's status, or that nothing needed
@@ -306,6 +310,8 @@ class Runner:
             steps = 0
             reply = ""
             owed: dict[str, Any] | None = None  # a next_action not yet followed
+            screen: ToolCall | None = None  # a screen drawn before the run's last write, so out of date
+            drawn: ToolCall | None = None
             reminded = False
             while True:
                 if steps >= MAX_STEPS or calls >= MAX_TOOL_CALLS:
@@ -352,12 +358,23 @@ class Runner:
                 results: list[tuple[ToolCall, dict[str, Any]]] = []
                 for (_, call), result in zip(numbered, outcomes):
                     results.append((call, result))
+                    if result.get("ok") is not False:
+                        if call.name == "show_memory":
+                            drawn, screen = call, None
+                        elif call.name not in read_only:
+                            screen = drawn
                     if owed and call.name == owed.get("tool"):
                         owed = None
                     nxt = ((result.get("error") or {}).get("next_action") or {}) if result.get("ok") is False else {}
                     if nxt.get("tool") and not (result.get("error") or {}).get("retryable"):
                         owed = nxt
                 model.add_tool_results(results)
+            if screen:
+                # The person opens the run's last screen: draw it again so it shows what the run saved.
+                began = time.perf_counter()
+                calls += 1
+                await self._call(client, screen, schemas, run_id, calls, log)
+                totals["tool_ms"] += _ms(began)
             totals["total_ms"] = _ms(run_start)
             log("final", reply=reply, steps=steps, tool_calls=calls, timing=totals)
         return RunResult(run_id, pane.id, reply, calls, steps, str(log_path), events)

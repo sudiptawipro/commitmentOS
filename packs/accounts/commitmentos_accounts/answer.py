@@ -41,9 +41,20 @@ def _promise(view: dict[str, Any]) -> dict[str, Any] | None:
     return max(found, key=lambda c: c.get("created_at") or "") if found else None
 
 
-def _place(offices: list[str], district: str) -> str:
-    """The post offices of a pincode share a locality; its plain name is the shortest of them."""
-    return min(offices, key=len) if offices else district
+def _place(offices: list[str], district: str, said: str = "") -> str:
+    """The locality to name for a pincode, which can cover several (560034 is Agara and Koramangala).
+
+    The one the promise itself names, or else the one most of the post offices share. When neither
+    settles it, the district: a wider name is better than the wrong neighbourhood."""
+    named = [o for o in offices if o and o.lower() in said.lower()]
+    if named:
+        return max(named, key=len)
+    if len(offices) == 1:
+        return offices[0]
+    shared = {o: sum(other.startswith(o) for other in offices) for o in offices if o}
+    best = max(shared.values(), default=0)
+    top = [o for o, n in shared.items() if n == best]
+    return top[0] if best > 1 and len(top) == 1 else district
 
 
 def pincode_words(pack: AccountsPack, pincode: str) -> dict[str, Any]:
@@ -81,7 +92,7 @@ def answer_facts(core: CommitmentServer, pack: AccountsPack, subject_id: str) ->
         "promise_id": promise["id"],
         "customer": view["subject"].get("name") or subject_id,
         "pincode": pincode,
-        "place": _place(found.post_offices, found.district),
+        "place": _place(found.post_offices, found.district, promise["what"]),
         "district": found.district,
         "source": "India Post, looked up online" if found.source == "india_post" else "Pincode table, offline copy",
         "installs": area is not None,
@@ -124,7 +135,7 @@ def build_answer_app(f: dict[str, Any], base: str = "", in_host: bool = False) -
         with Column(gap=5):
             heading(f"Free installation for {f['customer']}", _headline(f))
             with Grid(columns=3, gap=3):
-                fact(f["source"], f"{f['pincode']} is {f['place']}, {f['district']}", "Found")
+                fact(f["source"], f"{f['pincode']} is " + ", ".join(dict.fromkeys([f["place"], f["district"]])), "Found")
                 fact("Our install-area file", f"{f['district']} is {'on' if f['installs'] else 'not on'} the list",
                           "We install there" if f["installs"] else "No installs there", f["installs"])
                 if f["waiting_on"]:
@@ -172,7 +183,7 @@ def register_answer(core: CommitmentServer, pack: AccountsPack) -> None:
         free installation it is the proof: the pincode, the install area, what the promise waits on and
         what each team does next. For the auditor it is a report: everything in force, who wrote each
         thing, who approved it and what was stopped. For everyone else it is the customer's whole shared
-        memory. Returns the Prefab app and a browser link to it."""
+        memory. It shows what is saved when you call it, so call it last, after every write. Returns the Prefab app and a browser link to it."""
         app, view = core.memory_app(subject_id, in_host=True)
         name, path = "memory", core.screen_path(subject_id)
         if drawn := drawn_for(current_caller(), subject_id):
