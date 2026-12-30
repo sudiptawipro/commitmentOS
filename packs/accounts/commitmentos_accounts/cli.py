@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
                      help="print the block for Claude Desktop's claude_desktop_config.json and stop")
     pin = sub.add_parser("pincode", help="check the pincode lookup answers from this machine")
     pin.add_argument("pincode", nargs="?", default="560034")
+    web = sub.add_parser("search", help="check web search works from this machine (uses one search)")
+    web.add_argument("query", nargs="?", default="food delivery market in Mysuru")
     args = parser.parse_args(argv)
 
     if args.cmd == "connect":
@@ -41,18 +43,19 @@ def main(argv: list[str] | None = None) -> int:
 
         return run(args.agent, args.url or os.environ.get("COMMITMENTOS_URL") or DEFAULT_URL, args.print_config)
 
-    if args.cmd == "pincode":
+    if args.cmd in ("pincode", "search"):
         from commitmentos.errors import Refusal
 
         from commitmentos_accounts.pincode import PincodeClient
+        from commitmentos_accounts.web_search import WebSearchClient
 
-        client = PincodeClient()
         try:
-            found = client.lookup(args.pincode)
+            found = (PincodeClient().lookup(args.pincode).as_dict() if args.cmd == "pincode"
+                     else WebSearchClient().search(args.query))
         except Refusal as refusal:
             print(json.dumps(refusal.envelope(), indent=2))
             return 1
-        print(json.dumps(found.as_dict(), indent=2, ensure_ascii=False))
+        print(json.dumps(found, indent=2, ensure_ascii=False))
         return 0
 
     from commitmentos.commitments import check

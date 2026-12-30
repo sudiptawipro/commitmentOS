@@ -50,7 +50,7 @@ svg text{fill:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:15px
 
     <!-- 2: the MCP server between them -->
     <g data-from="2"><rect class="box core" x="500" y="140" width="290" height="250" rx="16"/><text class="h" x="522" y="174">CommitmentOS server</text>
-      <text x="522" y="206">14 tools, such as:</text><text class="s" x="522" y="229">check the memory, record a promise,</text><text class="s" x="522" y="249">close it, ask a head, show a screen</text>
+      <text x="522" y="206">15 tools, such as:</text><text class="s" x="522" y="229">check the memory, record a promise,</text><text class="s" x="522" y="249">close it, ask a head, show a screen</text>
       <text x="522" y="284">Rules, checked on every call:</text><text class="s" x="522" y="307">who is calling, may they do this,</text><text class="s" x="522" y="327">does it break a promise or a plan</text></g>
     <g data-from="2"><path class="arrow both" d="M392 235H498"/><text x="445" y="224" text-anchor="middle">MCP</text>
       <path class="arrow both" d="M792 235H928"/><text x="860" y="224" text-anchor="middle">Reads, writes</text></g>
@@ -68,7 +68,7 @@ svg text{fill:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:15px
 
     <!-- 4: what they reach for -->
     <g data-from="4"><rect class="box" x="30" y="8" width="360" height="62" rx="14"/><text x="52" y="34" font-weight="600">Gemini, the model</text><text class="s" x="52" y="55">Reads the message, picks the next tool</text><path class="arrow both" d="M210 138V72"/></g>
-    <g data-from="4"><rect class="box" x="500" y="8" width="290" height="62" rx="14"/><text x="522" y="34" font-weight="600">India Post, on the internet</text><text class="s" x="522" y="55">Which district is this pincode in?</text><path class="arrow both" d="M645 138V72"/></g>
+    <g data-from="4"><rect class="box" x="500" y="8" width="290" height="62" rx="14"/><text x="522" y="34" font-weight="600">India Post and web search</text><text class="s" x="522" y="55">Pincodes, and public questions</text><path class="arrow both" d="M645 138V72"/></g>
     <g data-from="4"><rect class="box" x="930" y="400" width="240" height="106" rx="14"/><text x="952" y="428" font-weight="600">Install areas</text><text class="s" x="952" y="449">Where Ovenly installs</text>
       <path class="arrow both" d="M792 360H860V440H928"/></g>
 
@@ -87,13 +87,13 @@ const LAYERS = [
   ["The idea", "Many agents, one memory", "Each team's agent remembers only its own chats. A shared memory holds the few things the other teams need to know."],
   ["The server", "One server stands in front of the memory", "Agents never touch the memory directly. They call tools over MCP, and the server checks the rules before it saves anything."],
   ["Ovenly", "Ovenly's people and agents use it", "Four team agents and an auditor, each with its own token. When a decision needs a person, a department head answers."],
-  ["The outside", "Agents reach the outside world too", "The model picks the next tool. The server looks up pincodes on the internet and keeps the list of install areas."],
+  ["The outside", "Agents reach the outside world too", "The model picks the next tool. The server looks up pincodes, searches the web and keeps the list of install areas."],
   ["Onboarding", "Onboarding connects the two sides", "CommitmentOS gives Ovenly's agents their tokens, starts an empty memory, opens the server and the portal, and checks that every agent connects."],
   ["Where it runs", "", ""],
 ];
 // Where each part runs. Say only what has been checked: Claude can't pass the online login yet.
 const WHERE = {
-  laptop: {title: "In this demo, all of it runs on one laptop", text: "Only Gemini and India Post are outside. The server listens on this laptop alone.",
+  laptop: {title: "In this demo, all of it runs on one laptop", text: "Only Gemini, India Post and the web search are outside. The server listens on this laptop alone.",
     portal: "Laptop, port 8766", server: "Laptop, port 8765", memory: "Neo4j, in Docker", claude: "Laptop", heads: "Laptop, in the browser", areas: "A file on the laptop", customers: "Laptop, port 8760"},
   online: {title: "The server, the memory and the screens also run online", text: "A separate copy, on free plans and behind a login. It uses long random tokens, not the demo ones.",
     portal: "Vercel, Singapore", server: "Vercel, Singapore", memory: "Neo4j Aura, Singapore", claude: "Not connected online", heads: "Vercel, Singapore", areas: "Kept in Neo4j online", customers: "Vercel, Singapore"},

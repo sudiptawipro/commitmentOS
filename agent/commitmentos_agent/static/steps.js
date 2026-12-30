@@ -70,6 +70,8 @@
       case "approval_request": return {tone: "wait", title: `Asked the ${r.approver_name || "head"} to approve`, lines: [r.reason || args.reason || ""].filter(Boolean)};
       case "account_hold": return {tone: "ok", title: r.already_on_hold ? "The account was already on hold" : "Put the account on hold", lines: []};
       case "pincode_lookup": return {tone: "read", title: `Pincode ${args.pincode} is in ${r.district}, ${r.state}`, lines: [r.installs ? "Ovenly installs there" : "Ovenly doesn't install there"]};
+      case "search_tools": return {tone: "read", title: `Looked for a tool: ${args.query}`, lines: [(r.tools || []).map(t => t.name).join(", ") || "Nothing matched"]};
+      case "web_search": return {tone: "read", title: `Searched the web for "${r.query || args.query}"`, lines: [(r.results || []).map(x => x.site).join(", ") || "Nothing found"]};
       case "install_area_read": return {tone: "read", title: `Read the install-area list`, lines: [(r.areas || []).map(a => a.district).join(", ")].filter(Boolean)};
       case "install_area_add": return {tone: "ok", title: `Added ${args.district} to the install-area list`, lines: []};
       case "install_area_remove": return {tone: "ok", title: `Took ${args.district} off the install-area list`, lines: []};

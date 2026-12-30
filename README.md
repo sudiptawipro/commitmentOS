@@ -12,7 +12,7 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 |---|---|
 | Own MCP server connected to an agent | `src/commitmentos/server.py`, and one agent per team in `agent/` |
 | Tools listed | [Tools](#tools), below |
-| Internet tool | `pincode_lookup` (India Post) |
+| Internet tool | `pincode_lookup` (India Post) and `web_search` (Tavily) |
 | CRUD on a local file | `install_area_add`, `install_area_read` and `install_area_remove` on `files/install_areas.json` |
 | Prefab UI tool | `show_memory`, with prefab-ui 0.22.0 on FastMCP 4.2.11; see [Prefab screens](#prefab-screens) |
 | One prompt uses all three | Beat 1, and the MCP prompt `promise_free_installation`: pincode_lookup (internet), install_area_read (file), commitment_record, then show_memory (Prefab) |
@@ -55,7 +55,7 @@ Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8
 
 ## Tools
 
-Fourteen tools. Each returns `{"ok": true, ...}` or the error below.
+Fifteen tools. Each returns `{"ok": true, ...}` or the error below.
 
 | Tool | Part | What it does |
 |---|---|---|
@@ -70,6 +70,7 @@ Fourteen tools. Each returns `{"ok": true, ...}` or the error below.
 | invoice_send | pack | Sends an invoice with its own lines and amounts; refuses a line that breaks a live promise, and leaves a line out only if a promise waives it |
 | account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan for that customer. A head's approval covers one hold |
 | pincode_lookup | pack, internet | Gets a pincode's district online (India Post), then checks it against the install-area list |
+| web_search | pack, internet | The top few web results for a public question, with their links, cut to plain text and marked untrusted; see [Web search](#web-search) |
 | install_area_add | pack, local file | Adds a district to files/install_areas.json, or updates it |
 | install_area_read | pack, local file | Reads the list |
 | install_area_remove | pack, local file | Removes a district, and writes that to the shared memory as Installation's decision with the reason; adding it back closes that decision |
@@ -77,6 +78,22 @@ Fourteen tools. Each returns `{"ok": true, ...}` or the error below.
 Each agent sends its own token from `.env`, and the server maps the token to the agent and its team, so the prompt has no say in who is calling. The auditor can read everything and change nothing. Only the Installation agent can change the install-area list.
 
 Every tool publishes its input and output schemas and says whether it only reads or can change things. `tests/contract/tool_contracts.json` holds the agreed contract, and a test fails if a tool drifts from it.
+
+### Web search
+
+`web_search` uses [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search.md). Its free plan gives 1,000 searches a month without a card. Put the key in `.env` as `TAVILY_API_KEY`, restart the server, then check it with `uv run ovenly search "food delivery market in Mysuru"`. Without a key everything else works, and the tool says it isn't set up.
+
+- **What goes out:** only the question. One holding a record id, an email address or a phone number is refused before it is sent. The agent is also told to leave out customer names, amounts and promises; that part is an instruction, not a server check.
+- **What comes back:** at most five results, cut to a title, link and short snippet, with HTML and invisible characters removed, and marked `untrusted`.
+- **What it can't do:** the search writes nothing. A free-installation promise still needs India Post and the install-area file, heads still approve on their own page, and a lesson whose source is a web page is refused.
+
+In the portal, Sales and the auditor have it. The links under an answer come from the tool's result, not from the model's words.
+
+### Tool search
+
+Every tool's description goes to the model on every call. With tool search, an agent sees three tools (`memory_check`, `search_tools` and `call_tool`) and looks up the others when it needs them. It uses FastMCP's own [search transform](https://gofastmcp.com/servers/transforms/tool-search), and a call made this way goes through the same token, rights and rule checks.
+
+It is **off** by default, because fifteen tools fit in one list and each lookup adds a turn. `TOOL_SEARCH=on` in `.env` turns it on for the server and the portal; one client can choose for itself with the header `X-Tool-Search: on`. In the portal, Menu, **How it's built**, **Tool search** asks one question both ways and shows the tokens, turns and time of each.
 
 ### Errors
 

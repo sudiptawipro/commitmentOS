@@ -42,6 +42,7 @@
         "approval_request",
         "show_memory",
         "pincode_lookup",
+        "web_search",
         "install_area_read"
       ],
       "team_name": "Sales",
@@ -50,6 +51,10 @@
         {
           "label": "Free installation in Mysuru?",
           "message": "Nimbus is also opening in Mysuru, pincode 570001. Can we give them free installation there too?"
+        },
+        {
+          "label": "Look up Mysuru online",
+          "message": "Nimbus is thinking about Mysuru next. Before I call Farah, can you look online for how the food delivery market is doing there?"
         }
       ]
     },
@@ -178,6 +183,10 @@
         "says": "Installation does it without the server"
       }
     ]
+  },
+  "tool_search": {
+    "pane": "auditor",
+    "message": "Which districts does Ovenly install in, and which of Nimbus Kitchens' invoices are still unpaid?"
   },
   "without_memory": {
     "pane": "billing",

@@ -422,7 +422,7 @@ def test_read_tools_are_marked_read_only(mcp):
     tools = mcp.portal.call(listed)
     marked = {t.name for t in tools if _read_only_hint(t)}
     assert marked == READ_ONLY
-    assert len(tools) == 14
+    assert len(tools) == 15
 
 
 def test_memory_check_names_its_record(mcp):
@@ -472,3 +472,18 @@ def test_under_the_hood_gets_the_real_messages_and_never_the_token(mcp, tmp_path
     assert TOKENS["SALES_TOKEN"] not in json.dumps(wire) and "authorization" not in json.dumps(wire).lower()
     # Kept apart from the run's own events, and never written to the log file.
     assert not [e for e in result.events if e["kind"] == "wire"] and '"wire"' not in open(result.log_path).read()
+
+
+def test_only_an_agent_with_web_search_gets_its_rules(mcp, tmp_path):
+    from commitmentos_agent.runner import WEB_RULES
+
+    seen = []
+
+    class Peek(ScriptedModel):
+        def start(self, system, tools, message):
+            seen.append(system)
+
+    for tools in (("memory_check", "web_search"), ("memory_check",)):
+        pane = Pane("sales", "sales", TOKENS["SALES_TOKEN"], tools=tools)
+        mcp.portal.call(_runner(mcp, tmp_path)._run, pane, "hi", None, Peek([]))
+    assert WEB_RULES in seen[0] and "web_search" not in seen[1]

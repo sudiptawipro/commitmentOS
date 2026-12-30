@@ -81,13 +81,15 @@
     <div class="subtabs" role="tablist" id="hsubtabs">
       <button type="button" role="tab" aria-selected="true" data-hsub="parts">The parts</button>
       <button type="button" role="tab" aria-selected="false" data-hsub="policy">What goes in memory</button>
-      <button type="button" role="tab" aria-selected="false" data-hsub="tools">The 14 tools</button>
+      <button type="button" role="tab" aria-selected="false" data-hsub="tools">The 15 tools</button>
+      <button type="button" role="tab" aria-selected="false" data-hsub="search">Tool search</button>
       <button type="button" role="tab" aria-selected="false" data-hsub="tests">Tests</button>
     </div>
   </div>
   <section class="card2 arch hpanel" id="h-parts"><p class="tl">Point at any box for what it does.</p><div id="parts"></div></section>
   <section class="card2 hpanel" id="h-policy" hidden><div id="policy"><p class="muted small">Loading the list from the server...</p></div></section>
   <section class="card2 hpanel" id="h-tools" hidden><div id="checks"></div></section>
+  <section class="card2 hpanel" id="h-search" hidden></section>
   <section class="card2 hpanel" id="h-tests" hidden><p class="tl">The contract tests call the server directly, with no Gemini in the loop, on both the in-memory store and Neo4j.</p><div id="tests"></div></section>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -98,6 +100,7 @@
 <script src="/static/agents.js"></script>
 <script src="/static/map.js"></script>
 <script src="/static/alone.js"></script>
+<script src="/static/toolsearch.js"></script>
 <script src="/static/console.js"></script>
 </body>
 </html>

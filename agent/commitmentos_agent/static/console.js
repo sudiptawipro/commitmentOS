@@ -76,7 +76,7 @@ function underAnswer(run) {
   if (!used.length) return `<p class="under muted">Own work, nothing for the shared memory</p>`;
   const stops = run.events.filter(e => e.kind === "tool_result" && MEMORY_RULES.has((((e.result || {}).error) || {}).error_code)).length;
   const word = stops ? `<span class="stopped">${stops === 1 ? "Stopped once" : `Stopped ${stops} times`}</span>`
-    : used.some(t => MEMORY_TOOLS.has(t)) ? "Used shared memory" : "Used its own team's tools";
+    : used.some(t => MEMORY_TOOLS.has(t)) ? "Used shared memory" : used.includes("web_search") ? "Searched the web" : "Used its own team's tools";
   return `<p class="under muted">${word} <button type="button" class="link hood-link" data-run="${esc(run.key)}">See it under the hood</button></p>`;
 }
 
@@ -84,6 +84,14 @@ function underAnswer(run) {
 function screenOf(run) {
   const got = (run.events || []).filter(e => e.kind === "tool_result" && e.tool === "show_memory" && (e.result || {}).screen_url).pop();
   return got ? got.result : null;
+}
+
+// The pages web_search found, from the tool's own answer, so a link is never one the model mistyped.
+function sourcesOf(run) {
+  const all = (run.events || []).filter(e => e.kind === "tool_result" && e.tool === "web_search").flatMap(e => (e.result || {}).results || []);
+  const seen = new Set();
+  const links = all.filter(x => /^https?:\/\//.test(x.url) && !seen.has(x.url) && seen.add(x.url)).slice(0, 5);
+  return links.length ? `<p class="under muted sources">Found on the web: ${links.map(x => `<a href="${esc(x.url)}" title="${esc(x.title)}" target="_blank" rel="noopener noreferrer">${esc(x.site)}</a>`).join(", ")}</p>` : "";
 }
 
 function liveLine(run) {
@@ -106,7 +114,7 @@ function runHtml(p, run) {
   const screenBtn = !screen ? "" : open ? `<p class="under muted">Open on the right</p>`
     : `<button type="button" class="screen-btn" data-screen="${esc(run.key)}">${{answer: "See the proof", report: "Open the report"}[screen.screen] || "Open the shared memory screen"}</button>`;
   return `<div class="msg me">${face}<div class="bubble me"><span class="who">${esc(p.spec.person)}</span>${esc(run.message)}</div></div>
-    <div class="msg ag">${mark}<div class="ag-col">${body}${screenBtn}${run.done && !run.error ? underAnswer(run) : ""}</div></div>`;
+    <div class="msg ag">${mark}<div class="ag-col">${body}${run.done && !run.error ? sourcesOf(run) : ""}${screenBtn}${run.done && !run.error ? underAnswer(run) : ""}</div></div>`;
 }
 function noteHtml(n) {
   return `<div class="sysnote ${n.status === "approved" ? "ok" : "no"}"><span class="dot"></span>${esc(n.text)}<span class="muted small"> ${esc(when(n.at))}</span></div>`;
@@ -350,7 +358,7 @@ async function sync() {
   let st;
   try { st = await (await fetch("/api/state")).json(); } catch (e) { return false; }
   if (!st.ok) return false;
-  allRuns = st.runs; aloneRun = st.alone;
+  allRuns = st.runs; aloneRun = st.alone; searchPair = st.tool_search;
   let running = false;
   for (const id of order) {
     const p = panes[id];
@@ -369,7 +377,8 @@ async function sync() {
   if (aside) $("#next-aside").textContent = `Next: ${next.title}`;
   if (view === "hood") renderHood();
   if (view === "alone") renderAlone();
-  return running || !!(aloneRun && !aloneRun.done);
+  if (view === "how") renderSearch();
+  return running || !!(aloneRun && !aloneRun.done) || !!(searchPair && searchPair.running);
 }
 
 // ---------- the shared memory ----------
@@ -519,6 +528,17 @@ async function runAlone() {
   if (!r.ok) toast(r.message || "That didn't start.");
   await sync();
 }
+// The same question with every tool listed, then with tool search on. Kept out of the chats, like the run above.
+let searchPair = null;
+function renderSearch() {
+  const t = cfg.tool_search;
+  setHtml($("#h-search"), window.CosToolSearch.html({spec: panes[t.pane].spec, message: t.message, pair: searchPair, live: liveLine, ready: cfg.model_ready}));
+}
+async function runSearch() {
+  const r = await (await fetch("/api/tool-search", {method: "POST"})).json();
+  if (!r.ok) toast(r.message || "That didn't start.");
+  await sync();
+}
 function showSub(s) {
   for (const id of ["lanes", "appr", "map"]) $(`#s-${id}`).hidden = id !== s;
   document.querySelectorAll("#subtabs [data-sub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sub === s)));
@@ -526,9 +546,10 @@ function showSub(s) {
   if (mem) renderMemory();
 }
 function showHow(h) {
-  for (const id of ["parts", "policy", "tools", "tests"]) $(`#h-${id}`).hidden = id !== h;
+  for (const id of ["parts", "policy", "tools", "search", "tests"]) $(`#h-${id}`).hidden = id !== h;
   document.querySelectorAll("#hsubtabs [data-hsub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.hsub === h)));
   if (h === "policy") loadPolicy();
+  if (h === "search") renderSearch();
 }
 // What goes into the shared memory, as the server's pack sets it: three layers and what stays own work.
 async function loadPolicy() {
@@ -555,6 +576,7 @@ document.addEventListener("click", ev => {
   if (!at("#menu")) $("#menu").open = false;
   if (t = at("[data-side]")) showView(t.dataset.side === "admin" ? "agents" : "chat");
   else if (at("#run-alone")) runAlone();
+  else if (at("#run-search")) runSearch();
   else if (t = at("[data-view]")) showView(t.dataset.view);
   else if (t = at("[data-sub]")) showSub(t.dataset.sub);
   else if (t = at("[data-hsub]")) showHow(t.dataset.hsub);

@@ -67,7 +67,7 @@ def test_insights_do_not_add_a_tool_and_saving_a_refusal_changes_no_memory(mcp):
     mcp.call("auditor", "commitment_close", {"commitment_id": "c-seed-credit-311", "outcome": "withdrawn",
                                              "expected_version": 1, "reason": "x"})
     assert mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})["count"] == before
-    assert len(mcp.tools()) == 14
+    assert len(mcp.tools()) == 15
     data = mcp.http("GET", "/data/insights").json()
     assert data["recent"][0]["code"] == "PERMISSION_DENIED_READ_ONLY"
     assert mcp.http("GET", "/data/customer/nope").status_code == 404
