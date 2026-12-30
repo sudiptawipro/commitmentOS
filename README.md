@@ -37,7 +37,7 @@ You need Docker Desktop and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/sudiptawipro/commitmentOS && cd commitmentOS
-cp .env.example .env          # change the tokens and the Neo4j password; add GEMINI_API_KEY
+cp .env.example .env          # add GEMINI_API_KEY; the tokens are demo values, see below
 docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474
 uv sync                       # installs the exact pinned versions
 uv run ovenly pincode 560034  # checks the India Post lookup answers from this machine
@@ -49,7 +49,9 @@ uv run console                # terminal 2: Ovenly's portal on http://127.0.0.1:
 
 If the pincode check fails, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes.
 
-Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8760, which starts with no customers. Add a customer, then **Set up Ovenly** makes fresh tokens in `.env`, resets the memory, starts the server and the portal, and checks each agent. Stop `ovenly serve` and `console` in other terminals first.
+Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8760, which starts with no customers. Add a customer, then **Set up Ovenly** writes the demo tokens into `.env`, resets the memory, starts the server and the portal, and checks each agent, showing each step as it happens. Stop `ovenly serve` and `console` in other terminals first.
+
+**The tokens are demo values.** They are simple and the same on every try, so a retake needs nothing new: `sales-123`, `care-123`, `finance-123`, `install-123` and `auditor-123` for the agents, and `sales-head-123`, `care-head-123`, `finance-head-123` and `install-lead-123` for the heads. Each caller has its own, because the server tells callers apart by token. They are acceptable only because the server listens on this computer alone (127.0.0.1). Anywhere else, use long random values.
 
 ## Tools
 
@@ -115,7 +117,7 @@ Agents answer in words. They send a Prefab screen at three moments, when words a
 | "I need your decision" | A request waiting on a department head: what is asked, why, and what follows either way | `packs/accounts/commitmentos_accounts/decision.py` |
 | "Sum it up" | The auditor's report: what is saved and who wrote it, what the heads decided, what was stopped and why | `packs/accounts/commitmentos_accounts/report.py` |
 
-A head signs in on the card with their own token from `.env`, then approves or declines. The answer goes to the server's `/approvals/<id>/decide` with that sign-in, never through MCP, so no agent can approve anything.
+A head signs in on the card with their own token (in the demo, `sales-head-123` or `care-head-123`), then approves or declines. The answer goes to the server's `/approvals/<id>/decide` with that sign-in, never through MCP, so no agent can approve anything.
 
 ## Ovenly's portal
 
@@ -202,7 +204,7 @@ plugins/commitmentos-auditor/  the auditor's plugin
 files/install_areas.json  the local file: districts Ovenly installs in
 tests/                    store, contract and runner tests, with the output of the last runs
 logs/gemini-week/         the demo week with real Gemini; new runs go to logs/run-<id>.jsonl
-docs/                     the three documents below, screenshots, and notes on where this could go
+docs/                     the documents below, screenshots, and notes on where this could go
 ```
 
 The core knows nothing about ovens. `tests/test_architecture.py` fails if anything in `src/commitmentos` imports the pack.
@@ -214,7 +216,8 @@ Open the `.html` files in a browser.
 | Document | What it is |
 |---|---|
 | [docs/design/story-a-week-with-nimbus.html](docs/design/story-a-week-with-nimbus.html) | The story: Ovenly, Nimbus Kitchens and the week, with and without a shared memory |
-| [docs/design/expected-state.html](docs/design/expected-state.html) | The recording script: each message, what every screen shows after it, and one line to say |
+| [docs/design/expected-state.html](docs/design/expected-state.html) | The recording script: the order of the video, each message, what every screen shows after it, and one line to say |
+| [How it fits together](controlplane/commitmentos_controlplane/architecture.html) | The architecture, one layer at a time from simple to complete. Also at http://127.0.0.1:8760/architecture while `uv run onboard` runs |
 | [docs/design/tdd.md](docs/design/tdd.md) | The design: why it exists, the architecture, graph model, rules, approvals, runner and tests |
 
 Not part of the assignment, and not built: [docs/design/control-plane.md](docs/design/control-plane.md) and [docs/future/](docs/future/README.md) are about turning this into a real platform.
