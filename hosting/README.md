@@ -1,6 +1,6 @@
 # Running CommitmentOS online
 
-A separate online copy for showing the prototype: the server on Vercel, the graph on Neo4j Aura Free. The laptop demo doesn't use anything in this folder, and nothing in `src/commitmentos` changes for it.
+A separate online copy for showing the prototype: the server and the screens on Vercel, the graph on Neo4j Aura Free. The laptop demo doesn't use anything in this folder, and nothing in `src/commitmentos` changes for it.
 
 ## What differs from the laptop
 
@@ -14,6 +14,19 @@ A separate online copy for showing the prototype: the server on Vercel, the grap
 | Sample tokens work | The server answers 503 to everything until every secret is set, random and different |
 
 An empty database is filled with the Ovenly demo on the first request. A database that already has it is left alone. `POST /admin/reset` with `ADMIN_TOKEN` wipes the database and puts the demo back to its start.
+
+## The screens
+
+CommitmentOS's own pages open at `/` and Ovenly's portal at `/ovenly`, from the same program as the server (`commitmentos_hosting/screens.py`). The laptop's page code is reused; the few words that aren't true online are changed as a page is served.
+
+They have no sign-in of their own: anyone who reaches the address can chat with the agents, empty the memory and read it. So they stay off until `SCREENS_BEHIND_VERCEL_LOGIN=yes` is set, and that setting is right only while Vercel Authentication covers every deployment. **Before opening the address to anyone else, remove it, or give the portal a sign-in first.**
+
+- An agent's reply runs inside the request that asked for it, for 270 seconds at most. Each run is saved in the graph as it goes. "Start over" removes them.
+- "Set up Ovenly" empties the memory and checks the five agents. Their tokens don't change, because they are Vercel settings.
+- The Warranty agent's token is worked out from `SESSION_SECRET` and is refused until it joins on the Agents page.
+- The agents reply only when `GEMINI_API_KEY` and `GEMINI_MODEL` are set (`GEMINI_FALLBACK_MODEL` and `GEMINI_THINKING_LEVEL` are optional, as on the laptop).
+- An open tab asks for news every 5 seconds, and a hidden tab doesn't, to stay inside the free plan's allowance.
+- To approve something, a head signs in with their `..._HEAD_TOKEN` or `INSTALL_LEAD_TOKEN` from `.env.hosted`.
 
 ## Setting it up
 
@@ -29,6 +42,6 @@ An empty database is filled with the Ovenly demo on the first request. A databas
 - Aura Free pauses after 72 hours without a write, and a database left paused for 30 days is deleted. Resume it in the Aura console the day before a meeting.
 - Vercel's free Hobby plan is for personal or non-commercial use.
 - Everyone who holds an agent's token acts as that agent. Sign-in per person isn't built.
-- The agent console still runs on the laptop, and it doesn't yet send a token for the `/data/` pages, so it can't use this copy.
+- Claude Code, Claude Desktop and other outside agents can't get past Vercel's login. The agents in the portal can, because they run inside the same program.
 
 Tests: `uv run pytest -q tests/hosting`, and the same with `-m neo4j` against the Docker database.

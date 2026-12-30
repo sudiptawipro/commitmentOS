@@ -27,6 +27,8 @@ TOOLS: dict[str, frozenset[str]] = {
     "billing-agent": frozenset(_EVERYONE | _COMMITMENTS | {"customer_read", "invoice_send", "account_hold"}),
     "install-agent": frozenset(_EVERYONE | {"commitment_record", "pincode_lookup", "install_area_read",
                                             "install_area_add", "install_area_remove"}),
+    # Joins from the portal. account_hold is let through so that the server's own rule, Finance only, refuses it.
+    "warranty-agent": frozenset(_EVERYONE | _COMMITMENTS | {"customer_read", "account_hold"}),
     "auditor": frozenset(_EVERYONE | {"customer_read"}),
 }
 

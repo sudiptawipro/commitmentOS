@@ -201,7 +201,7 @@ def test_two_copies_can_fill_an_empty_graph_at_once(store):
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda _: fill_demo(store), range(4)))
     with store.transaction() as tx:
-        assert len(tx.find("Agent")) == 5
+        assert len(tx.find("Agent")) == 6
 
 
 def test_first_use_fills_an_empty_graph_only(copies, store):

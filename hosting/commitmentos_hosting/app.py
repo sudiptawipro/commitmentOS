@@ -48,7 +48,8 @@ def fill_demo(store: GraphStore) -> None:
         raise RuntimeError("could not fill the empty database")
 
 
-def build_app(config: Config, store: GraphStore, pincode: PincodeClient | None = None) -> tuple[Any, CommitmentServer]:
+def build_app(config: Config, store: GraphStore, pincode: PincodeClient | None = None,
+              model_factory: Any = None) -> tuple[Any, CommitmentServer]:
     core = build_server(store, tokens=config.tokens, areas=GraphInstallAreas(store), pincode=pincode)
     core.public_url = config.public_url
     core.mcp.add_middleware(ToolLimits(core))
@@ -58,7 +59,14 @@ def build_app(config: Config, store: GraphStore, pincode: PincodeClient | None =
                             middleware=[Middleware(GZipMiddleware, minimum_size=50_000)],
                             allowed_hosts=list(config.hosts),
                             allowed_origins=[f"https://{host}" for host in config.hosts])
-    return Gate(app, core), core
+    if not config.screens:
+        return Gate(app, core), core
+    from commitmentos_hosting.screens import OnlineConsole, Setup
+
+    setup = Setup(store)
+    console = OnlineConsole(config, core, lambda: gate, setup, model_factory)
+    gate = Gate(app, core, console.app(), joined=lambda: setup.read()["joined"], hosts=config.hosts)
+    return gate, core
 
 
 async def _not_set_up(scope: Any, receive: Any, send: Any) -> None:

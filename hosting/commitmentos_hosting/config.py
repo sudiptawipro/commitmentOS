@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
@@ -10,6 +13,12 @@ AGENT_TOKENS = ("SALES_TOKEN", "SUPPORT_TOKEN", "BILLING_TOKEN", "INSTALL_TOKEN"
 HEAD_TOKENS = ("SALES_HEAD_TOKEN", "SUPPORT_HEAD_TOKEN", "FINANCE_HEAD_TOKEN", "INSTALL_LEAD_TOKEN")
 SECRETS = (*AGENT_TOKENS, *HEAD_TOKENS, "ADMIN_TOKEN", "SESSION_SECRET")
 MIN_SECRET = 32
+
+
+def warranty_token(secret: str) -> str:
+    """The Warranty agent's token. It joins later, from the portal, so it isn't one of the settings."""
+    made = hmac.new(secret.encode(), b"warranty-agent token", hashlib.sha256).digest()
+    return "cos_live_" + base64.urlsafe_b64encode(made).decode().rstrip("=")
 
 
 class ConfigError(Exception):
@@ -26,6 +35,7 @@ class Config:
     tokens: dict[str, str] = field(repr=False)
     public_url: str
     hosts: tuple[str, ...]  # the only Host names /mcp answers to
+    screens: bool = False  # CommitmentOS's pages and the portal. They have no sign-in of their own.
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Config:
@@ -55,11 +65,16 @@ class Config:
         given = [env.get("VERCEL_PROJECT_PRODUCTION_URL"), env.get("VERCEL_BRANCH_URL"), env.get("VERCEL_URL")]
         hosts = [host for host in given if host]
         public_url = (env.get("PUBLIC_URL") or f"https://{hosts[0] if hosts else 'localhost'}").rstrip("/")
+        screens = env.get("SCREENS_BEHIND_VERCEL_LOGIN", "").strip().lower() == "yes"
+        tokens = {name: env[name] for name in (*AGENT_TOKENS, *HEAD_TOKENS, "ADMIN_TOKEN")}
+        if screens:
+            tokens["WARRANTY_TOKEN"] = warranty_token(env["SESSION_SECRET"])
         return cls(
             neo4j_uri=uri, neo4j_user=user, neo4j_password=password,
             neo4j_database=env.get("NEO4J_DATABASE") or None,
             session_secret=env["SESSION_SECRET"],
-            tokens={name: env[name] for name in (*AGENT_TOKENS, *HEAD_TOKENS, "ADMIN_TOKEN")},
+            tokens=tokens,
             public_url=public_url,
             hosts=tuple(dict.fromkeys([urlsplit(public_url).netloc, *hosts])),
+            screens=screens,
         )
