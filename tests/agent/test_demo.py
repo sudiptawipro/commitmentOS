@@ -124,6 +124,7 @@ def _beat_script(beat: int, mcp) -> list[list[dict[str, Any]]]:
     if beat == 9:
         credit = _credit_id(mcp)
         return [[{"tool": "memory_check", "arguments": {"subject_id": "cust-nimbus"}},
+                 {"tool": "show_memory", "arguments": {"subject_id": "cust-nimbus"}},
                  {"tool": "commitment_close", "arguments": {"commitment_id": credit, "outcome": "withdrawn",
                                                             "expected_version": 1, "reason": "Not needed"}}]]
     return []

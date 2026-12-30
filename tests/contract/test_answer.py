@@ -1,4 +1,4 @@
-"""Who may bill, and the answer screen Sales gets after it promises free installation."""
+"""Who may bill, and the screens agents send when words aren't enough: proof for Sales, a report for the auditor."""
 
 from __future__ import annotations
 
@@ -55,8 +55,10 @@ def test_sales_gets_the_answer_after_its_promise_and_everyone_else_the_memory(mc
 
     page = mcp.http("GET", "/answer/cust-nimbus")
     assert page.status_code == 200 and "the promise is in force" in page.text
-    # Reading only: nothing on this screen approves, sends or changes anything.
-    assert "/decide" not in page.text.split("What each team should do now")[1][:4000]
+    # Every claim about the memory leads to the saved item, with who wrote it.
+    item = mcp.http("GET", f"/answer/item/{made['commitment']['id']}")
+    assert item.status_code == 200 and "Free installation on the 40-oven order" in item.text and "Sales agent" in item.text
+    assert mcp.http("GET", "/answer/item/inv-902").status_code == 404
 
 
 def test_without_a_promise_the_answer_page_is_the_shared_memory(mcp):
@@ -72,3 +74,24 @@ def test_the_pincode_box_answers_in_plain_words(mcp, india_post):
     assert said("12")["ok"] is False
     india_post.timeout = True
     assert said("570001")["ok"] is False  # not looked up before, so it can't come from the client's cache
+
+
+def test_the_auditor_gets_a_report_filled_from_the_graph(mcp):
+    mcp.call("sales", "commitment_record", PROMISE)
+    stopped = mcp.call("billing", "invoice_send", {"invoice_id": "inv-902"})
+    assert stopped["error"]["error_code"] == "PROMISE_IN_FORCE"
+    report = _summary_and_app(mcp, "auditor")
+    live = mcp.call("auditor", "memory_check", {"subject_id": "cust-nimbus"})
+    assert "What is saved, and who wrote it" in report and f"{live['count']} items saved" in report
+    assert "What was stopped, and why" in report and stopped["error"]["message"] in report
+    assert "/answer/item/" in report
+    page = mcp.http("GET", "/answer/report/cust-nimbus")
+    assert page.status_code == 200 and "What was stopped, and why" in page.text
+    assert mcp.http("GET", "/answer/report/cust-nobody").status_code == 404
+
+
+def test_words_an_agent_wrote_cant_act_as_a_template_on_a_screen(mcp):
+    made = mcp.call("sales", "commitment_record", {"kind": "plan", "what": "Call {{ token }} back", "about": ["ord-nimbus-40"],
+                                                   "happens_when": "tomorrow"})
+    for path in (f"/answer/item/{made['commitment']['id']}", "/answer/report/cust-nimbus"):
+        assert "{{ token }}" not in mcp.http("GET", path).text

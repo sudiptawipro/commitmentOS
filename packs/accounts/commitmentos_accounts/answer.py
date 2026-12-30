@@ -1,7 +1,10 @@
-"""The answer screen: the reply to "can we promise free installation?", drawn instead of typed.
+"""The first of three moments when words aren't enough: "show me the proof".
 
-When Sales asks show_memory about a customer it has just promised free installation, the pack answers
-with this screen: what India Post said, what the install-area file said, what the promise in the shared
+An agent replies in words. It sends a Prefab screen only when a person must check proof (this file), decide
+(decision.py) or read many things at once (report.py). All three share one look (sheet.py).
+
+When Sales asks show_memory about a customer it has just promised free installation, the pack answers with
+this screen: what India Post said, what the install-area file said, what the promise in the shared
 memory waits on, and what each team does next. For everyone else show_memory draws the whole memory,
 as the core does. A small box checks another pincode; in a browser it asks this server's read-only
 /answer/pincode route, inside an MCP app it calls pincode_lookup.
@@ -14,7 +17,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from fastmcp.tools.base import ToolResult
 from mcp.types import TextContent
-from prefab_ui.actions import CallTool, OpenLink, SetState
+from prefab_ui.actions import CallTool, SetState
 from prefab_ui.actions.fetch import Fetch
 from prefab_ui.app import PrefabApp
 from prefab_ui.components import Button, Column, Div, Grid, Input, Row, Text
@@ -22,24 +25,14 @@ from pydantic import Field
 
 from commitmentos.errors import Refusal
 from commitmentos.org import Caller
-from commitmentos.screens import FONTS, memory_theme
 from commitmentos.server import CommitmentServer, current_caller
+
+from commitmentos_accounts.decision import register_decision
+from commitmentos_accounts.report import build_report_app, report_facts
+from commitmentos_accounts.sheet import fact, heading, item_link, page, register_items, sheet
 
 if TYPE_CHECKING:
     from commitmentos_accounts.tools import AccountsPack
-
-_CSS = """
-.ans-k{font-size:14px;color:var(--cos-muted)}
-.ans-t{font-family:'Source Serif 4',Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
-.ans-big{font-size:30px;line-height:1.14}.ans-h{font-size:20px;line-height:1.25}
-.ans-b{font-size:16px;color:var(--cos-ink2)}
-.ans-ev{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
-.ans-ok{color:light-dark(#3E6B4A,#9FCBA6);font-weight:600;font-size:15px}
-.ans-wait{color:light-dark(#8A5A12,#E8C27A);font-weight:600;font-size:15px}
-.ans-ask{border:1.5px solid #D97757;border-radius:16px;padding:16px 18px;background:var(--card)}
-.ans-ln{border-top:1px solid var(--border);padding:9px 0}.ans-tm{width:130px;flex:none;font-weight:600}
-"""
-
 
 def _promise(view: dict[str, Any]) -> dict[str, Any] | None:
     """The newest live promise of free installation in this customer's memory, if there is one."""
@@ -85,6 +78,7 @@ def answer_facts(core: CommitmentServer, pack: AccountsPack, subject_id: str) ->
     unsent = [n.get("number") for n in invoices if n.get("status") != "sent"
               and any(line.get("item") == "installation" for line in n.get("lines") or [])]
     return {
+        "promise_id": promise["id"],
         "customer": view["subject"].get("name") or subject_id,
         "pincode": pincode,
         "place": _place(found.post_offices, found.district),
@@ -117,17 +111,8 @@ def _next(f: dict[str, Any]) -> list[tuple[str, str]]:
     return rows
 
 
-def _evidence(source: str, head: str, status: str, good: bool = True) -> None:
-    with Div(css_class="ans-ev"):
-        with Column(gap=1):
-            Text(source, css_class="ans-k")
-            Text(head, css_class="ans-t ans-h")
-            Text(status, css_class="ans-ok" if good else "ans-wait")
-
-
-def build_answer_app(f: dict[str, Any], memory_url: str, in_host: bool = False) -> PrefabApp:
-    theme = memory_theme()
-    theme.css = (theme.css or "") + _CSS
+def build_answer_app(f: dict[str, Any], base: str = "", in_host: bool = False) -> PrefabApp:
+    item = item_link(f["promise_id"], base)
     failed = SetState("said", "The lookup didn't answer. Try again in a moment.")
     if in_host:
         check: Any = CallTool("pincode_lookup", arguments={"pincode": "{{ pincode }}"}, on_error=failed, on_success=SetState(
@@ -135,21 +120,18 @@ def build_answer_app(f: dict[str, Any], memory_url: str, in_host: bool = False) 
     else:
         check = Fetch.get("/answer/pincode", params={"pincode": "{{ pincode }}"}, on_error=failed,
                           on_success=SetState("said", "{{ $result.message }}"))
-    with PrefabApp(title="Can we promise it?", css_class="p-6 max-w-4xl mx-auto", theme=theme, stylesheets=[FONTS],
-                   state={"pincode": "600001", "said": ""}) as app:
+    with sheet("Can we promise it?", state={"pincode": "600001", "said": ""}) as app:
         with Column(gap=5):
-            with Column(gap=1):
-                Text(f"Free installation for {f['customer']}", css_class="ans-k")
-                Text(_headline(f), css_class="ans-t ans-big")
+            heading(f"Free installation for {f['customer']}", _headline(f))
             with Grid(columns=3, gap=3):
-                _evidence(f["source"], f"{f['pincode']} is {f['place']}, {f['district']}", "Found")
-                _evidence("Our install-area file", f"{f['district']} is {'on' if f['installs'] else 'not on'} the list",
+                fact(f["source"], f"{f['pincode']} is {f['place']}, {f['district']}", "Found")
+                fact("Our install-area file", f"{f['district']} is {'on' if f['installs'] else 'not on'} the list",
                           "We install there" if f["installs"] else "No installs there", f["installs"])
                 if f["waiting_on"]:
-                    _evidence("Shared memory", "The promise is written down", f"Waiting on the {f['waiting_on']}", False)
+                    fact("Shared memory", "The promise is written down", f"Waiting on the {f['waiting_on']}", False, item)
                 else:
-                    _evidence("Shared memory", "The promise is in force",
-                              f"Approved by the {f['agreed_by']}" if f["agreed_by"] else "Every team sees it")
+                    fact("Shared memory", "The promise is in force",
+                              f"Approved by the {f['agreed_by']}" if f["agreed_by"] else "Every team sees it", True, item)
             with Column(gap=0):
                 Text("What each team should do now", css_class="ans-t ans-h pb-3")
                 for team, todo in _next(f):
@@ -163,18 +145,22 @@ def build_answer_app(f: dict[str, Any], memory_url: str, in_host: bool = False) 
                         Input(name="pincode", value="600001", css_class="w-36")
                         Button("Check", on_click=check)
                         Text("{{ said }}", css_class="ans-b")
-            Button("See everything in the shared memory", variant="link", css_class="self-start px-0", on_click=OpenLink(memory_url))
     return app
 
 
 def register_answer(core: CommitmentServer, pack: AccountsPack) -> None:
-    """Replace show_memory with one that can answer Sales, and serve the same screen to a browser."""
+    """Replace show_memory with one that sends the screen the moment needs, and serve the same screens to a browser."""
     from starlette.concurrency import run_in_threadpool
     from starlette.requests import Request
-    from starlette.responses import HTMLResponse, JSONResponse, Response
+    from starlette.responses import JSONResponse, Response
 
-    def answers(caller: Caller, subject_id: str) -> dict[str, Any] | None:
-        return answer_facts(core, pack, subject_id) if caller.team == "sales" else None
+    def drawn_for(caller: Caller, subject_id: str) -> tuple[str, PrefabApp, str] | None:
+        """(which screen, the app, its path), or None when the whole memory is the right screen."""
+        if caller.team == "sales" and (facts := answer_facts(core, pack, subject_id)):
+            return "answer", build_answer_app(facts, core.public_url, in_host=True), f"/answer/{subject_id}"
+        if caller.team == "audit":
+            return "report", build_report_app(report_facts(core, subject_id), core.public_url), f"/answer/report/{subject_id}"
+        return None
 
     core.mcp.local_provider.remove_tool("show_memory")
 
@@ -182,28 +168,27 @@ def register_answer(core: CommitmentServer, pack: AccountsPack) -> None:
     def show_memory(
         subject_id: Annotated[str, Field(description="The customer id, such as cust-nimbus")],
     ) -> Any:
-        """Show one customer's shared memory as a screen: what is in force by kind (promises, being
-        handled, decisions, learned, plans, notes), the approvals, and a map of the records they are
-        about. After Sales promises free installation, the screen answers that question instead: the
-        pincode, the install area, what the promise waits on and what each team does next. Returns the
-        Prefab app and a browser link to it. For closed items, use memory_check with include_closed."""
+        """Show the person a screen about one customer, for when words aren't enough. After Sales promises
+        free installation it is the proof: the pincode, the install area, what the promise waits on and
+        what each team does next. For the auditor it is a report: everything in force, who wrote each
+        thing, who approved it and what was stopped. For everyone else it is the customer's whole shared
+        memory. Returns the Prefab app and a browser link to it."""
         app, view = core.memory_app(subject_id, in_host=True)
-        path = core.screen_path(subject_id)
-        facts = answers(current_caller(), subject_id)
-        if facts:
-            app, path = build_answer_app(facts, core.public_url + path, in_host=True), f"/answer/{subject_id}"
+        name, path = "memory", core.screen_path(subject_id)
+        if drawn := drawn_for(current_caller(), subject_id):
+            name, app, path = drawn
         counts: dict[str, int] = {}
         for item in view["live"]:
             counts[item["kind"]] = counts.get(item["kind"], 0) + 1
         summary = {
             "ok": True,
-            "screen": "answer" if facts else "memory",
+            "screen": name,
             "screen_url": core.public_url + path,
             "subject_id": subject_id,
             "live_items": len(view["live"]),
             "by_kind": counts,
             "waiting_approvals": sum(1 for a in view["approvals"] if a["status"] == "pending"),
-            "note": "Give the person screen_url; the screens open in a browser tab.",
+            "note": "The person can open the screen from this chat. Sum it up in a sentence; don't repeat it all.",
         }
         return ToolResult(
             content=[TextContent(type="text", text=json.dumps(summary, ensure_ascii=False))],
@@ -211,17 +196,24 @@ def register_answer(core: CommitmentServer, pack: AccountsPack) -> None:
             meta={"commitmentos": summary},
         )
 
+    register_items(core)
+    register_decision(core)
+
     @core.mcp.custom_route("/answer/pincode", methods=["GET"])
     async def check_pincode(request: Request) -> Response:
         said = await run_in_threadpool(pincode_words, pack, request.query_params.get("pincode", ""))
         return JSONResponse(said, headers={"Cache-Control": "no-store"})
 
+    @core.mcp.custom_route("/answer/report/{subject_id}", methods=["GET"])
+    async def report_screen(request: Request) -> Response:
+        return await page(lambda: build_report_app(report_facts(core, request.path_params["subject_id"])))
+
     @core.mcp.custom_route("/answer/{subject_id}", methods=["GET"])
     async def answer_screen(request: Request) -> Response:
         subject_id = request.path_params["subject_id"]
-        try:
-            facts = await run_in_threadpool(answer_facts, core, pack, subject_id)
-            app = build_answer_app(facts, core.public_url + core.screen_path(subject_id)) if facts else (await run_in_threadpool(core.memory_app, subject_id))[0]
-        except Refusal as refusal:
-            return HTMLResponse(f"<p>{refusal.message}</p>", status_code=404)
-        return HTMLResponse(app.html(renderer_mode="bundled"), headers={"Cache-Control": "no-store"})
+
+        def draw() -> PrefabApp:
+            facts = answer_facts(core, pack, subject_id)
+            return build_answer_app(facts) if facts else core.memory_app(subject_id)[0]
+
+        return await page(draw)
