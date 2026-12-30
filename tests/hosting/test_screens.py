@@ -84,6 +84,16 @@ def test_every_changed_word_is_still_on_the_laptops_pages(copies):
         assert "127.0.0.1:" not in shown and "uv run" not in shown and "this computer" not in shown
 
 
+def test_the_setup_page_gets_everything_it_gets_on_the_laptop(copies):
+    from starlette.testclient import TestClient
+
+    from commitmentos_controlplane.app import build_app as laptop
+    from commitmentos_controlplane.onboard import Onboarding
+
+    here = TestClient(laptop(Onboarding(launcher=object()))).get("/api/state").json()
+    assert set(here) <= set(copies[0].json("GET", "/setup/state"))
+
+
 def test_set_up_then_every_agent_connects_on_any_copy(copies):
     a, b = copies
     assert a.json("GET", "/setup/state")["done"] is False

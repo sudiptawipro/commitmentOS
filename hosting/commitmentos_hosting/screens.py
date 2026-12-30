@@ -45,6 +45,7 @@ from commitmentos_agent.model import GeminiModel, Model
 from commitmentos_agent.runner import ModelBusy, Runner
 from commitmentos_controlplane.app import PAGE
 from commitmentos_controlplane.onboard import AGENTS, FIRST_CALLS, JOINER, Onboarding, connect_command
+from commitmentos_controlplane.topics import COMPANIES
 
 from commitmentos_hosting.config import Config
 
@@ -63,6 +64,7 @@ CHANGES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Makes a token for each of Ovenly's five agents", "Gives each of Ovenly's five agents its token"),
         ("This program stopped answering. Is `uv run onboard` still running?", "The server stopped answering. Try again in a minute."),
         (" and gives every agent a new token.", "."),
+        ("One click makes the agents' tokens, starts an empty memory", "One click starts an empty memory"),
     ),
     "console.html": (('<script src="/static/steps.js">', '<script src="/static/online.js"></script>\n<script src="/static/steps.js">'),),
     "insights.html": (('href="/"', 'href="/ovenly"'),),
@@ -363,7 +365,7 @@ class OnlineConsole(Console):
             return JSONResponse(out, status_code=200 if out.get("ok") else 409)
 
         async def setup_state(request: Request) -> JSONResponse:
-            return JSONResponse(await self.control("GET", "/api/state"))
+            return JSONResponse(await self.control("GET", "/api/state") | {"desktop": None, "companies": COMPANIES})
 
         async def set_up(request: Request) -> JSONResponse:
             out = await run_in_threadpool(self.onboarding.onboard)
