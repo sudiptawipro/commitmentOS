@@ -10,8 +10,8 @@ The demo company is Ovenly, which sells and installs commercial ovens, and its c
 
 | Gap between agents | What CommitmentOS does | Where you see it |
 |---|---|---|
-| 1. A promise made in a conversation lands nowhere | The promise is written down; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Finance pane, Monday invoice run |
-| 2. Nobody knows someone is already on it | The second agent is told who has it and since when, and leaves a note (`ALREADY_HANDLED`) | Sales pane, the founder's email |
+| 1. A promise made in a conversation lands nowhere | The promise is written down, so Finance's agent finds it before it bills; an invoice that breaks it is refused (`PROMISE_IN_FORCE`) | Finance pane, Monday invoice run |
+| 2. Nobody knows someone is already on it | The second agent sees who has it and since when, and leaves a note; a second offer is refused (`ALREADY_HANDLED`) | Sales pane, the founder's email |
 | 3. A decision is undone because its reason was lost | Only the owning team, or its head, can undo it (`OWNER_APPROVAL_REQUIRED`) | Finance pane, month-end credit review |
 | 4. The customer has to say it again | "Don't call between 12 and 3" comes back to every agent that checks | Finance pane, the reminder call |
 | 5. Agents work against each other's plans | A hold that crosses Sales' plan goes to the Sales head (`CROSSES_PLAN`) | Finance chat, then the request that opens beside it |
@@ -60,19 +60,21 @@ Fourteen tools. Each returns `{"ok": true, ...}` or the error envelope below.
 | whoami | core | The caller's agent id, team and whether it may write |
 | memory_check | core | Every live commitment linked to a customer, order, invoice or ticket, with its approvals. With `include_closed`, also what was kept, withdrawn or declined, with who closed it, when and why (for audits) |
 | commitment_record | core | Writes a promise, handling item, decision, lesson, plan or note; takes a request_id |
-| commitment_update | core | Changes one, with expected_version |
+| commitment_update | core | Changes one, with expected_version. A change is checked like a new item: its value is worked out again, and one at or over the limit goes to the head |
 | commitment_close | core | Closes one as kept or withdrawn |
 | approval_request | core | Asks the owning team's head; returns the approval id, status pending |
 | show_memory | core and pack, Prefab | Returns a Prefab app and its browser link: the proof behind a promise for Sales, a report for the auditor, the customer's memory for the others |
 | customer_read | pack | Orders, invoices, tickets and contact details from the seeded systems |
-| invoice_send | pack | Sends an invoice; refuses a line that breaks a live promise |
-| account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan |
+| invoice_send | pack | Sends an invoice with its own lines and amounts; refuses a line that breaks a live promise, and leaves a line out only if a promise waives it |
+| account_hold | pack | Puts an account on hold; refuses one that crosses another team's plan for that customer. A head's approval covers one hold |
 | pincode_lookup | pack, internet | Gets a pincode's district online (India Post), then checks it against the install-area list |
 | install_area_add | pack, local file | Adds a district to files/install_areas.json, or updates it |
 | install_area_read | pack, local file | Reads the list |
 | install_area_remove | pack, local file | Removes a district, and writes that to the shared memory as Installation's decision with the reason; adding it back closes that decision |
 
 Each agent sends its own bearer token from `.env`; the server maps the token to the agent and its team, so the prompt has no say in who is calling. The auditor can read everything and change nothing. Only the installation agent can change the install-area list.
+
+Every tool publishes an input schema, an output schema (its own fields on success, or the error envelope) and hints: `readOnlyHint` for tools that change nothing, `destructiveHint` for ones that send, hold, change, close or remove. `tests/contract/tool_contracts.json` holds the agreed contract, and a test fails if a tool drifts from it.
 
 Every refusal has one shape, and `next_action` says what to do next:
 
@@ -144,9 +146,9 @@ The story behind the beats is one week with Nimbus Kitchens. Each beat is one pe
 |---|---|---|---|---|
 | Opening | Monday 08:30 | All four teams | A normal morning: Ravi writes a café's price-list reply, Meera answers a bakery's cleaning question, Anita notes a paid invoice, Suresh writes a crew note for another customer | Nothing: no agent calls the server, so the shared memory stays empty. Each answer says Own work, and Under the hood shows only the agent's hello to the server |
 | 1 | Monday | Ravi, Sales | Promises free installation in Koramangala | Looks the pincode up online, reads the install-area file, writes the promise and holds it for the Sales head (₹15,000) |
-| 2 | Monday | Anita, Finance | Sends invoice 902 | Refuses the installation line (`PROMISE_IN_FORCE`); the agent sends the invoice without it |
+| 2 | Monday | Anita, Finance | Sends invoice 902 | Shows the agent the promise, so it sends the invoice without the installation line. It would refuse that line (`PROMISE_IN_FORCE`) |
 | 3 | Tuesday | Meera, Customer care | Takes the late-oven complaint, notes the lunch rush, sets up a ₹10,000 credit | Writes who's on it, what Nimbus asked and the credit with its reason; holds the credit for the Customer care head. If the agent forgets to say it's handling the ticket, the server writes that with the credit |
-| 4 | Tuesday | Ravi, Sales | Gets the founder's email about the same delay | Says Customer care is on it and already gave the ₹10,000 credit (`ALREADY_HANDLED`, also for a discount or any other second offer); the agent leaves a note instead |
+| 4 | Tuesday | Ravi, Sales | Gets the founder's email about the same delay | Shows the agent that Customer care is on it and already gave the ₹10,000 credit, so it leaves a note. It would refuse a discount or any other second offer (`ALREADY_HANDLED`) |
 | 5 | Wednesday | Suresh, Installation | Takes Mysuru off the install-area list | Changes the local file and writes the decision, with the reason, to the shared memory where Sales sees it |
 | 6 | Wednesday | Ravi, Sales | Plans an extra week on invoice 881 for the 60-oven order | Writes the plan where Finance will see it |
 | 7 | Thursday | Anita, Finance | Wants a hold on Nimbus and a call at 1:30 | The hold crosses Sales's plan (`CROSSES_PLAN`) and goes to the Sales head; the call moves to after 3 |
@@ -251,6 +253,9 @@ The fourteen contract tests from the TDD:
 | test_install_area_crud | Add, read, update and remove a district; then a free-installation promise there gets OUTSIDE_INSTALL_AREA | tests/contract/test_contract.py |
 | test_pincode_timeout | UPSTREAM_TIMEOUT, retryable | tests/contract/test_contract.py |
 | test_the_prompt_uses_the_internet_the_file_and_the_screen | The MCP prompt names the internet, file and screen tools | tests/contract/test_contract.py |
+| test_tool_names_schemas_and_hints_are_stable | Every tool's name, schemas and hints match the agreed contract | tests/contract/test_tool_contracts.py |
+| test_every_result_fits_the_tools_output_schema | Real results and refusals fit the output schemas | tests/contract/test_tool_contracts.py |
+| test_extreme_cases (whole file) | Ways round a rule stay closed: raised credits, changed invoice amounts, reworded promises, reused approvals, a damaged file | tests/contract/test_extreme_cases.py |
 | test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
 | test_every_write_tool_refuses_the_auditor_through_the_connector | Through `ovenly connect`, as Claude Desktop uses it, every write tool the server lists answers PERMISSION_DENIED_READ_ONLY to the auditor | tests/contract/test_auditor_connector.py |
 

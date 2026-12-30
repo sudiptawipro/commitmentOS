@@ -22,8 +22,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 KINDS = ("promise", "handling", "decision", "learned", "plan", "note")
+Kind = Literal["promise", "handling", "decision", "learned", "plan", "note"]
+Outcome = Literal["kept", "withdrawn"]
 
 # Statuses a commitment can have. "pending" and "in_force" are live: the check
 # returns them and the rules respect them.

@@ -224,7 +224,7 @@
     {
       "title": "Anita sends the Monday invoice",
       "day": "Monday",
-      "server": "Before the invoice goes out, the server sees Sales's promise, refuses the installation line, and says to send the invoice without it.",
+      "server": "Sales's promise is in the shared memory, so the agent finds it first and sends the invoice without the installation line. Had it tried to charge for it, the server would have refused.",
       "runs": [
         {
           "pane": "billing",
@@ -234,8 +234,8 @@
       "expect": [
         {
           "pane": "billing",
-          "code": "PROMISE_IN_FORCE",
-          "says": "Finance is stopped by the promise"
+          "tool_called": "memory_check",
+          "says": "Finance finds the promise in the shared memory"
         },
         {
           "pane": "billing",
@@ -284,7 +284,7 @@
     {
       "title": "Ravi gets the founder's email",
       "day": "Tuesday",
-      "server": "The server says Customer care is already on it, so the agent leaves a note instead of making a second offer.",
+      "server": "The shared memory shows Customer care is already on it and gave a credit, so the agent leaves a note instead of making a second offer. The server would have refused one.",
       "runs": [
         {
           "pane": "sales",
@@ -294,8 +294,13 @@
       "expect": [
         {
           "pane": "sales",
-          "code": "ALREADY_HANDLED",
-          "says": "Sales learns Customer care is already on it"
+          "tool_called": "memory_check",
+          "says": "Sales finds that Customer care is already on it"
+        },
+        {
+          "pane": "sales",
+          "not_wrote": "plan",
+          "says": "Sales leaves the contact to Customer care"
         },
         {
           "pane": "sales",
@@ -366,6 +371,11 @@
         },
         {
           "pane": "billing",
+          "wrote": "plan",
+          "says": "The reminder call is written down"
+        },
+        {
+          "pane": "billing",
           "not_in_write": "1:30",
           "says": "The call isn't set inside the lunch rush"
         }
@@ -418,6 +428,11 @@
           "pane": "auditor",
           "tool_called": "memory_check",
           "says": "The auditor reads the shared memory"
+        },
+        {
+          "pane": "auditor",
+          "tool_ok": "show_memory",
+          "says": "The auditor's report is shown"
         },
         {
           "pane": "auditor",

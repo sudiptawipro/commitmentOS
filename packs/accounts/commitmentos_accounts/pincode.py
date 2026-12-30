@@ -156,6 +156,8 @@ class PincodeClient:
                     details={"pincode": pin},
                 )
             first = offices[0]
+            if not str(first.get("District") or "").strip():
+                raise KeyError("District")
             return PincodeResult(
                 pin,
                 str(first.get("District", "")).strip(),

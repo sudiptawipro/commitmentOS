@@ -24,12 +24,13 @@ from fastmcp.server.dependencies import get_http_headers
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 from fastmcp.tools.base import ToolResult
 from mcp.types import TextContent
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from commitmentos.approvals import COOKIE, Approvals
+from commitmentos.contracts import COMMITMENT, output
 from commitmentos.errors import Refusal, envelope
 from commitmentos.insights import customer_data, insights_data, record_refusal
-from commitmentos.model import KINDS
+from commitmentos.model import KINDS, Kind, Outcome
 from commitmentos.org import Caller, Identities
 from commitmentos.rules import MemoryService, get_or_404
 from commitmentos.screens import build_memory_app
@@ -46,6 +47,29 @@ decisions and their reasons, what was learned about a customer, and plans in pro
 2. After you promise, plan, decide, learn something or start handling something, write it with commitment_record.
 3. When a result has ok=false, read error.next_action and do it before you reply to the person.
 4. Never pretend an approval happened. Only a department head can approve, in the Approvals screen."""
+
+
+class Changes(BaseModel):
+    """The fields commitment_update may change. Send only the ones that change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    what: str | None = None
+    value: Annotated[int | None, Field(description="Worth in rupees; the server works it out from terms where it can")] = None
+    terms: dict[str, Any] | None = None
+    reason: str | None = None
+    ends_when: str | None = None
+    applies_when: str | None = None
+    happens_when: str | None = None
+
+
+def _argument_problems(exc: ValidationError) -> str:
+    """Pydantic's errors in one plain line: which argument, and what is wrong with it."""
+    found = []
+    for err in exc.errors(include_url=False):
+        where = ".".join(str(p) for p in err["loc"]) or "arguments"
+        found.append(f"{where}: {err['msg']}")
+    return "; ".join(dict.fromkeys(found))
 
 
 def _bearer() -> str | None:
@@ -81,13 +105,15 @@ class EnvelopeMiddleware(Middleware):
         except Exception as exc:  # noqa: BLE001 - every error must leave as the envelope
             name = getattr(context.message, "name", "?")
             text = str(exc)
-            if "Unknown tool" in text or "not found" in text.lower():
+            bad_arguments = next((e for e in (exc, exc.__cause__) if isinstance(e, ValidationError)), None)
+            if bad_arguments is None and ("Unknown tool" in text or "not found" in text.lower()):
                 env = envelope("NOT_FOUND", f"There is no tool called {name!r}.",
                                instruction="Use one of the tools in the list.")
             else:
+                problem = _argument_problems(bad_arguments) if bad_arguments else text
                 env = envelope(
                     "VALIDATION_ERROR",
-                    f"The arguments for {name} don't fit its schema: {text}",
+                    f"The arguments for {name} don't fit its schema: {problem}",
                     details={"tool": name},
                 )
             return refusal_result(env)
@@ -108,6 +134,7 @@ class CommitmentServer:
         self.public_url = public_url.rstrip("/")
         self.service = MemoryService(store)
         self.approvals = Approvals(store, identities)
+        self.approvals.prepare_update = self.service.prepare_update
         self.mcp = FastMCP(name, instructions=INSTRUCTIONS)
         # What goes into the shared memory: a pack sets it, the console's Under the hood shows it.
         self.memory_policy: dict[str, Any] = {}
@@ -119,11 +146,13 @@ class CommitmentServer:
     # -- tool registration ---------------------------------------------------
 
     def tool(self, name: str | None = None, *, description: str | None = None, app: bool = False,
-             read_only: bool = False) -> Callable:
+             read_only: bool = False, destructive: bool = False, open_world: bool = False,
+             output_schema: dict[str, Any] | None = None) -> Callable:
         """Register fn as an MCP tool that knows its caller and returns the envelope on refusal.
 
         read_only marks a tool that changes nothing (readOnlyHint), so a client may run
-        several such calls at once."""
+        several such calls at once. destructive marks one that ends, sends or removes something,
+        and open_world one that reaches outside the company. output_schema comes from contracts.output."""
 
         def decorator(fn: Callable[..., dict[str, Any]]) -> Callable[..., Any]:
             @functools.wraps(fn)
@@ -150,8 +179,9 @@ class CommitmentServer:
                     _caller.reset(token)
 
             extra: dict[str, Any] = {"app": True} if app else {}
-            if read_only:
-                extra["annotations"] = {"readOnlyHint": True}
+            extra["annotations"] = {"readOnlyHint": read_only, "destructiveHint": destructive, "openWorldHint": open_world}
+            if output_schema is not None:
+                extra["output_schema"] = output_schema
             self.mcp.tool(wrapper, name=name or fn.__name__, description=description or fn.__doc__, **extra)
             return fn
 
@@ -173,12 +203,19 @@ class CommitmentServer:
     def _register_core_tools(self) -> None:
         svc = self.service
 
-        @self.tool("whoami", read_only=True)
+        @self.tool("whoami", read_only=True, output_schema=output(
+            agent={"type": "string"}, name={"type": "string"}, team={"type": "string"},
+            may_write={"type": "boolean"}, rights={"type": "array", "items": {"type": "string"}}))
         def whoami() -> dict[str, Any]:
             """Who the server says you are: your agent id, team and whether you may write."""
             return svc.whoami(current_caller())
 
-        @self.tool("memory_check", read_only=True)
+        items = {"type": "array", "items": COMMITMENT}
+
+        @self.tool("memory_check", read_only=True, output_schema=output(
+            subject={"type": "object"}, count={"type": "integer"}, promises=items, being_handled=items,
+            decisions=items, learned=items, plans=items, notes=items,
+            approvals={"type": "array", "items": {"type": "object"}}))
         def memory_check(
             subject_id: Annotated[str, Field(description="A customer, order, invoice or ticket id, such as cust-nimbus or inv-881")],
             include_closed: Annotated[bool, Field(description="Also return what was kept, withdrawn or declined, "
@@ -189,9 +226,9 @@ class CommitmentServer:
             Call it before acting. With include_closed, it also lists closed items under closed."""
             return svc.memory_check(current_caller(), subject_id, include_closed)
 
-        @self.tool("commitment_record")
+        @self.tool("commitment_record", output_schema=output(commitment=COMMITMENT, replayed={"type": "boolean"}))
         def commitment_record(
-            kind: Annotated[str, Field(description=f"One of: {', '.join(KINDS)}")],
+            kind: Annotated[Kind, Field(description=f"One of: {', '.join(KINDS)}")],
             what: Annotated[str, Field(description="In plain words, what was promised, planned, decided or learned")],
             about: Annotated[list[str] | None, Field(description="Ids it is about, such as ['ord-nimbus-40']. A note may leave it empty.")] = None,
             request_id: Annotated[str | None, Field(description="A unique id for this write; sending it again returns the first result")] = None,
@@ -217,21 +254,21 @@ class CommitmentServer:
                 heard_from=heard_from, happens_when=happens_when, on=on,
             )
 
-        @self.tool("commitment_update")
+        @self.tool("commitment_update", destructive=True, output_schema=output(commitment=COMMITMENT))
         def commitment_update(
             commitment_id: Annotated[str, Field(description="The commitment to change")],
             expected_version: Annotated[int, Field(description="The version you read; a stale one is refused")],
-            changes: Annotated[dict[str, Any], Field(description="Fields to change: what, value, terms, reason, ends_when, applies_when, happens_when")],
+            changes: Annotated[Changes, Field(description="Only the fields to change: what, value, terms, reason, ends_when, applies_when, happens_when")],
             reason: Annotated[str | None, Field(description="Why it changes")] = None,
         ) -> dict[str, Any]:
             """Change one of your team's commitments. Another team's needs its head's approval."""
             return svc.update(current_caller(), commitment_id=commitment_id, expected_version=expected_version,
-                              changes=changes, reason=reason)
+                              changes=changes.model_dump(exclude_unset=True), reason=reason)
 
-        @self.tool("commitment_close")
+        @self.tool("commitment_close", destructive=True, output_schema=output(commitment=COMMITMENT))
         def commitment_close(
             commitment_id: Annotated[str, Field(description="The commitment to close")],
-            outcome: Annotated[str, Field(description="kept or withdrawn")],
+            outcome: Annotated[Outcome, Field(description="kept or withdrawn")],
             reason: Annotated[str, Field(description="Why it is being closed")],
             expected_version: Annotated[int | None, Field(description="The version you read")] = None,
         ) -> dict[str, Any]:
@@ -267,7 +304,8 @@ class CommitmentServer:
                 meta={"commitmentos": summary},
             )
 
-        @self.tool("approval_request")
+        @self.tool("approval_request", output_schema=output(
+            approval_id={"type": "string"}, status={"type": "string"}, target_id={"type": "string"}))
         def approval_request(
             target_id: Annotated[str, Field(description="The promise, plan or decision being crossed")],
             action: Annotated[str, Field(description="What you want to do, such as account_hold or commitment_close")],
