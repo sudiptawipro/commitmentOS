@@ -290,3 +290,19 @@ def test_handling_names_one_record_not_the_whole_customer(mcp):
     err = refused(mcp.call("support", "commitment_record", {**item, "about": ["cust-nimbus", "tkt-311"]}))
     assert mcp.call("support", err["next_action"]["tool"], err["next_action"]["arguments"])["ok"]
     refused(mcp.call("sales", "commitment_record", {**item, "about": ["tkt-311"]}), "ALREADY_HANDLED")
+
+
+def test_a_hold_names_the_plan_about_the_invoice_first(mcp):
+    blank(mcp)
+    call = {"kind": "plan", "what": "Call the founder about the late ovens", "about": ["tkt-311"], "happens_when": "10:30"}
+    week = {"kind": "plan", "what": "Give Nimbus an extra week to pay invoice 881", "about": ["inv-881"], "happens_when": "now"}
+    assert mcp.call("sales", "commitment_record", call)["ok"]
+    wanted = mcp.call("sales", "commitment_record", week)["commitment"]
+    nxt = refused(mcp.call("billing", "account_hold", {
+        "customer_id": "cust-nimbus", "invoice_id": "inv-881", "reason": "late"}), "CROSSES_PLAN")
+    assert nxt["message"].startswith("Sales plans: Give Nimbus an extra week") and "Call the founder" in nxt["message"]
+    assert nxt["details"]["plan_id"] == wanted["id"]
+    # The Sales head's one answer covers Sales; the hold doesn't ask them again for the call.
+    asked = mcp.call("billing", nxt["next_action"]["tool"], nxt["next_action"]["arguments"])
+    assert decide(mcp, asked["approval_id"]).json()["status"] == "approved"
+    assert mcp.call("billing", "customer_read", {"customer_id": "cust-nimbus"})["customer"]["on_hold"] is True

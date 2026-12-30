@@ -299,6 +299,11 @@
         },
         {
           "pane": "sales",
+          "not_wrote": "plan",
+          "says": "Sales leaves the contact to Customer care"
+        },
+        {
+          "pane": "sales",
           "wrote": "note",
           "says": "It leaves a note for Customer care, not a second offer"
         }

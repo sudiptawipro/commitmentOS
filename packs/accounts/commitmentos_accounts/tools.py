@@ -20,7 +20,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from commitmentos.commitments import check, create_commitment, public, write_event
+from commitmentos.commitments import check, create_commitment, owner_of, public, write_event
 from commitmentos.contracts import COMMITMENT, output
 from commitmentos.errors import Refusal
 from commitmentos.model import now
@@ -411,11 +411,14 @@ class AccountsPack:
                               tool="customer_read", arguments={"customer_id": customer_id},
                               details={"field": "invoice_id"})
         # A hold stops the whole account, so every plan for the customer counts, not only the invoice's.
-        for item in self._crossed_plans(tx, customer_id, caller.team):
+        crossed = self._crossed_plans(tx, customer_id, caller.team, invoice_id)
+        if crossed:
+            item = crossed[0]
+            others = [p["what"] for p in crossed[1:] if p["owner"] == item["owner"]]
             raise Refusal(
                 "CROSSES_PLAN",
                 f"{team_words(tx, item['owner'])} {'promised' if item['kind'] == 'promise' else 'plans'}: {item['what']}. "
-                "A hold now would cut across it.",
+                + "A hold now would cut across it." + (f" It also has: {'; '.join(others)}." if others else ""),
                 instruction=f"Don't hold the account. Ask the {team_words(tx, item['owner'])} head with approval_request.",
                 tool="approval_request",
                 arguments={
@@ -428,12 +431,17 @@ class AccountsPack:
             )
         return self.apply_hold(tx, caller.agent_id, customer_id, reason, invoice_id)
 
-    def _crossed_plans(self, tx: GraphTx, customer_id: str, team: str | None) -> list[dict[str, Any]]:
-        """Other teams' live plans for this customer, and their promises of more time to pay,
-        whose head hasn't agreed to a hold."""
-        return [item for item in check(tx, customer_id)
-                if (item["kind"] == "plan" or (item["kind"] == "promise" and _gives_time_to_pay(item)))
-                and item["owner"] != team and not self._hold_approvals(tx, item["id"])]
+    def _crossed_plans(self, tx: GraphTx, customer_id: str, team: str | None,
+                       invoice_id: str | None = None) -> list[dict[str, Any]]:
+        """Other teams' live plans for this customer, and their promises of more time to pay, unless
+        that team's head has agreed to a hold. The one about the invoice comes first, then ones
+        about paying, so the head is asked about the plan the hold really cuts across."""
+        items = [item for item in check(tx, customer_id)
+                 if item["owner"] != team
+                 and (item["kind"] == "plan" or (item["kind"] == "promise" and _gives_time_to_pay(item)))]
+        agreed = {item["owner"] for item in items if self._hold_approvals(tx, item["id"])}
+        return sorted((item for item in items if item["owner"] not in agreed),
+                      key=lambda i: (not _gives_time_to_pay(i), invoice_id not in (i.get("about") or [])))
 
     @staticmethod
     def _hold_approvals(tx: GraphTx, target_id: str) -> list[Node]:
@@ -501,7 +509,8 @@ class AccountsPack:
         if not customer_id or tx.get(customer_id) is None:
             return f"{approver.name} approved the hold, but no customer was named, so nothing was held"
         asker = tx.get(approval.get("requested_by") or "") or {}
-        waiting = [p for p in self._crossed_plans(tx, customer_id, asker.get("team")) if p["id"] != target["id"]]
+        waiting = [p for p in self._crossed_plans(tx, customer_id, asker.get("team"))
+                   if p["owner"] != owner_of(tx, target["id"])]
         if waiting:
             teams = ", ".join(sorted({team_words(tx, p["owner"]) for p in waiting}))
             return f"{approver.name} approved the hold, but it also crosses a plan of {teams}, whose head must agree too"

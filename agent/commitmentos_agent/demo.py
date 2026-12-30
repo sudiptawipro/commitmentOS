@@ -42,6 +42,10 @@ def met(expect: dict[str, Any], runs: dict[str, list[dict[str, Any]]],
     if "wrote" in expect:
         return any(e.get("tool") == "commitment_record" and _ok(e.get("result"))
                    and ((e["result"].get("commitment") or {}).get("kind") == expect["wrote"]) for e in results)
+    if "not_wrote" in expect:
+        return bool(events) and not any(e.get("tool") == "commitment_record" and _ok(e.get("result"))
+                                        and ((e["result"].get("commitment") or {}).get("kind") == expect["not_wrote"])
+                                        for e in results)
     if "not_in_write" in expect:
         writes = [e for e in calls if e.get("tool") == "commitment_record"]
         return bool(writes) and not any(expect["not_in_write"] in json.dumps(e.get("arguments"), ensure_ascii=False)

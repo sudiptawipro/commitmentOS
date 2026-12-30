@@ -1,4 +1,4 @@
-CommitmentOS test run: 166 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 167 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_console.py::test_pages_and_static_files
 PASSED  tests/agent/test_console.py::test_run_logs_are_summed_up_for_insights
@@ -134,6 +134,7 @@ PASSED  tests/contract/test_extreme_cases.py::test_more_time_to_pay_stops_a_hold
 PASSED  tests/contract/test_extreme_cases.py::test_more_time_to_pay_stops_a_hold_even_when_written_as_a_promise[memory-Payment extension until the 60-oven order is signed-about2-None]
 PASSED  tests/contract/test_extreme_cases.py::test_other_promises_do_not_stop_a_hold[memory]
 PASSED  tests/contract/test_extreme_cases.py::test_handling_names_one_record_not_the_whole_customer[memory]
+PASSED  tests/contract/test_extreme_cases.py::test_a_hold_names_the_plan_about_the_invoice_first[memory]
 PASSED  tests/contract/test_insights.py::test_a_refusal_is_saved_with_who_was_stopped_and_whose_item_was_in_the_way[memory]
 PASSED  tests/contract/test_insights.py::test_insights_show_what_waits_on_a_head_and_each_heads_answers[memory]
 PASSED  tests/contract/test_insights.py::test_customer_story_tells_each_team_what_to_respect[memory]
