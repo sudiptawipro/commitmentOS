@@ -44,4 +44,6 @@ They have no sign-in of their own: anyone who reaches the address can chat with 
 - Everyone who holds an agent's token acts as that agent. Sign-in per person isn't built.
 - Claude Code, Claude Desktop and other outside agents can't get past Vercel's login. The agents in the portal can, because they run inside the same program.
 
+To check a deployment with the real model, `hosting/play_week.py` plays "Without memory", the opening and all nine beats on it, with the heads answering, and checks each one. It empties the online memory first, so it asks for `--empty`.
+
 Tests: `uv run pytest -q tests/hosting`, and the same with `-m neo4j` against the Docker database.
