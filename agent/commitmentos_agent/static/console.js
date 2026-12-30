@@ -138,7 +138,7 @@ function renderBeats() {
   $("#beats-switch").textContent = beatsOn ? "Hide the beat numbers" : "Show the beat numbers";
   $("#beats-switch").setAttribute("aria-pressed", String(beatsOn));
   if (!on) return;
-  const team = b => b.runs.length > 1 ? "all four chats" : panes[b.runs[0].pane].spec.team_name;
+  const team = b => b.runs.length > 1 && (four || b.state !== "todo") ? "all four chats" : panes[partOf(b).pane].spec.team_name;
   const SAY = {todo: "", working: ", the agent is working", waiting: ", waiting on a head", failed: ", didn't finish", done: ", done"};
   const open = all.find(b => b.state === "working") || all.find(b => b.state === "waiting");
   const next = all.find(b => ["todo", "failed"].includes(b.state)), now = open || next;
@@ -158,8 +158,9 @@ function renderBeats() {
 // Puts a beat's message in the chat it belongs to, ready to read and send.
 function loadBeat(b) {
   closeAnswer();
-  setWide((panes[b.runs[0].pane].spec || {}).aside ? b.runs[0].pane : null);
-  for (const r of b.runs) {
+  const parts = four ? b.runs : [partOf(b)], first = parts[0].pane;
+  setWide(!four || panes[first].spec.aside ? first : null);
+  for (const r of parts) {
     const box = $(`#pane-${r.pane} textarea`);
     box.value = r.message;
     box.dispatchEvent(new Event("input"));
@@ -178,14 +179,35 @@ function chipsHtml(p) {
   return now.join("") + (rest.length ? `<details class="more"><summary>Other messages</summary><div>${rest.join("")}</div></details>` : "");
 }
 
+// One agent's chat fills the screen, as it would on that agent's own computer. All four together is one press away.
+let four = false, current = "";
+try { four = localStorage.getItem("cos-chats") === "four"; } catch (e) { /* no storage: one at a time */ }
+function keepView(asFour) {
+  four = asFour;
+  try { localStorage.setItem("cos-chats", four ? "four" : "one"); } catch (e) { /* only for this visit */ }
+}
+// Shows one chat, or with no id goes back to what was chosen: the current chat alone, or all four.
 function setWide(id) {
-  $("#teams").classList.toggle("one", !!id);
+  if (id) current = id;
+  const show = id || (four ? null : current);
+  $("#teams").classList.toggle("one", !!show);
   document.querySelectorAll("#teams .team").forEach(el => {
-    const wide = el.dataset.team === id;
+    const wide = el.dataset.team === show;
     el.classList.toggle("wide", wide);
-    el.querySelector("[data-expand]").textContent = wide ? "Back to four chats" : "Expand";
+    el.querySelector("[data-expand]").textContent = wide ? "Show all four chats" : "Expand";
   });
 }
+// The other agents, one press away from the open chat. A dot says that one is working or waits on a head.
+function whoElse(id) {
+  return order.map(o => {
+    const p = panes[o], waits = (((mem || {}).waiting_on || {})[(p.who || {}).agent] || []).length;
+    const now = p.running ? "working" : waits ? "waiting on a head" : "";
+    const name = `${p.spec.team_name}, ${p.spec.person}${now ? `, ${now}` : ""}`;
+    return `<button type="button" data-go="${esc(o)}" aria-pressed="${o === id}" title="${esc(name)}" aria-label="${esc(name)}"><img src="/static/face-${esc(o)}.svg" alt="" width="30" height="30">${now ? `<i class="${p.running ? "busy" : "waits"}"></i>` : ""}</button>`;
+  }).join("");
+}
+// The part of a beat to send next. The opening has four, one for each chat.
+const partOf = b => b.runs.find(r => !allRuns.some(x => x.pane === r.pane && x.message === r.message)) || b.runs[0];
 // Every Prefab screen opens in one place, beside the chat it belongs to. It comes from the MCP server, on this
 // same machine: using the name this page was opened with keeps the head's own sign-in cookie working in it.
 function openScreen(pane, key, address, title) {
@@ -238,7 +260,8 @@ function paneShell(id) {
       <div class="team-name"><h2>${esc(p.spec.team_name)}</h2>
         <span class="muted small">${esc(p.spec.person)}, ${esc(p.spec.role)}${right ? " · " + esc(right) : ""}</span></div>
       <span class="pill s-idle" data-status hidden></span>
-      <button type="button" class="expand" data-expand title="Show this chat full size">Expand</button>
+      <div class="who-else" role="group" aria-label="Go to another agent" data-else></div>
+      <button type="button" class="expand" data-expand>Expand</button>
     </div>
     <div class="log" data-log></div>
     <div data-ask></div>
@@ -257,7 +280,8 @@ function paneShell(id) {
   });
   el.querySelector("[data-expand]").onclick = () => {
     const wide = el.classList.contains("wide");
-    if (answer) closeAnswer(); else setWide(wide ? null : id);
+    keepView(wide);
+    setWide(wide ? null : id);
   };
   box.addEventListener("keydown", ev => {
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); el.querySelector("[data-form]").requestSubmit(); }
@@ -309,6 +333,7 @@ function renderPane(id) {
   pill.className = `pill ${cls}`; pill.hidden = !word;
   el.querySelector("[data-form] button").disabled = p.running;
   setHtml(el.querySelector("[data-chips]"), chipsHtml(p));
+  setHtml(el.querySelector("[data-else]"), whoElse(id));
 }
 async function send(id, message) {
   const p = panes[id];
@@ -520,6 +545,7 @@ document.addEventListener("click", ev => {
   else if (at("#answer-close")) closeAnswer();
   else if (t = at(".hood-link")) { const key = t.dataset.run; showView("hood"); renderHood(key); }
   else if (t = at("[data-request]")) openRequest(t.dataset.request);
+  else if (t = at("[data-go]")) setWide(t.dataset.go);
   else if (t = at("[data-beat]")) loadBeat(storyBeats()[+t.dataset.beat]);
   else if (at("#beats-switch")) {
     beatsOn = !beatsOn;
@@ -552,10 +578,15 @@ async function boot() {
     if (!r.ok) alert(r.message || "That didn't work.");
     known = null; seenRequests = null; closeAnswer(); $("#menu").open = false;
     await sync(); await refreshMemory();
+    current = partOf(nextBeat() || storyBeats()[0]).pane; setWide(null);
   };
   await refreshMemory();
   const start = Object.keys(HASH).find(v => `#${HASH[v]}` === location.hash) || "chat";
   await sync();
+  // Open on the chat the story is at: the one a head must answer in, else the one the next beat belongs to.
+  const ask = waitingApprovals()[0], next = nextBeat();
+  current = (ask && order.find(o => (panes[o].who || {}).agent === ask.requested_by)) || (next ? partOf(next).pane : order[0]);
+  setWide(null);
   showView(start);
   addEventListener("hashchange", () => { const v = Object.keys(HASH).find(k => `#${HASH[k]}` === location.hash); if (v && v !== view) showView(v); });
   const loop = async () => { const busy = await sync(); setTimeout(loop, busy ? 700 : 2500); };

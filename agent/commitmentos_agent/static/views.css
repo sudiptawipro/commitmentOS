@@ -36,6 +36,10 @@ button.deep:hover { background: #A44F34; }
 .panes2 .team { border-top: 5px solid var(--team); }
 .panes2 .team.aside:not(.wide), .panes2.one .team:not(.wide) { display: none; }
 .panes2.one .team.wide { grid-column: 1 / -1; grid-row: 1 / -1; }
+.who-else { display: none; gap: 4px; } .panes2.one .who-else { display: flex; } .with-answer .panes2 .who-else { display: none; }
+.who-else button { position: relative; width: 38px; height: 38px; min-height: 0; padding: 2px; border: 2px solid transparent; border-radius: 50%; background: none; opacity: .6; } .who-else button:hover { opacity: 1; }
+.who-else button[aria-pressed="true"] { border-color: var(--clay); opacity: 1; } .who-else img { display: block; width: 30px; height: 30px; border-radius: 50%; }
+.who-else i { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--panel); background: var(--clay); } .who-else i.waits { background: #D9A53A; }
 .team-head { background: var(--panel); border-bottom: 0; padding: 10px 14px 4px; }
 .expand { border: 0; background: none; color: var(--muted); font-size: 13.5px; min-height: 30px; padding: 4px; white-space: nowrap; }
 .under { margin: 0; font-size: 13.5px; }
@@ -47,6 +51,7 @@ button.deep:hover { background: #A44F34; }
 .team .chips { position: relative; align-items: center; min-height: 34px; }
 .team .chip-btn { white-space: nowrap; }
 .beats { display: flex; align-items: center; gap: 8px 16px; min-width: 0; grid-column: 1 / -1; } .beats[hidden] { display: none; }
+.answer header b { white-space: nowrap; flex: none; } .answer header .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bts { display: flex; gap: 5px; flex: none; }
 .bt { min-width: 30px; min-height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); font: 600 14px var(--sans); }
 .bt { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
