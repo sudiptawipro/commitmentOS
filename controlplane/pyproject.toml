@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "commitmentos-accounts",
     "commitmentos-agent",
+    "commitmentos-product",
     "commitmentos",
     "httpx>=0.28",
     "python-dotenv>=1.0",
@@ -19,6 +20,7 @@ onboard = "commitmentos_controlplane.cli:main"
 commitmentos = { workspace = true }
 commitmentos-accounts = { workspace = true }
 commitmentos-agent = { workspace = true }
+commitmentos-product = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

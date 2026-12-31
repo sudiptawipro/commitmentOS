@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parents[1] / "src" / "commitmentos"
-PACK_MODULES = ("commitmentos_accounts", "packs")
+PACK_MODULES = ("commitmentos_accounts", "commitmentos_product", "packs")
 
 
 def test_architecture():

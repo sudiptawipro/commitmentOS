@@ -12,9 +12,11 @@ dist/
 
 # Runtime data
 data/
+data-wayloom/
 logs/*.jsonl
 logs/*.log
 logs/without-memory/
+logs/wayloom/
 .cache/
 
 # OS

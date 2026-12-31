@@ -29,6 +29,8 @@ THEN = {
     "commitment_update": ("The change is made.", "It stays as it is."),
     "commitment_close": ("It is closed.", "It stays in force."),
 }
+# Requests that go against the item they are about, rather than asking for it. Another pack may add its own.
+CROSSES = {"account_hold"}
 JSON = {"Content-Type": "application/json"}
 
 
@@ -57,7 +59,7 @@ def build_decision_app(f: dict[str, Any], approver: Approver | None) -> PrefabAp
     target, kind = f["target"], KIND.get(f["target"]["kind"], "item").lower()
     fill = {"kind": kind, "customer": f["customer"], "team": f["team"]}
     yes, no = (words.format(**fill) for words in THEN.get(f["action"], ("It goes ahead.", "Nothing changes.")))
-    hold = f["action"] == "account_hold"
+    hold = f["action"] in CROSSES
     why = f["reason"] or target.get("reason") or "No reason given"
     state = {"me": approver.person_id if approver else "", "token": "", "note": "", "problem": "",
              "status": f["status"], "asks": f["head_id"]}

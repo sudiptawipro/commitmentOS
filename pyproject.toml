@@ -19,15 +19,17 @@ dev = [
     "commitmentos-accounts",
     "commitmentos-agent",
     "commitmentos-controlplane",
+    "commitmentos-product",
 ]
 
 [tool.uv.workspace]
-members = ["packs/accounts", "agent", "controlplane"]
+members = ["packs/accounts", "packs/product", "agent", "controlplane"]
 
 [tool.uv.sources]
 commitmentos-accounts = { workspace = true }
 commitmentos-agent = { workspace = true }
 commitmentos-controlplane = { workspace = true }
+commitmentos-product = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

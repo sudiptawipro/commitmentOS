@@ -18,6 +18,7 @@ members = [
     "commitmentos-accounts",
     "commitmentos-agent",
     "commitmentos-controlplane",
+    "commitmentos-product",
 ]
 
 [[package]]
@@ -392,6 +393,7 @@ dev = [
     { name = "commitmentos-accounts" },
     { name = "commitmentos-agent" },
     { name = "commitmentos-controlplane" },
+    { name = "commitmentos-product" },
     { name = "pytest" },
 ]
 
@@ -410,6 +412,7 @@ dev = [
     { name = "commitmentos-accounts", editable = "packs/accounts" },
     { name = "commitmentos-agent", editable = "agent" },
     { name = "commitmentos-controlplane", editable = "controlplane" },
+    { name = "commitmentos-product", editable = "packs/product" },
     { name = "pytest", specifier = ">=8" },
 ]
 
@@ -453,6 +456,7 @@ dependencies = [
     { name = "commitmentos" },
     { name = "commitmentos-accounts" },
     { name = "commitmentos-agent" },
+    { name = "commitmentos-product" },
     { name = "httpx" },
     { name = "python-dotenv" },
     { name = "uvicorn" },
@@ -463,9 +467,25 @@ requires-dist = [
     { name = "commitmentos", editable = "." },
     { name = "commitmentos-accounts", editable = "packs/accounts" },
     { name = "commitmentos-agent", editable = "agent" },
+    { name = "commitmentos-product", editable = "packs/product" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "uvicorn", specifier = ">=0.30" },
+]
+
+[[package]]
+name = "commitmentos-product"
+version = "0.1.0"
+source = { editable = "packs/product" }
+dependencies = [
+    { name = "commitmentos" },
+    { name = "commitmentos-accounts" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "commitmentos", editable = "." },
+    { name = "commitmentos-accounts", editable = "packs/accounts" },
 ]
 
 [[package]]
