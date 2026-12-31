@@ -14,6 +14,7 @@ from commitmentos_accounts.pincode import PincodeClient
 from commitmentos_accounts.seed import ORG
 from commitmentos_accounts.tool_search import ToolSearch
 from commitmentos_accounts.tools import AccountsPack
+from commitmentos_accounts.usage import register_usage
 from commitmentos_accounts.web_search import WebSearchClient
 
 
@@ -28,6 +29,7 @@ def build_server(
     core = CommitmentServer(store, Identities(ORG, tokens), name="CommitmentOS (Ovenly)")
     pack = AccountsPack(areas=areas, pincode=pincode, today=today, web=web)
     pack.register(core)
+    register_usage(core)
     core.mcp.add_transform(ToolSearch())  # does nothing unless TOOL_SEARCH or the client turns it on
     core.pack = pack  # type: ignore[attr-defined]
     return core

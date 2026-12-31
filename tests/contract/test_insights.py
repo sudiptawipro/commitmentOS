@@ -97,3 +97,17 @@ def test_insights_know_each_item_as_it_stands_now(mcp):
     mcp.http("POST", f"/approvals/{made['approval']['approval_id']}/decide", json={"decision": "approve"})
     item = mcp.http("GET", "/data/insights").json()["items"][cid]
     assert item == {"what": "Free installation on the 40-oven order", "status": "in_force", "agreed_by": "Sales head"}
+
+
+def test_usage_holds_counts_that_match_insights_and_no_text_from_the_memory(mcp):
+    mcp.call("sales", "commitment_record", PROMISE)
+    mcp.call("billing", "invoice_send", {"invoice_id": "inv-902"})  # stopped by the promise
+    mcp.call("sales", "commitment_record", {"kind": "promise", "what": "x", "about": ["ord-nimbus-40"]})  # a typo, not a stop
+    insights = mcp.http("GET", "/data/insights").json()
+    usage = mcp.http("GET", "/data/usage").json()
+    assert set(usage) == {"ok", "since", "saved", "stopped", "waiting"}
+    assert usage["stopped"] == {"PROMISE_IN_FORCE": 1} and insights["stopped"] == 1 and insights["refusals"] == 2
+    assert usage["waiting"] == len(insights["waiting"]) == 1
+    assert sum(usage["saved"].values()) == len(insights["items"]) > 1
+    assert usage["since"] == insights["since"]
+    assert all(type(n) is int for n in [*usage["saved"].values(), *usage["stopped"].values(), usage["waiting"]])

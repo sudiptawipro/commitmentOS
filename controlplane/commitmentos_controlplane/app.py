@@ -61,6 +61,9 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
     async def check(request: Request) -> JSONResponse:
         return JSONResponse({"rows": await ob.check()})
 
+    async def usage(request: Request) -> JSONResponse:
+        return JSONResponse(await ob.usage(), headers={"Cache-Control": "no-store"})
+
     async def join(request: Request) -> JSONResponse:
         result = await anyio.to_thread.run_sync(ob.join)
         return JSONResponse(result, status_code=200 if result.get("ok") else 409)
@@ -80,6 +83,7 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
         Route("/api/state", state),
         Route("/api/onboard", onboard, methods=["POST"]),
         Route("/api/check", check),
+        Route("/api/usage", usage),
         Route("/api/joiner", join, methods=["POST"]),
         Route("/api/joiner/first-calls", first_calls, methods=["POST"]),
     ], lifespan=lifespan, middleware=[
