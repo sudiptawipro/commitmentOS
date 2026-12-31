@@ -259,6 +259,7 @@ class Pane:
     started_by: str = ""
     tools: tuple[str, ...] | None = None  # the tools this pane's model sees; None means all
     alone: bool = False  # "without shared memory": the prompt says nothing about it, and tools leaves its tools out
+    system: str = ""  # another company's own instructions, in place of SYSTEM
 
 
 @dataclass
@@ -395,7 +396,7 @@ class Runner:
                          if t.name in allowed or t.name in ("search_tools", "call_tool")]
                 schemas |= {t.name: t.input_schema for t in tools}
                 read_only.add("search_tools")
-            system = (SYSTEM_ALONE if pane.alone else SYSTEM).format(
+            system = (SYSTEM_ALONE if pane.alone else pane.system or SYSTEM).format(
                 name=who.get("name", pane.title), team=who.get("team", "?"),
                 started_by=who.get("started_by") or pane.started_by,
                 now=datetime.now().strftime("%A %d %B %Y, %I:%M %p"),

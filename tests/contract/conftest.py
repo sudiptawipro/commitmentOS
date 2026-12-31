@@ -76,6 +76,8 @@ class FakeTavily:
 
 
 class Harness:
+    names = {k[:-len("_TOKEN")]: v for k, v in TOKENS.items()} | TOKENS
+
     def __init__(self, core, portal) -> None:
         self.core = core
         self.portal = portal
@@ -83,7 +85,7 @@ class Harness:
         self.cookies: dict[str, str] = {}
 
     def call(self, who: str, tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
-        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+        token = self.names.get(who.upper(), who)
 
         async def run() -> dict[str, Any]:
             def factory(**kw: Any) -> httpx2.AsyncClient:
@@ -105,7 +107,7 @@ class Harness:
         return self.portal.call(run)
 
     def _client(self, who: str):
-        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+        token = self.names.get(who.upper(), who)
 
         def factory(**kw: Any) -> httpx2.AsyncClient:
             kw.pop("follow_redirects", None)
@@ -143,7 +145,7 @@ class Harness:
         return self.portal.call(run)
 
     def sign_in(self, who: str) -> Any:
-        token = TOKENS.get(f"{who.upper()}_TOKEN", who)
+        token = self.names.get(who.upper(), who)
         return self.http("POST", "/approvals/sign-in", json={"token": token})
 
     def tools(self) -> list[str]:
@@ -178,5 +180,29 @@ def mcp(seeded, areas, india_post, tavily):
     )
     with anyio.from_thread.start_blocking_portal() as portal:
         h = Harness(core, portal)
+        with portal.wrap_async_context_manager(h.app.router.lifespan_context(h.app)):
+            yield h
+
+
+WAYLOOM_TOKENS = {f"WAYLOOM_{k}_TOKEN": f"w-{k.lower()}" for k in (
+    "PRODUCT", "ENGINEERING", "DESIGN", "SUCCESS", "FOUNDER", "PRODUCT_HEAD", "ENGINEERING_HEAD", "DESIGN_HEAD", "SUCCESS_HEAD")}
+WAYLOOM_WHO = {k[len("WAYLOOM_"):-len("_TOKEN")]: v for k, v in WAYLOOM_TOKENS.items()} | WAYLOOM_TOKENS
+
+
+class WayloomHarness(Harness):
+    """The same harness over Wayloom's server. Callers are named product, engineering, design, success and founder."""
+
+    names = WAYLOOM_WHO
+
+
+@pytest.fixture
+def wayloom(store):
+    from commitmentos_product.app import build_server as build_wayloom
+    from commitmentos_product.seed import seed
+
+    seed(store)
+    core = build_wayloom(store, tokens={**WAYLOOM_TOKENS, "ADMIN_TOKEN": "t-admin"})
+    with anyio.from_thread.start_blocking_portal() as portal:
+        h = WayloomHarness(core, portal)
         with portal.wrap_async_context_manager(h.app.router.lifespan_context(h.app)):
             yield h

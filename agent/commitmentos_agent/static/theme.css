@@ -222,6 +222,10 @@ button.link { background: none; border: 0; padding: 0; color: var(--clay-ink); f
 .team[data-team=billing]     { --team: #C09A3A; --team-soft: light-dark(#FBF3DE, #403720); --team-ink: light-dark(#86691F, #E6CB7F); }
 .team[data-team=collections] { --team: #8A6FB0; --team-soft: light-dark(#F1ECF7, #372F45); --team-ink: light-dark(#66508A, #C8B5E6); }
 .team[data-team=install]     { --team: #4F8A8B; --team-soft: light-dark(#E6F1F1, #283C3D); --team-ink: light-dark(#356C6D, #9ED0D0); }
+.team[data-team=product]     { --team: #5B7FA8; --team-soft: light-dark(#EBF0F7, #2B3645); --team-ink: light-dark(#3F6390, #A8C2E2); }
+.team[data-team=engineering] { --team: #8A6FB0; --team-soft: light-dark(#F1ECF7, #372F45); --team-ink: light-dark(#66508A, #C8B5E6); }
+.team[data-team=design]      { --team: #B5657A; --team-soft: light-dark(#F8EBEF, #432E35); --team-ink: light-dark(#8E4559, #E8B4C2); }
+.team[data-team=success]     { --team: #5E9080; --team-soft: light-dark(#E8F2EE, #2A3B35); --team-ink: light-dark(#3F6E60, #A6D2C4); }
 .team[data-team=auditor]     { --team: #8A857A; --team-soft: light-dark(#F2F0EA, #34332F); --team-ink: light-dark(#5F5B52, #CFCAC0); }
 .team { border-top: 4px solid var(--team, var(--line)); }
 .team-head { background: var(--team-soft, transparent); align-items: center; }

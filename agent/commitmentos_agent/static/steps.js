@@ -17,7 +17,8 @@
     "OUTSIDE_INSTALL_AREA", "PERMISSION_DENIED_READ_ONLY"]);
   const KIND = {promise: "Promise", handling: "Being handled", decision: "Decision", learned: "Learned", plan: "Plan", note: "Note"};
   const GROUPS = [["promises", "promise"], ["being_handled", "handling"], ["decisions", "decision"], ["learned", "learned"], ["plans", "plan"], ["notes", "note"]];
-  const TEAM = {finance: "Finance", sales: "Sales", support: "Customer care", installation: "Installation", audit: "Audit"};
+  const TEAM = {finance: "Finance", sales: "Sales", support: "Customer care", installation: "Installation", audit: "Audit",
+    product: "Product", engineering: "Engineering", design: "Design", success: "Customer success"};
 
   function subjectName(s) {
     if (!s) return "";
@@ -50,6 +51,17 @@
         if (r.tickets) bits.push(`${r.tickets.length} tickets`);
         return {tone: "read", title: `Read the records for ${c.name || args.customer_id}`, lines: bits.length ? [bits.join(", ")] : []};
       }
+      case "project_read": {
+        const count = (rows, word) => (rows || []).length ? [`${rows.length} ${word}${rows.length > 1 ? "s" : ""}`] : [];
+        return {tone: "read", title: `Read the project records for ${(r.customer || {}).name || args.customer_id}`,
+          lines: [[...count(r.releases, "release"), ...count(r.bugs, "bug"), ...count(r.features, "feature"), ...count(r.services, "service")].join(", ")].filter(Boolean)};
+      }
+      case "release_ship": {
+        const name = (r.release || {}).name || "the release";
+        if (r.already_shipped) return {tone: "ok", title: `${name} was already shipped`, lines: ["Nothing more to ship."]};
+        return {tone: "ok", title: `Shipped ${name}`, lines: (r.left_out || []).length ? [`Left out: ${r.left_out.join(", ")}`] : []};
+      }
+      case "pause_test_site": return {tone: "ok", title: `The test site goes down ${r.when || args.when}`, lines: []};
       case "invoice_send": {
         const inv = r.invoice || {};
         if (r.already_sent) return {tone: "ok", title: `Invoice ${inv.number} was already sent`, lines: ["Nothing more to send."]};

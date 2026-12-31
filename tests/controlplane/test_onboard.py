@@ -227,7 +227,7 @@ def test_setup_from_the_page_connects_every_agent(tmp_path: Path) -> None:
 
 
 def test_onboarding_shows_the_topics_the_memory_really_keeps():
-    """Ovenly's topics are the kinds the core saves and the columns the portal shows, in that order."""
+    """Each customer's topics are the kinds the core saves and the columns the portal shows, in that order."""
     import re
 
     from commitmentos.model import KINDS
@@ -239,12 +239,13 @@ def test_onboarding_shows_the_topics_the_memory_really_keeps():
     with TestClient(build_app(Onboarding(launcher=FakeLauncher()))) as client:
         companies = client.get("/api/state").json()["companies"]
     ready = [c for c in companies if c["ready"]]
-    assert [c["company"] for c in ready] == ["Ovenly"]
-    shown = [(t["kind"], t["name"]) for t in ready[0]["topics"]]
-    # A note is not a topic of its own: it is left on one of the five.
-    assert shown == [c for c in columns if c[0] != "note"]
-    assert [k for k, _ in shown] == [k for k in KINDS if k != "note"]
-    assert "note" in ready[0]["also"]
+    assert [c["company"] for c in ready] == ["Ovenly", "Wayloom"]
+    for company in ready:
+        shown = [(t["kind"], t["name"]) for t in company["topics"]]
+        # A note is not a topic of its own: it is left on one of the five.
+        assert shown == [c for c in columns if c[0] != "note"]
+        assert [k for k, _ in shown] == [k for k in KINDS if k != "note"]
+        assert "note" in company["also"]
     assert len(companies) > 1 and all(c["topics"] and t["example"] for c in companies for t in c["topics"])
 
 

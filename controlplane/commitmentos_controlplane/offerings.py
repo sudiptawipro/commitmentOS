@@ -102,12 +102,9 @@ INDUSTRIES: list[dict[str, Any]] = [
 GROUPS: list[dict[str, Any]] = [
     {
         "id": "product", "name": "Techies building a product", "line": "Product, design, engineering and support ship one thing together.",
-        "who": ["Product", "Design", "Engineering", "Support"],
-        "without": "Support promises a customer a fix this week. Engineering moves it to next month.",
-        "with": "The engineering agent sees the promise before it changes the plan.",
-        "topics": _topics(Promises="The export fix ships this week", Being_worked_on="Engineering is on the login bug",
-                          Decisions="Keep the old API until June, and why", Learned="Large files fail on slow networks",
-                          Plans="Beta opens to ten users first"),
+        "who": ["Product", "Engineering", "Design", "Customer success", "The founder, who only reads"],
+        "without": "Product promises a customer the old API until June. Engineering's next release removes it.",
+        "with": "The engineering agent sees the promise and ships the release without that change.",
     },
     {
         "id": "student-product", "name": "Students building a product", "line": "A project team that meets between classes and forgets less.",

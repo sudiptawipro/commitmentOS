@@ -145,13 +145,11 @@ function renderRuns() {
     $("#why-title").textContent = "Why this agent acted"; $("#why-meta").textContent = "";
     return;
   }
-  const panes = {sales: "Sales agent", support: "Customer care agent", billing: "Finance agent",
-                 install: "Installation agent", auditor: "Auditor"};
   $("#runs").innerHTML = runs.map(r => {
     const stopped = r.refused.filter(c => MEMORY_RULES.has(c));
     const result = !r.finished ? "Didn't finish" : stopped.length ? `Stopped ${plural(stopped.length, "time", "times")}` : "Done";
     const msg = (r.message || "").length > 70 ? r.message.slice(0, 67) + "..." : (r.message || "");
-    return `<li><button type="button" class="${r.run === chosen ? "on" : ""}" data-run="${esc(r.run)}"><span class="r-left"><b>${esc(panes[r.pane] || r.pane)}</b><span class="muted small">${esc(msg)}</span></span><span class="small ${stopped.length ? "bad" : "muted"}">${esc(result)}</span></button></li>`;
+    return `<li><button type="button" class="${r.run === chosen ? "on" : ""}" data-run="${esc(r.run)}"><span class="r-left"><b>${esc(title(r.pane))}</b><span class="muted small">${esc(msg)}</span></span><span class="small ${stopped.length ? "bad" : "muted"}">${esc(result)}</span></button></li>`;
   }).join("");
   for (const b of document.querySelectorAll(".runs button")) b.onclick = () => { chosen = b.dataset.run; history.replaceState(null, "", `#run-${chosen}`); renderRuns(); loadRun(); };
 }
@@ -171,13 +169,11 @@ function renderWhy(events) {
   const rows = steps(events);
   const final = events.find(e => e.kind === "final");
   const t = totals(events);
-  const panes = {sales: "Sales agent", support: "Customer care agent", billing: "Finance agent",
-                 install: "Installation agent", auditor: "Auditor"};
-  $("#why-title").textContent = `Why the ${panes[start.pane] || start.pane} acted this way`;
+  $("#why-title").textContent = `Why the ${title(start.pane)} acted this way`;
   $("#why-meta").textContent = [start.t ? new Date(start.t).toLocaleString([], {hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"}) : "", t ? secs(t.total_ms) : ""].filter(Boolean).join(" · ");
 
   const reads = rows.filter(r => r.tone === "read" && r.items);
-  const others = reads.flatMap(r => r.items).filter(i => i.owner && i.owner !== (TEAMS[start.pane] || ""));
+  const others = reads.flatMap(r => r.items).filter(i => i.owner && i.owner !== teamOf(start.pane));
   const seen = reads.length
     ? (others.length ? others.slice(0, 3).map(i => `${i.kind === "promise" ? "A promise" : i.kind === "plan" ? "A plan" : i.kind === "decision" ? "A decision" : i.kind === "handling" ? "Work in hand" : "A lesson"} from ${TEAM[i.owner] || i.owner}: ${i.what}`).join("; ")
       : "Nothing from other teams on this record.")
@@ -214,6 +210,8 @@ function renderWhy(events) {
 }
 
 const TEAMS = {sales: "sales", support: "support", billing: "finance", install: "installation", auditor: "audit"};
+const title = id => ((data.panes || {})[id] || {}).title || id;
+const teamOf = id => ((data.panes || {})[id] || {}).team || TEAMS[id] || "";
 
 async function refresh() {
   try {

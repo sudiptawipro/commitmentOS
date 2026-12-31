@@ -1,4 +1,4 @@
-"""Setting up one company, Ovenly, for the demo.
+"""Setting up a customer for the demo. Ovenly is described here, and Wayloom, the second one, in wayloom.py.
 
 What "Set up Ovenly" does, in order:
 
@@ -14,6 +14,8 @@ What "Set up Ovenly" does, in order:
 
 Later, from the Agents page of Ovenly's portal, one more agent can join: `join` makes the Warranty agent's
 token and restarts only the MCP server, so the portal stays open and the Neo4j memory stays as it is.
+
+Each customer has its own server, portal, tokens and database, so setting up one never touches the other's.
 
 Nothing in the core changes. The core still maps tokens from the environment, as it always has.
 """
@@ -94,41 +96,73 @@ DEMO_TOKENS: dict[str, str] = {
 }
 
 
-def setup_tokens() -> dict[str, str]:
-    """Everyone's token except the Warranty agent's, which joins later."""
-    return {slot.env: DEMO_TOKENS[slot.env] for slot in (*AGENTS, *HEADS)}
+@dataclass(frozen=True)
+class Customer:
+    """What setting up one customer needs. Its id is also its entry in topics.COMPANIES."""
+
+    id: str
+    name: str
+    kind: str
+    loads: str                    # the records it starts with, for the setup page
+    agents: tuple[AgentSlot, ...]
+    heads: tuple[HeadSlot, ...]
+    demo_tokens: dict[str, str]
+    command: str                  # its command line, such as ovenly
+    module: str                   # the module behind that command
+    server_port: int
+    console_port: int
+    joiner: AgentSlot | None = None
+    console_args: tuple[str, ...] = ()
+    env: dict[str, str] = field(default_factory=dict)  # settings only its own programs get
+    log_prefix: str = "onboard"
+    database: Callable[[Path, dict[str, str]], None] | None = None  # makes sure its own database runs
+
+    def setup_tokens(self) -> dict[str, str]:
+        """Everyone's token except the joiner's, which joins later."""
+        return {slot.env: self.demo_tokens[slot.env] for slot in (*self.agents, *self.heads)}
+
+
+OVENLY = Customer(
+    id="equipment", name="Ovenly", kind="B2B equipment seller", loads="Ovenly's customer, orders and invoices are loaded.",
+    agents=AGENTS, heads=HEADS, joiner=JOINER, demo_tokens=DEMO_TOKENS,
+    command="ovenly", module="commitmentos_accounts.cli", server_port=SERVER_PORT, console_port=CONSOLE_PORT,
+)
 
 
 def mask(token: str) -> str:
     """Hide a real token. A demo value is in the README, so hiding it would only pretend it is a secret."""
-    return token if token in DEMO_TOKENS.values() else token[:9] + "•" * 12 + token[-4:]
+    return token if len(token) < 24 and token.endswith("-123") else token[:9] + "•" * 12 + token[-4:]
+
+
+_ENV_LOCK = threading.Lock()  # two customers may be set up at once, and both write this one file
 
 
 def write_env(path: Path, values: dict[str, str], example: Path | None = None) -> None:
     """Set each key in .env, keeping every other line, comment and blank line as it was.
 
     A key that is missing is added at the end. With no .env yet, it starts from .env.example."""
-    if path.exists():
-        lines = path.read_text().splitlines()
-    elif example is not None and example.exists():
-        lines = example.read_text().splitlines()
-    else:
-        lines = []
-    left = dict(values)
-    out: list[str] = []
-    for line in lines:
-        key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else None
-        if key in left:
-            out.append(f"{key}={left.pop(key)}")
+    with _ENV_LOCK:
+        if path.exists():
+            lines = path.read_text().splitlines()
+        elif example is not None and example.exists():
+            lines = example.read_text().splitlines()
         else:
-            out.append(line)
-    if left:
-        out.append("")
-        out.append("# Written by `uv run onboard`")
-        out.extend(f"{k}={v}" for k, v in left.items())
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text("\n".join(out) + "\n")
-    tmp.replace(path)
+            lines = []
+        left = dict(values)
+        out: list[str] = []
+        for line in lines:
+            key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else None
+            if key in left:
+                out.append(f"{key}={left.pop(key)}")
+            else:
+                out.append(line)
+        if left:
+            out.append("")
+            out.append("# Written by `uv run onboard`")
+            out.extend(f"{k}={v}" for k, v in left.items())
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text("\n".join(out) + "\n")
+        tmp.replace(path)
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -146,7 +180,9 @@ def port_busy(port: int, host: str = "127.0.0.1") -> bool:
 class Launcher:
     """Starts and stops the MCP server and the console as child processes of this program."""
 
-    def __init__(self, repo: Path = REPO, control_url: str = "http://127.0.0.1:8760") -> None:
+    def __init__(self, repo: Path = REPO, control_url: str = "http://127.0.0.1:8760",
+                 customer: Customer = OVENLY) -> None:
+        self.customer = customer
         self.repo = repo
         self.control_url = control_url
         self.children: dict[str, subprocess.Popen] = {}
@@ -154,7 +190,7 @@ class Launcher:
     def _env(self, tokens: dict[str, str]) -> dict[str, str]:
         # Like load_dotenv: .env first, the shell on top of it, then the new tokens on top of both.
         return {**read_env(self.repo / ".env"), **os.environ, **tokens,
-                "COMMITMENTOS_CONTROL_URL": self.control_url}
+                "COMMITMENTOS_CONTROL_URL": self.control_url, **self.customer.env}
 
     def stop(self, *names: str) -> None:
         """Stop the named children, or all of them."""
@@ -168,7 +204,7 @@ class Launcher:
             except subprocess.TimeoutExpired:
                 proc.kill()
             del self.children[name]
-        ports = {"server": SERVER_PORT, "console": CONSOLE_PORT}
+        ports = {"server": self.customer.server_port, "console": self.customer.console_port}
         for port in [ports[n] for n in going]:
             for _ in range(40):
                 if not port_busy(port):
@@ -177,10 +213,12 @@ class Launcher:
 
     def blocked_ports(self) -> list[int]:
         """Ports already taken by something this program didn't start, such as `ovenly serve` in a terminal."""
-        return [p for p in (SERVER_PORT, CONSOLE_PORT) if port_busy(p)]
+        return [p for p in (self.customer.server_port, self.customer.console_port) if port_busy(p)]
 
     def reset(self, tokens: dict[str, str]) -> None:
-        done = subprocess.run([sys.executable, "-m", "commitmentos_accounts.cli", "reset"], cwd=self.repo,
+        if self.customer.database:
+            self.customer.database(self.repo, self._env(tokens))
+        done = subprocess.run([sys.executable, "-m", self.customer.module, "reset"], cwd=self.repo,
                               env=self._env(tokens), capture_output=True, text=True, timeout=120)
         if done.returncode != 0:
             tail = (done.stderr or done.stdout).strip().splitlines()[-3:]
@@ -188,21 +226,22 @@ class Launcher:
                                + " Is Neo4j running? Try `docker compose up -d`.")
 
     def _start(self, name: str, args: list[str], port: int, tokens: dict[str, str]) -> None:
-        log = open(self.repo / "logs" / f"onboard-{name}.log", "w")
+        log_name = f"logs/{self.customer.log_prefix}-{name}.log"
+        log = open(self.repo / log_name, "w")
         self.children[name] = subprocess.Popen([sys.executable, "-m", *args], cwd=self.repo,
                                                env=self._env(tokens), stdout=log, stderr=subprocess.STDOUT)
         for _ in range(300):
             if port_busy(port):
                 return
             if self.children[name].poll() is not None:
-                raise RuntimeError(f"The {name} stopped while starting. See logs/onboard-{name}.log.")
+                raise RuntimeError(f"The {name} stopped while starting. See {log_name}.")
             time.sleep(0.1)
-        raise RuntimeError(f"The {name} didn't start within 30 seconds. See logs/onboard-{name}.log.")
+        raise RuntimeError(f"The {name} didn't start within 30 seconds. See {log_name}.")
 
     def start(self, tokens: dict[str, str]) -> None:
         (self.repo / "logs").mkdir(exist_ok=True)
-        self._start("server", ["commitmentos_accounts.cli", "serve"], SERVER_PORT, tokens)
-        self._start("console", ["commitmentos_agent.cli"], CONSOLE_PORT, tokens)
+        self._start("server", [self.customer.module, "serve"], self.customer.server_port, tokens)
+        self._start("console", ["commitmentos_agent.cli", *self.customer.console_args], self.customer.console_port, tokens)
 
     def restart_server(self, tokens: dict[str, str]) -> None:
         """Start only the MCP server again, so it reads one more token. The console keeps running."""
@@ -210,7 +249,7 @@ class Launcher:
             raise RuntimeError("The shared memory is only held in the server, so a restart would lose it. "
                                "Use Neo4j to add an agent.")
         self.stop("server")
-        self._start("server", ["commitmentos_accounts.cli", "serve"], SERVER_PORT, tokens)
+        self._start("server", [self.customer.module, "serve"], self.customer.server_port, tokens)
 
 
 Whoami = Callable[[str, str], Awaitable[dict[str, Any]]]
@@ -244,10 +283,10 @@ def connect_command(url: str, token: str) -> str:
 
 @dataclass
 class Onboarding:
-    """The state of the one company this demo onboards."""
+    """The state of one customer this demo sets up."""
 
     repo: Path = REPO
-    url: str = f"http://127.0.0.1:{SERVER_PORT}/mcp"
+    customer: Customer = OVENLY
     launcher: Any = None
     whoami: Whoami = whoami_over_mcp
     call_tools: CallTools = call_over_mcp
@@ -261,7 +300,11 @@ class Onboarding:
 
     def __post_init__(self) -> None:
         if self.launcher is None:
-            self.launcher = Launcher(self.repo)
+            self.launcher = Launcher(self.repo, customer=self.customer)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.customer.server_port}/mcp"
 
     def onboard(self) -> dict[str, Any]:
         """Run the whole setup."""
@@ -287,9 +330,10 @@ class Onboarding:
         if busy:
             return {"ok": False, "message": (
                 "Something is already running on port " + " and ".join(str(p) for p in busy) + ". Stop "
-                "`uv run ovenly serve` and `uv run console` in your terminals, then press Set up again. "
+                f"`uv run {self.customer.command} serve` and `uv run console` in your terminals, then press Set up again. "
                 "This page starts both for you.")}
-        tokens = setup_tokens() | {JOINER.env: ""}  # the Warranty agent joins later, so its line is emptied
+        joiner = self.customer.joiner
+        tokens = self.customer.setup_tokens() | ({joiner.env: ""} if joiner else {})  # the Warranty agent joins later, so its line is emptied
         write_env(self.repo / ".env", tokens, example=self.repo / ".env.example")
         self.tokens = tokens
         try:
@@ -310,8 +354,10 @@ class Onboarding:
         if not self._busy.acquire(blocking=False):
             return {"ok": False, "message": "Another change is still running. Give it a moment."}
         try:
+            if self.customer.joiner is None:
+                return {"ok": False, "message": f"{self.customer.name} has no agent waiting to join."}
             if not self.done:
-                return {"ok": False, "message": "Set up Ovenly first."}
+                return {"ok": False, "message": f"Set up {self.customer.name} first."}
             token = DEMO_TOKENS[JOINER.env]
             tokens = {**self.tokens, JOINER.env: token}
             try:
@@ -336,7 +382,9 @@ class Onboarding:
         return {"ok": True, "calls": [{"tool": tool, "arguments": args, "result": got}
                                       for (tool, args), got in zip(FIRST_CALLS, answers)]}
 
-    def joiner(self) -> dict[str, Any]:
+    def joiner(self) -> dict[str, Any] | None:
+        if self.customer.joiner is None:
+            return None
         from commitmentos_accounts.seed import ORG
 
         spec = next(a for a in ORG.agents if a.id == JOINER.agent_id)
@@ -348,15 +396,15 @@ class Onboarding:
     def agents(self, full: bool = False) -> list[dict[str, Any]]:
         return [{"env": s.env, "agent": s.agent_id, "person": s.person, "name": s.name, "team": s.team,
                  "client": s.client, "token": (self.tokens.get(s.env, "") if full else mask(self.tokens[s.env]))
-                 if s.env in self.tokens else ""} for s in AGENTS]
+                 if s.env in self.tokens else ""} for s in self.customer.agents]
 
     def heads(self) -> list[dict[str, Any]]:
         """What each department head types to approve or decline."""
-        return [{"name": h.name, "approves": h.approves, "token": mask(self.tokens[h.env])} for h in HEADS if self.tokens.get(h.env)]
+        return [{"name": h.name, "approves": h.approves, "token": mask(self.tokens[h.env])} for h in self.customer.heads if self.tokens.get(h.env)]
 
     async def check(self) -> list[dict[str, Any]]:
         """whoami with each new token. A row is connected only if the server names the right agent."""
-        return [await self._check_one(slot) for slot in AGENTS]
+        return [await self._check_one(slot) for slot in self.customer.agents]
 
     async def _check_one(self, slot: AgentSlot) -> dict[str, Any]:
         token = self.tokens.get(slot.env)
@@ -368,17 +416,17 @@ class Onboarding:
                 row["detail"] = f"Couldn't reach the server: {type(err).__name__}"
             else:
                 if got.get("ok") and got.get("agent") == slot.agent_id:
-                    row.update(ok=True, detail=("whoami answered: auditor, reads only" if not got.get("may_write")
+                    row.update(ok=True, detail=(f"whoami answered: {got['agent']}, reads only" if not got.get("may_write")
                                                 else f"whoami answered: {got['agent']}"))
                 else:
                     row["detail"] = (got.get("error") or {}).get("message") or f"Answered as {got.get('agent')}"
         return row
 
     async def usage(self) -> dict[str, Any]:
-        """Each customer's health and usage, in counts only. Ovenly is the one customer, once it is set up."""
+        """Each customer's health and usage, in counts only. Nothing until it is set up."""
         if not self.done:
             return {"customers": []}
-        slots = [s for s in (*AGENTS, JOINER) if self.tokens.get(s.env)]
+        slots = [s for s in (*self.customer.agents, *([self.customer.joiner] if self.customer.joiner else [])) if self.tokens.get(s.env)]
         up, counts, connected = True, None, 0
         try:
             counts = counts_only(await self.read_usage(self.url.removesuffix("/mcp") + "/data/usage"))
@@ -386,9 +434,12 @@ class Onboarding:
             up = False
         if up:
             connected = sum([(await self._check_one(slot))["ok"] for slot in slots])
-        return {"customers": [{"name": "Ovenly", "up": up, "agents": len(slots), "connected": connected,
+        return {"customers": [{"name": self.customer.name, "up": up, "agents": len(slots), "connected": connected,
                                "counts": counts}]}
 
     def state(self) -> dict[str, Any]:
-        return {"done": self.done, "step": self.step, "took": dict(self.took), "endpoint": self.url, "agents": self.agents(),
+        # The portal is opened by a name of its own (see wayloom.py), so each keeps its heads' sign-in.
+        host = "127.0.0.1" if self.customer is OVENLY else "localhost"
+        return {"name": self.customer.name, "kind": self.customer.kind, "loads": self.customer.loads,
+                "portal": f"http://{host}:{self.customer.console_port}/#agents", "done": self.done, "step": self.step, "took": dict(self.took), "endpoint": self.url, "agents": self.agents(),
                 "heads": self.heads(), "joiner": self.joiner()}

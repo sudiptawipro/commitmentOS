@@ -21,7 +21,7 @@ main{max-width:1080px;margin:auto;padding:36px 28px}
 .row{display:grid;grid-template-columns:56px 1.2fr 1fr auto auto;gap:22px;align-items:center;padding:26px 28px}.row b{font:500 23px var(--serif);display:block}
 .big{width:56px;height:56px;border-radius:15px;background:#F6D5C6;color:#8E4129;display:grid;place-items:center;font:500 27px var(--serif)}
 .ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}.ok::before,.no::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px}
-.under{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px}.link{background:none;border:0;padding:8px 0;font:inherit;font-size:15px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.row+.err{margin-top:-8px}.row{margin-bottom:20px}.row .acts{align-items:center;gap:18px}.under{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px}.link{background:none;border:0;padding:8px 0;font:inherit;font-size:15px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
 .two{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:start}.pad{padding:28px 32px}
 label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;color:inherit;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:12px 15px;margin-bottom:22px}
 #steps{margin:0;padding:6px 26px;list-style:none;counter-reset:n}#steps li{counter-increment:n;padding:11px 0 11px 48px;position:relative;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.45fr;gap:26px;align-items:center;min-height:88px}#steps li:first-child{border:0}#steps b{font-size:18px;font-weight:600}#steps p{font-size:15px}
@@ -74,21 +74,20 @@ label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;col
   </section>
 
   <section id="setup" hidden>
-    <div class="t"><div><h1 id="setupTitle">Setting up Ovenly</h1><p class="m" id="setupSub">Onboarding gives a company a memory of its own, and lets only its own agents in.</p></div>
-      <div class="acts" id="acts" hidden><a class="btn pri" href="http://127.0.0.1:8766/#agents" target="ovenly-portal">Open portal</a><button type="button" class="btn" data-go="list">Customers</button></div></div>
+    <div class="t"><div><h1 id="setupTitle"></h1><p class="m" id="setupSub">Onboarding gives a company a memory of its own, and lets only its own agents in.</p></div>
+      <div class="acts" id="acts" hidden><a class="btn pri" id="setupPortal">Open portal</a><button type="button" class="btn" data-go="list">Customers</button></div></div>
     <ol class="card" id="steps" aria-live="polite">
       <li><div><b>Each agent gets its own token</b><p class="m">The token tells the server who is calling. A prompt can't change that.</p></div><div class="ev" id="ev1"></div></li>
-      <li><div><b>The shared memory starts empty</b><p class="m">Ovenly's customer, orders and invoices are loaded. The five topics hold nothing yet.</p></div><div class="ev" id="ev2"></div></li>
+      <li><div><b>The shared memory starts empty</b><p class="m" id="loads"></p></div><div class="ev" id="ev2"></div></li>
       <li><div><b>The server and the portal open</b><p class="m">Every agent uses this one address, and every rule is checked there.</p></div><div class="ev" id="ev3"></div></li>
       <li><div><b>Every agent connects</b><p class="m">Each one asks the server "who am I?" with its token.</p></div><div class="ev" id="ev4"></div></li>
     </ol>
   </section>
 
   <section id="live" hidden>
-    <div class="t"><h1>Customers</h1></div>
-    <div class="card row"><span class="big" aria-hidden="true">O</span><div><b>Ovenly</b><span class="m">B2B equipment seller</span></div><span class="m" id="count"></span><span id="status"></span><a class="btn pri" id="portal" href="http://127.0.0.1:8766/#agents" target="ovenly-portal">Open portal</a></div>
-    <p class="err" id="why" hidden></p>
-    <div class="under"><p class="m">We can see that Ovenly is running. We can't see what its memory holds.</p><button type="button" class="link" id="again">Set up again</button></div>
+    <div class="t"><h1>Customers</h1><button type="button" class="btn" data-go="add">Add a customer</button></div>
+    <div id="rows"></div>
+    <div class="under"><p class="m" id="seen"></p></div>
   </section>
 
   <section id="usage" hidden>
@@ -110,7 +109,8 @@ const show = v => {
   if (v === "usage") usage();
 };
 const get = async (url, opt) => (await fetch(url, opt)).json();
-let done = false;
+let customers = {};  // each customer's own state, by id
+const live = () => Object.keys(customers).filter(id => customers[id].done);
 let busy = false;
 let companies = [];
 
@@ -120,14 +120,15 @@ const chip = (text, code, cls) => {
   if (code) el.append(Object.assign(document.createElement("code"), {textContent: code}));
   return el;
 };
-const short = name => name.replace(" agent", "");
-function evidence(s, rows) {
+const short = name => name.replace(/('s)? agent$/, "");
+const portal = (a, id) => { a.href = customers[id].portal; a.target = `${id}-portal`; };
+function evidence(id, s, rows) {
   const past = n => s.done || s.step > n;
   const secs = n => s.took && s.took[n] ? [chip(`${s.took[n]} s`)] : [];
   const heads = (s.heads || []).filter(h => h.approves);
   const type = Object.assign(document.createElement("p"), {className: "m", textContent: heads.length ? "To approve, the heads type:" : ""});
   $("ev1").replaceChildren(...(past(1) ? [...s.agents.map(a => chip(short(a.name), a.token)), ...(heads.length ? [type, ...heads.map(h => chip(h.name, h.token))] : [])] : []));
-  $("ev2").replaceChildren(...(past(2) ? [...companies[0].topics.map(t => chip(t.name)), ...secs(2)] : []));
+  $("ev2").replaceChildren(...(past(2) ? [...companies.find(c => c.id === id).topics.map(t => chip(t.name)), ...secs(2)] : []));
   $("ev3").replaceChildren(...(past(3) ? [chip("MCP server", s.endpoint), ...secs(3)] : []));
   $("ev4").replaceChildren(...(rows || []).map(r => chip(short((s.agents.find(a => a.agent === r.agent) || {name: r.agent}).name), "", r.ok ? "ok" : "no")));
 }
@@ -137,43 +138,64 @@ function mark(step, finished) {
 }
 function fail(el, text) { el.textContent = text || ""; el.hidden = !text; }
 
+// One row for each customer that is set up, in the order they are listed.
+function drawRows() {
+  $("rows").replaceChildren(...live().flatMap(id => {
+    const c = customers[id];
+    const open = make("a", {className: "btn pri", textContent: "Open portal"}); portal(open, id);
+    const again = make("button", {type: "button", className: "link", textContent: "Set up again"});
+    again.onclick = () => { show("add"); choose(id); fail($("err"), `Setting up again empties ${c.name}'s shared memory.`); };
+    const why = make("p", {className: "err", id: `why-${id}`}); why.hidden = true;
+    return [make("div", {className: "card row"}, make("span", {className: "big", ariaHidden: "true", textContent: c.name[0]}),
+      make("div", {}, make("b", {textContent: c.name}), make("span", {className: "m", textContent: c.kind})),
+      make("span", {className: "m", id: `count-${id}`}), make("span", {id: `status-${id}`}), make("div", {className: "acts"}, again, open)), why];
+  }));
+  const names = live().map(id => customers[id].name);
+  $("seen").textContent = names.length > 1 ? `We can see that ${names.join(" and ")} are running. We can't see what their memories hold.`
+    : `We can see that ${names[0]} is running. We can't see what its memory holds.`;
+}
+
 // Whether each agent really connects: the server is asked with each agent's own token.
-async function check() {
-  const {rows} = await get("/api/check");
-  const state = await get("/api/state");
+async function check(id) {
+  const {rows} = await get(`/api/check?customer=${id}`);
+  customers = (await get("/api/state")).customers;
   const ok = rows.filter(r => r.ok).length;
   const total = rows.length;
-  const extra = state.joiner && state.joiner.joined ? 1 : 0;
-  $("count").textContent = ok === total ? `${total + extra} agents, all connected` : `${ok} of ${total} agents connected`;
-  $("status").className = ok === total ? "ok" : "no";
-  $("status").textContent = ok === total ? "Live" : "Needs a look";
-  fail($("why"), ok === total ? "" : rows.filter(r => !r.ok).map(r => `${r.agent}: ${r.detail}`).join(". "));
+  const extra = customers[id].joiner && customers[id].joiner.joined ? 1 : 0;
+  if (!$(`count-${id}`)) drawRows();
+  $(`count-${id}`).textContent = ok === total ? `${total + extra} agents, all connected` : `${ok} of ${total} agents connected`;
+  $(`status-${id}`).className = ok === total ? "ok" : "no";
+  $(`status-${id}`).textContent = ok === total ? "Live" : "Needs a look";
+  fail($(`why-${id}`), ok === total ? "" : rows.filter(r => !r.ok).map(r => `${r.agent}: ${r.detail}`).join(". "));
   return {rows, ok: ok === total};
 }
 
-async function setUp() {
+async function setUp(id) {
   if (busy) return;
   busy = true;
-  fail($("err")); $("acts").hidden = true; $("setupTitle").textContent = "Setting up Ovenly";
-  show("setup"); mark(1); evidence({step: 1, agents: []});
+  const name = customers[id].name;
+  $("loads").textContent = `${customers[id].loads} The five topics hold nothing yet.`;
+  portal($("setupPortal"), id);
+  fail($("err")); $("acts").hidden = true; $("setupTitle").textContent = `Setting up ${name}`;
+  show("setup"); mark(1); evidence(id, {step: 1, agents: []});
   let running = true;
   const watch = setInterval(async () => {
-    try { const s = await get("/api/state"); if (running && s.step) { mark(s.step); evidence(s); } } catch (e) { /* the final answer says what went wrong */ }
+    try { const s = (await get("/api/state")).customers[id]; if (running && s.step) { mark(s.step); evidence(id, s); } } catch (e) { /* the final answer says what went wrong */ }
   }, 300);
   let out;
-  try { out = await get("/api/onboard", {method: "POST"}); } catch (e) { out = {ok: false, message: "This program stopped answering. Is `uv run onboard` still running?"}; }
+  try { out = await get(`/api/onboard?customer=${id}`, {method: "POST"}); } catch (e) { out = {ok: false, message: "This program stopped answering. Is `uv run onboard` still running?"}; }
   running = false; clearInterval(watch);
+  customers = (await get("/api/state").catch(() => ({customers}))).customers;
   if (out.ok) {
-    done = true;
-    const state = await get("/api/state");
-    mark(4); evidence(state);
-    const {rows, ok} = await check();
-    evidence(state, rows);
+    drawRows();
+    mark(4); evidence(id, customers[id]);
+    const {rows, ok} = await check(id);
+    evidence(id, customers[id], rows);
     if (ok) mark(0, true);
-    $("setupTitle").textContent = ok ? "Ovenly is live" : "Ovenly needs a look";
+    $("setupTitle").textContent = ok ? `${name} is live` : `${name} needs a look`;
     $("acts").hidden = false;
   } else {
-    show("add"); fail($("err"), out.message);
+    show("add"); choose(id); fail($("err"), out.message);
   }
   busy = false;
 }
@@ -223,17 +245,18 @@ addEventListener("focus", refresh);
 
 document.addEventListener("click", ev => {
   const go = ev.target.closest("[data-go]");
-  if (go && !busy) { show(go.dataset.go === "usage" ? "usage" : go.dataset.go === "add" ? "add" : done ? "live" : "empty"); }
+  if (go && !busy) { show(go.dataset.go === "usage" ? "usage" : go.dataset.go === "add" ? "add" : live().length ? "live" : "empty"); if (go.dataset.go === "list" && live().length) { drawRows(); checkAll(); }; }
 });
+const checkAll = () => Promise.all(live().map(id => check(id).catch(() => {})));
 $("form").onsubmit = ev => { ev.preventDefault(); setUp(chosen); };
-$("again").onclick = () => { fail($("err"), "Setting up again empties Ovenly's shared memory."); show("add"); };
 (async () => {
   const wantsUsage = location.hash === "#health";
   const s = await get("/api/state");
-  done = s.done;
+  customers = s.customers;
   companies = s.companies;
   await loadOfferings();
-  if (done) { show("live"); await check(); setInterval(() => { if (!busy && !$("live").hidden) check().catch(() => {}); }, 15000); }
+  setInterval(() => { if (!busy && !$("live").hidden) checkAll(); }, 15000);
+  if (live().length) { drawRows(); show("live"); await checkAll(); }
   else show("empty");
   if (wantsUsage) show("usage");
 })();

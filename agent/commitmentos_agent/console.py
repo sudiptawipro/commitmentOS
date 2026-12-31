@@ -34,11 +34,16 @@ def load_config(path: str | Path | None = None) -> dict[str, Any]:
     return json.loads(resources.files("commitmentos_agent").joinpath("panes.json").read_text(encoding="utf-8"))
 
 
-def approval_notes(memory: dict[str, Any]) -> list[dict[str, Any]]:
+# How a request to cross another team's plan reads. A panes file for another company brings its own under "actions".
+ACTIONS = {"account_hold": {"ask": "Put Nimbus on hold", "doing": "putting Nimbus on hold", "noun": "the hold"}}
+
+
+def approval_notes(memory: dict[str, Any], actions: dict[str, dict[str, str]] | None = None) -> list[dict[str, Any]]:
     """A plain line for the asking agent's chat each time a head answers one of its requests.
 
     The console shows it in that team's chat, so the person sees the answer where they asked."""
     names = memory.get("names") or {}
+    actions = ACTIONS if actions is None else actions
     notes = []
     for a in memory.get("approvals") or []:
         status = a.get("status")
@@ -52,9 +57,10 @@ def approval_notes(memory: dict[str, Any]) -> list[dict[str, Any]]:
         elif action == "agree":
             text = (f"The {head} approved \"{what}\". It's in force now, and every agent sees it."
                     if status == "approved" else f"The {head} declined \"{what}\", so it won't happen.")
-        elif action == "account_hold":
-            text = (f"The {head} approved putting Nimbus on hold, even though it goes against \"{what}\"."
-                    if status == "approved" else f"The {head} declined the hold, so \"{what}\" stays as it is.")
+        elif action in actions:
+            words = actions[action]
+            text = (f"The {head} approved {words['doing']}, even though it goes against \"{what}\"."
+                    if status == "approved" else f"The {head} declined {words['noun']}, so \"{what}\" stays as it is.")
         else:
             verb = (action or "the request").replace("_", " ")
             text = f"The {head} {status} the request to {verb} \"{what}\"."
@@ -118,7 +124,8 @@ class Console:
         if spec is None:
             raise KeyError(pane_id)
         tools = tuple(spec["tools"]) if spec.get("tools") else None
-        return Pane(spec["id"], spec["title"], os.environ.get(spec["token_env"], ""), spec.get("started_by", ""), tools)
+        return Pane(spec["id"], spec["title"], os.environ.get(spec["token_env"], ""), spec.get("started_by", ""), tools,
+                    system="\n".join(self.config.get("system") or []))
 
     def server_base(self) -> str:
         url = self.server_url.rstrip("/")
@@ -327,13 +334,14 @@ class Console:
             who = await self.whoami(token) if token else {"ok": False, "error": {"message": "It has no token in .env"}}
             rows[i] = {"id": spec["id"], "name": spec["title"], "person": spec["person"], "team": spec["team_name"],
                        "token": mask(token), "connected": bool(who.get("ok")), "rights": who.get("rights") or [],
-                       "may_write": bool(who.get("may_write")), "problem": (who.get("error") or {}).get("message")}
+                       "may_write": bool(who.get("may_write")), "problem": (who.get("error") or {}).get("message"), "limits": spec.get("limits")}
 
         async with anyio.create_task_group() as tg:
             for i, spec in enumerate(self.config["panes"]):
                 tg.start_soon(one, i, spec)
         control = await self.control("GET", "/api/state") if self.control_url else {}
-        return {"ok": True, "agents": rows, "server_url": self.server_url, "joiner": control.get("joiner"),
+        return {"ok": True, "company": (self.config.get("company") or {}).get("name", "Ovenly"),
+                "ask_aside": self.config.get("ask_aside"), "agents": rows, "server_url": self.server_url, "joiner": control.get("joiner"),
                 "desktop": control.get("desktop")}
 
     async def control(self, method: str, path: str) -> dict[str, Any]:
@@ -384,6 +392,10 @@ class Console:
                 "tool_search": console.config.get("tool_search"),
                 "company": console.config.get("company", {}),
                 "customer": console.config.get("customer", {}),
+                "actions": console.config.get("actions", ACTIONS),
+                "names": console.config.get("names"),
+                "backs": console.config.get("backs"),
+                "ask_aside": console.config.get("ask_aside"),
             })
 
         async def static(request: Request) -> Response:
@@ -403,18 +415,19 @@ class Console:
             return HTMLResponse(page)
 
         async def memory(request: Request) -> JSONResponse:
-            subject = request.query_params.get("subject", "cust-nimbus")
+            subject = request.query_params.get("subject") or (console.config.get("customer") or {}).get("id", "cust-nimbus")
             if not subject.replace("-", "").isalnum():
                 return JSONResponse({"ok": False}, status_code=400)
             data = await console.server_json(f"/data/customer/{subject}")
             if data.get("ok"):
-                data["notes"] = approval_notes(data)
+                data["notes"] = approval_notes(data, console.config.get("actions"))
                 data["waiting_on"] = waiting_on(data)
             return JSONResponse(data)
 
         async def insights(request: Request) -> JSONResponse:
             data = await console.server_json("/data/insights")
             data["runs"] = console.run_logs(since=data.get("since"))
+            data["panes"] = {p["id"]: {"title": p["title"], "team": p.get("team", "")} for p in console.config["panes"]}
             return JSONResponse(data)
 
         async def policy(request: Request) -> JSONResponse:
@@ -445,12 +458,16 @@ class Console:
             return JSONResponse({"ok": True, "run": key})
 
         async def alone(request: Request) -> JSONResponse:
+            if not console.config.get("without_memory"):
+                return JSONResponse({"ok": False, "message": "This portal has no such comparison."}, status_code=404)
             running = console.runs.get(console.alone or "")
             if running and not running["done"]:
                 return JSONResponse({"ok": False, "message": "It is already running."}, status_code=409)
             return JSONResponse({"ok": True, "run": console.start_alone()})
 
         async def tool_search(request: Request) -> JSONResponse:
+            if not console.config.get("tool_search"):
+                return JSONResponse({"ok": False, "message": "This portal has no such comparison."}, status_code=404)
             if not console.start_search_pair():
                 return JSONResponse({"ok": False, "message": "It is already running."}, status_code=409)
             return JSONResponse({"ok": True})

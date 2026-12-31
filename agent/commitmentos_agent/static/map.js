@@ -93,7 +93,7 @@ function paint(box, side) {
       <marker id="m-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#C9C5B6"/></marker>
       <marker id="m-hot" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#D97757"/></marker></defs>
     ${drawn.map(x => x[1]).join("")}${g.nodes.map(node).join("")}${drawn.map(x => x[2]).join("")}</svg>
-    <div class="mapkey"><span style="--c:#EFEBDD;--s:#A39F8E">Ovenly's records</span><span style="--c:#F6D5C6;--s:#D97757">Written by agents</span><span style="--c:#fff;--s:#6B6A65">Agents</span><span style="--c:#DCEADB;--s:#5C8A55">Heads</span></div>`;
+    <div class="mapkey"><span style="--c:#EFEBDD;--s:#A39F8E">${esc(document.getElementById("co-name").textContent)}'s records</span><span style="--c:#F6D5C6;--s:#D97757">Written by agents</span><span style="--c:#fff;--s:#6B6A65">Agents</span><span style="--c:#DCEADB;--s:#5C8A55">Heads</span></div>`;
   const v = byId[chosen], c = v.item || {}, r = v.record || {};
   const facts = [["Kind", c.kind], ["Status", (c.status || r.status || "").replace(/_/g, " ")], ["Worth", c.value ? window.CosSteps.rupees(c.value) : ""], ["Why", c.reason], ["Until", c.ends_when], ["When", c.happens_when], ["Heard from", c.heard_from], ["Id", v.id]].filter(x => x[1]);
   const rel = g.links.filter(l => l[0] === chosen || l[2] === chosen).map(([a, kind, b]) => `<p>${a === chosen ? `<span>${LINK[kind]}</span> ${esc(byId[b].text)}` : `${esc(byId[a].text)} <span>${LINK[kind]}</span> this`}</p>`).join("");

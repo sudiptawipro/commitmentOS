@@ -7,21 +7,23 @@ import sys
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="onboard", description="CommitmentOS: add Ovenly as a customer, on one click")
+    parser = argparse.ArgumentParser(prog="onboard", description="CommitmentOS: add a customer, on one click")
     parser.add_argument("--port", type=int, default=8760)
     args = parser.parse_args(argv)
 
     import uvicorn
 
     from commitmentos_controlplane.app import build_app
-    from commitmentos_controlplane.onboard import Launcher, Onboarding
+    from commitmentos_controlplane.onboard import OVENLY, Launcher, Onboarding
+    from commitmentos_controlplane.wayloom import WAYLOOM
 
     print(f"CommitmentOS on http://127.0.0.1:{args.port}")
-    print("It starts the MCP server (8765) and Ovenly's portal (8766) for you, so stop them in other terminals first.")
-    print("Press Ctrl+C here to stop all three.")
+    print("It starts each customer's MCP server and portal for you: 8765 and 8766 for Ovenly, 8775 and 8776 for Wayloom.")
+    print("Stop them in other terminals first. Press Ctrl+C here to stop everything.")
     # Local only on purpose: the page writes .env and starts processes on this machine.
-    launcher = Launcher(control_url=f"http://127.0.0.1:{args.port}")
-    uvicorn.run(build_app(Onboarding(launcher=launcher)), host="127.0.0.1", port=args.port, log_level="warning")
+    url = f"http://127.0.0.1:{args.port}"
+    customers = [Onboarding(customer=c, launcher=Launcher(control_url=url, customer=c)) for c in (OVENLY, WAYLOOM)]
+    uvicorn.run(build_app(*customers), host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
 

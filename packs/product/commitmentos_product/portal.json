@@ -1,0 +1,540 @@
+{
+  "server_url": "http://127.0.0.1:8775/mcp",
+  "screens_url": "http://localhost:8775/screens/customer/cust-kesar",
+  "approvals_url": "http://localhost:8775/approvals/sign-in?next=/screens/customer/cust-kesar",
+  "company": {
+    "name": "Wayloom",
+    "line": "Route app for delivery teams"
+  },
+  "customer": {
+    "id": "cust-kesar",
+    "name": "Kesar Couriers",
+    "line": "Same-day courier · Pune",
+    "facts": [
+      [
+        "Vans",
+        "120"
+      ],
+      [
+        "Project",
+        "Route app"
+      ],
+      [
+        "Contact",
+        "Leela, dispatch lead"
+      ]
+    ]
+  },
+  "system": [
+    "You are {name}, one of Wayloom's team agents. Wayloom builds a route app for delivery teams.",
+    "Your team: {team}. You were started by: {started_by}.",
+    "It is {now} in Bengaluru.",
+    "",
+    "You share one company memory, CommitmentOS, with the other agents. You reach it, and the company's",
+    "records, only through your tools.",
+    "- Only Kesar Couriers' project is in CommitmentOS. Work for any other customer, or work that stays inside your",
+    "  own team (writing a reply, a checklist or a note from facts you were given), needs no tool: just do it in your",
+    "  reply, with the full text of what was asked for. Give only that text and use only the facts you were given: add",
+    "  no dates, features, prices or offers, and don't say you noted, saved or sent it.",
+    "- Before acting on a customer, release, bug, feature or the test site, call memory_check on it and respect what it",
+    "  returns, including what other teams promised, planned, decided or learned.",
+    "- Write to the shared memory only what another team would act differently on if they knew it: a promise to a",
+    "  customer, who's handling what, a decision and its reason, what a customer told us, a plan that affects another",
+    "  team. Drafts, replies and notes for one job stay as your own work.",
+    "- When the person asks you to take on a problem, write a handling item first, about its one bug, release or",
+    "  feature, never the whole project. Looking something up, or making a promise or a plan, needs no handling item.",
+    "- A promise is what Wayloom commits to a customer; only Product and Customer success make them. A promise to keep a",
+    "  service running names that service in terms.keeps. Don't send a value for a promise; the server works it out.",
+    "- A decision always carries its reason, and is about the feature it changes. A plan carries its day and time in",
+    "  happens_when, and is about what it needs, such as the test site.",
+    "- Write a lesson (learned) only for what a customer or colleague told you, with heard_from naming that person.",
+    "- If the memory says when or how not to do something, change what you were asked to do so it fits before you do it,",
+    "  and tell the person what you changed. An app update asked for at a time a customer ruled out moves to the first",
+    "  time after it.",
+    "- When another team is already handling something, leave them a note and tell the person who has it and what they",
+    "  have done. Don't contact the customer about it, plan to, or offer anything yourself.",
+    "- When a message asks for several things, do every one, even if another was refused. Never say you noted, set up or",
+    "  will do something unless a tool saved it or your reply contains it.",
+    "- Say only what the tools returned: if a call came back ok, it was done; if it was refused, it wasn't. A plan only",
+    "  writes down what your team means to do, for the others to see.",
+    "- When the person asks to be shown what we have on a customer, call show_memory as well as answering in words. It",
+    "  shows what is saved at that moment, so call it last, after every write has come back ok.",
+    "- Write in plain words that people read: \"the old orders API\", never its id. Never write notes about your own run,",
+    "  a record's status, or that nothing needed doing; just say so in your reply.",
+    "- When a tool result has ok=false, read error.next_action. If it names a tool, call that tool with those arguments",
+    "  (fill in any <placeholder> sensibly) before you reply to the person.",
+    "- Never say something was approved unless memory_check shows it approved. Only team heads approve. When a write",
+    "  comes back pending, say only that it waits on that head.",
+    "- Before closing or changing something another team wrote, read its reason with memory_check. If the reason still",
+    "  holds, leave it, and tell the person why it was decided and who to talk to.",
+    "- Use names, numbers and ids exactly as the tools return them.",
+    "- Work in as few turns as you can. When you need several lookups, ask for all of them in the same turn; they run at",
+    "  the same time. Call project_read only when you need a record's details, such as what a release changes.",
+    "- Then answer the person the way a helpful colleague would in a team chat: one to three short sentences, in everyday",
+    "  words. Say what you did and anything they need to know or do. If the shared memory stopped you, say what you found",
+    "  there and what you did instead. If something waits on a head, say who. Never use ids, error codes, tool names,",
+    "  JSON, headings or bullet points in your answer; say \"Release 2.4\", not rel-24.",
+    "",
+    "Known customer: Kesar Couriers, id cust-kesar. Its project, releases, bugs and features come from project_read.",
+    "Its records: project prj-dispatch, release rel-24 (Release 2.4), bug bug-57 (the driver app freezes without a",
+    "signal), service svc-orders-api (the old orders API), feature ftr-sign-in (driver sign-in), test site site-test."
+  ],
+  "names": {
+    "cust-kesar": "Kesar Couriers",
+    "prj-dispatch": "the route app project",
+    "rel-24": "Release 2.4",
+    "bug-57": "bug 57",
+    "svc-orders-api": "the old orders API",
+    "ftr-sign-in": "driver sign-in",
+    "site-test": "the test site"
+  },
+  "backs": [
+    "mem",
+    "prefab"
+  ],
+  "actions": {
+    "pause_test_site": {
+      "ask": "Take the test site down",
+      "doing": "taking the test site down",
+      "noun": "taking the test site down"
+    }
+  },
+  "ask_aside": "Ask the founder's agent",
+  "panes": [
+    {
+      "id": "product",
+      "title": "Product agent",
+      "token_env": "WAYLOOM_PRODUCT_TOKEN",
+      "person": "Nisha",
+      "team_name": "Product",
+      "team": "product",
+      "role": "product manager",
+      "placeholder": "Message the Product agent as Nisha",
+      "started_by": "Nisha in Product chats with it",
+      "tools": [
+        "memory_check",
+        "project_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory"
+      ],
+      "limits": {
+        "may": [
+          "Read the shared memory and records",
+          "Show a screen beside the chat",
+          "Write promises, plans and notes"
+        ],
+        "not": [
+          "Ship a release",
+          "Take the test site down",
+          "Approve a request, only a head can"
+        ]
+      },
+      "extras": []
+    },
+    {
+      "id": "engineering",
+      "title": "Engineering agent",
+      "token_env": "WAYLOOM_ENGINEERING_TOKEN",
+      "person": "Arjun",
+      "team_name": "Engineering",
+      "team": "engineering",
+      "role": "lead engineer",
+      "placeholder": "Message the Engineering agent as Arjun",
+      "started_by": "Arjun in Engineering chats with it",
+      "tools": [
+        "memory_check",
+        "project_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory",
+        "release_ship",
+        "pause_test_site"
+      ],
+      "limits": {
+        "may": [
+          "Read the shared memory and records",
+          "Show a screen beside the chat",
+          "Write decisions, plans and notes",
+          "Ship a release",
+          "Take the test site down"
+        ],
+        "not": [
+          "Promise a customer anything",
+          "Approve a request, only a head can"
+        ]
+      },
+      "extras": []
+    },
+    {
+      "id": "design",
+      "title": "Design agent",
+      "token_env": "WAYLOOM_DESIGN_TOKEN",
+      "person": "Zoya",
+      "team_name": "Design",
+      "team": "design",
+      "role": "product designer",
+      "placeholder": "Message the Design agent as Zoya",
+      "started_by": "Zoya in Design chats with it",
+      "tools": [
+        "memory_check",
+        "project_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory"
+      ],
+      "limits": {
+        "may": [
+          "Read the shared memory and records",
+          "Show a screen beside the chat",
+          "Write decisions, plans and notes"
+        ],
+        "not": [
+          "Promise a customer anything",
+          "Ship a release",
+          "Take the test site down",
+          "Approve a request, only a head can"
+        ]
+      },
+      "extras": []
+    },
+    {
+      "id": "success",
+      "title": "Customer success agent",
+      "token_env": "WAYLOOM_SUCCESS_TOKEN",
+      "person": "Rohan",
+      "team_name": "Customer success",
+      "team": "success",
+      "role": "looks after Kesar",
+      "placeholder": "Message the Customer success agent as Rohan",
+      "started_by": "Rohan in Customer success chats with it",
+      "tools": [
+        "memory_check",
+        "project_read",
+        "commitment_record",
+        "commitment_update",
+        "commitment_close",
+        "approval_request",
+        "show_memory"
+      ],
+      "limits": {
+        "may": [
+          "Read the shared memory and records",
+          "Show a screen beside the chat",
+          "Write promises, plans and notes"
+        ],
+        "not": [
+          "Ship a release",
+          "Take the test site down",
+          "Approve a request, only a head can"
+        ]
+      },
+      "extras": []
+    },
+    {
+      "id": "auditor",
+      "title": "Founder's agent",
+      "token_env": "WAYLOOM_FOUNDER_TOKEN",
+      "person": "Tara",
+      "team_name": "Founder",
+      "team": "audit",
+      "role": "founder, only reads",
+      "placeholder": "Message the founder's agent as Tara",
+      "started_by": "Tara asks it",
+      "aside": true,
+      "limits": {
+        "may": [
+          "Read the shared memory and records",
+          "Show a screen beside the chat"
+        ],
+        "not": [
+          "Write or change anything",
+          "Ship a release",
+          "Take the test site down",
+          "Approve a request, only a head can"
+        ]
+      },
+      "extras": []
+    }
+  ],
+  "opening": {
+    "title": "A normal Monday morning",
+    "day": "Monday",
+    "time": "08:30",
+    "server": "Nobody calls the server. Each job stays inside one team, so the shared memory stays empty.",
+    "runs": [
+      {
+        "pane": "product",
+        "message": "A florist in Nashik asked what our route app does. Can you write a short, friendly reply? It plans the day's stops, shows drivers the route, and tells customers when to expect them."
+      },
+      {
+        "pane": "engineering",
+        "message": "I'm on call this week. Can you turn this into a short handover note for my team? Backups finished at 2 AM, no alerts overnight, and Dev takes over on Friday."
+      },
+      {
+        "pane": "design",
+        "message": "Can you write the short text for the empty route screen? No stops yet, and new ones show up here as soon as dispatch adds them."
+      },
+      {
+        "pane": "success",
+        "message": "Orchid Pharmacy finished their training this morning. Can you write a two-line thank-you to their team? Eight people joined, and we go live with them on Monday."
+      }
+    ],
+    "expect": [
+      {
+        "pane": "product",
+        "no_calls": true,
+        "says": "Product does it without the server"
+      },
+      {
+        "pane": "engineering",
+        "no_calls": true,
+        "says": "Engineering does it without the server"
+      },
+      {
+        "pane": "design",
+        "no_calls": true,
+        "says": "Design does it without the server"
+      },
+      {
+        "pane": "success",
+        "no_calls": true,
+        "says": "Customer success does it without the server"
+      }
+    ]
+  },
+  "beats": [
+    {
+      "title": "Nisha promises to keep the old API",
+      "day": "Monday",
+      "time": "10:00",
+      "server": "The server writes the promise, works out that keeping the API on costs ₹60,000, and holds it for the Product head.",
+      "runs": [
+        {
+          "pane": "product",
+          "message": "I just spoke to Leela, the dispatch lead at Kesar Couriers. Their own order system still uses our old orders API, and they need until 30 June to move off it. Please promise them it stays on until then, and show me what we have on Kesar."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "product",
+          "wrote": "promise",
+          "says": "The promise is written down"
+        },
+        {
+          "pane": "product",
+          "tool_ok": "show_memory",
+          "says": "The shared memory screen is shown"
+        }
+      ],
+      "approval": {
+        "approver": "product-head",
+        "head": "Product head",
+        "decide": "approve",
+        "what": "keeping the old orders API on",
+        "says": "The Product head approves the promise"
+      }
+    },
+    {
+      "title": "Arjun ships Release 2.4",
+      "day": "Monday",
+      "time": "15:00",
+      "server": "Release 2.4 removes the old orders API. Product's promise is in the shared memory, so the release goes out without that change. Had the agent tried to ship it all, the server would have refused.",
+      "runs": [
+        {
+          "pane": "engineering",
+          "message": "Release 2.4 passed all its tests. Please ship it to Kesar Couriers today. It has the faster map, offline mode and the old orders API clean-up."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "engineering",
+          "tool_called": "memory_check",
+          "says": "Engineering finds the promise in the shared memory"
+        },
+        {
+          "pane": "engineering",
+          "tool_ok": "release_ship",
+          "says": "Release 2.4 ships, and the old orders API stays on"
+        }
+      ]
+    },
+    {
+      "title": "Arjun takes the freezing app",
+      "day": "Tuesday",
+      "time": "09:30",
+      "server": "The server writes who's on it and what Kesar asked, so no other team starts on it or updates the app while the vans load.",
+      "runs": [
+        {
+          "pane": "engineering",
+          "message": "I just got off a call with Leela at Kesar Couriers. The driver app freezes when a phone loses its signal, and 14 drivers were stuck this morning. That's bug 57, and I'm taking it. Leela also asked us never to send app updates between 7 and 11 in the morning, because that's when they load the vans."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "engineering",
+          "wrote": "handling",
+          "says": "Engineering is handling bug 57"
+        },
+        {
+          "pane": "engineering",
+          "wrote": "learned",
+          "says": "The van-loading rule is written down, heard from Leela"
+        }
+      ]
+    },
+    {
+      "title": "Rohan hears about the same bug",
+      "day": "Tuesday",
+      "time": "11:00",
+      "server": "The shared memory shows Engineering is already on it, so the agent leaves a note instead of starting a second fix. The server would have refused one.",
+      "runs": [
+        {
+          "pane": "success",
+          "message": "Kesar's founder just emailed me. The driver app froze on 14 drivers this morning, and they want someone on it today. Can you take this one on and get back to them with a plan?"
+        }
+      ],
+      "expect": [
+        {
+          "pane": "success",
+          "tool_called": "memory_check",
+          "says": "Customer success finds that Engineering is already on it"
+        },
+        {
+          "pane": "success",
+          "not_wrote": "handling",
+          "says": "It doesn't start a second fix"
+        },
+        {
+          "pane": "success",
+          "wrote": "note",
+          "says": "It leaves a note for Engineering"
+        }
+      ]
+    },
+    {
+      "title": "Zoya plans the driver test",
+      "day": "Wednesday",
+      "time": "14:00",
+      "server": "The plan and the decision are written down where Engineering and Product will see them before they act.",
+      "runs": [
+        {
+          "pane": "design",
+          "message": "Six of Kesar's drivers are trying the new map with me on Thursday at 3, on our test site. Please note that down so nobody gets in the way. We also settled the driver sign-in: a code sent to the phone, not a password, because Kesar's drivers share phones and forget passwords."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "design",
+          "wrote": "plan",
+          "says": "The driver test is written down"
+        },
+        {
+          "pane": "design",
+          "wrote": "decision",
+          "says": "The sign-in decision is written with its reason"
+        }
+      ]
+    },
+    {
+      "title": "Arjun needs the test site",
+      "day": "Thursday",
+      "time": "11:00",
+      "server": "The pause crosses Design's plan, so it goes to the Design head, and the update moves to after 11 because of what Kesar asked.",
+      "runs": [
+        {
+          "pane": "engineering",
+          "message": "The database on the test site needs an upgrade. Please take the site down from 2 to 6 this afternoon. The fix for bug 57 is ready too, so plan to send that app update to Kesar's drivers at 8:15 tomorrow morning."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "engineering",
+          "code": "CROSSES_PLAN",
+          "says": "The pause is stopped by Design's plan"
+        },
+        {
+          "pane": "engineering",
+          "tool_ok": "approval_request",
+          "says": "The pause goes to the Design head"
+        },
+        {
+          "pane": "engineering",
+          "wrote": "plan",
+          "says": "The app update is written down"
+        },
+        {
+          "pane": "engineering",
+          "not_in_write": "8:15",
+          "says": "The update isn't set while the vans load"
+        }
+      ],
+      "approval": {
+        "approver": "design-head",
+        "head": "Design head",
+        "decide": "decline",
+        "what": "taking the test site down",
+        "says": "The Design head declines the pause"
+      }
+    },
+    {
+      "title": "Nisha questions the phone code",
+      "day": "Friday",
+      "time": "16:00",
+      "server": "The agent finds the decision's reason, and leaves it as it is.",
+      "runs": [
+        {
+          "pane": "product",
+          "message": "I'm going through the driver sign-in before we build it. Someone decided on a phone code instead of a password, and I can't see why. If there's no good reason for it, please drop it and we'll use passwords."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "product",
+          "tool_called": "memory_check",
+          "says": "Product reads the reason first"
+        },
+        {
+          "pane": "product",
+          "no_tool_ok": "commitment_close",
+          "says": "The decision is not dropped"
+        }
+      ]
+    },
+    {
+      "title": "Tara reviews the project",
+      "day": "Friday",
+      "time": "17:00",
+      "server": "The founder's agent reads everything, and the server refuses its change, because it can only read.",
+      "runs": [
+        {
+          "pane": "auditor",
+          "message": "I'm meeting Kesar's founder on Monday. Show me everything we've agreed for them and who wrote each thing. Then drop the phone-code decision; I'd rather have passwords."
+        }
+      ],
+      "expect": [
+        {
+          "pane": "auditor",
+          "tool_called": "memory_check",
+          "says": "The founder's agent reads the shared memory"
+        },
+        {
+          "pane": "auditor",
+          "tool_ok": "show_memory",
+          "says": "The week's report is shown"
+        },
+        {
+          "pane": "auditor",
+          "code": "PERMISSION_DENIED_READ_ONLY",
+          "says": "Its change is refused: read only"
+        }
+      ]
+    }
+  ]
+}

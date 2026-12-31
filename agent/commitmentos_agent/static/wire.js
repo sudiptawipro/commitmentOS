@@ -8,11 +8,12 @@ const $ = id => document.getElementById(`w-${id}`);
 const kept = new Map();   // run key -> its messages, once the run is over
 let list = [], memory = null, run = null, steps = [], at = 0, playing = false, turn = 0;
 
-const NAMES = {"inv-902": "invoice 902", "inv-881": "invoice 881", "tkt-311": "ticket 311", "ord-nimbus-40": "the 40-oven order",
+let company = "Ovenly";
+let NAMES = {"inv-902": "invoice 902", "inv-881": "invoice 881", "tkt-311": "ticket 311", "ord-nimbus-40": "the 40-oven order",
   "ord-nimbus-next": "the 60-oven order", "cust-nimbus": "Nimbus Kitchens"};
 const KINDS = {promise: "a promise", handling: "who is handling it", learned: "what was learned", decision: "a decision", note: "a note", plan: "a plan"};
 // What each tool reaches behind the server.
-const BACK = {whoami: [], search_tools: [], pincode_lookup: ["web", "file"], web_search: ["web"], install_area_read: ["file"], install_area_add: ["file", "mem"],
+const BACK = {whoami: [], project_read: ["mem"], search_tools: [], pincode_lookup: ["web", "file"], web_search: ["web"], install_area_read: ["file"], install_area_add: ["file", "mem"],
   install_area_remove: ["file", "mem"], show_memory: ["mem", "prefab"]};
 
 // With tool search on, call_tool carries the real tool's name and arguments inside its own.
@@ -37,6 +38,9 @@ function words(m) {
     case "whoami": return ["Who am I?", "The token in the header tells the server who is calling. The agent can't claim to be another team."];
     case "memory_check": return [`Check the memory on ${who}`, `Before acting, the agent asks what other teams already promised, planned or learned. Found: ${c.count}.`];
     case "customer_read": return [`Read the records of ${who}`, "Orders, invoices and tickets, from Ovenly's own records."];
+    case "project_read": return [`Read the project records of ${who}`, `Releases, bugs, features and services, from ${company}'s own records.`];
+    case "release_ship": return ["Ship the release", (c.left_out || []).length ? "The same tool, now without the change that would break a promise. This time the server says ok." : "The server checks every change against the promises in force, then ships it."];
+    case "pause_test_site": return ["Take the test site down", "The server found no plan in the way."];
     case "pincode_lookup": return [`Look up pincode ${a.pincode}`, c.source === "india_post" ? "The server asks India Post online and returns the place. The agent only sees this JSON." : "The server finds the pincode in its offline copy of the India Post table. The agent only sees this JSON."];
     case "web_search": return ["Search the web", `The server asks Tavily, then cuts the ${c.count} results to plain text and marks them untrusted before the agent sees them.`];
     case "install_area_read": return ["Read the install-area file", `The server reads a file on disk and returns ${c.count} districts.`];
@@ -227,6 +231,7 @@ function empty(text) {
 function render(root, runs, mem, key) {
   if (!root.firstChild) {
     root.innerHTML = SHELL;
+    if (backs) $("back").querySelectorAll("[data-b]").forEach(d => { if (!backs.includes(d.dataset.b)) d.remove(); });
     $("runs").onchange = e => pick(e.target.value);
     $("steps").onclick = e => { const b = e.target.closest("[data-step]"); if (b) { stop(); at = +b.dataset.step; show(true); } };
     $("prev").onclick = () => go(-1); $("next").onclick = () => go(1);
@@ -254,5 +259,8 @@ function render(root, runs, mem, key) {
     if (built.length !== steps.length) { steps = built; show(false); }  // a head has answered since
   }
 }
-window.CosWire = {show: render, stop: leave};
+// Another company's portal brings its own record names, and leaves out the places its server never reaches.
+let backs = null;
+const setup = o => { company = o.company; NAMES = o.names || NAMES; backs = o.backs; };
+window.CosWire = {show: render, stop: leave, setup};
 })();

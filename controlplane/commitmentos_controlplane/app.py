@@ -21,6 +21,7 @@ from starlette.routing import Route
 from commitmentos_controlplane.offerings import catalogue
 from commitmentos_controlplane.onboard import Onboarding
 from commitmentos_controlplane.topics import COMPANIES
+from commitmentos_controlplane.wayloom import WAYLOOM
 
 PAGE = Path(__file__).with_name("page.html")
 ARCHITECTURE = Path(__file__).with_name("architecture.html")
@@ -40,8 +41,19 @@ async def same_origin(request: Request, call_next: Any) -> Any:
     return await call_next(request)
 
 
-def build_app(onboarding: Onboarding | None = None) -> Starlette:
-    ob = onboarding or Onboarding()
+def build_app(*onboardings: Onboarding) -> Starlette:
+    """The page over these customers, or over both of the demo's. The first is the one a call without ?customer= means."""
+    obs = {o.customer.id: o for o in onboardings or (Onboarding(), Onboarding(customer=WAYLOOM))}
+    ob = next(iter(obs.values()))
+
+    def for_customer(handler: Any) -> Any:
+        async def route(request: Request) -> JSONResponse:
+            named = obs.get(request.query_params.get("customer") or ob.customer.id)
+            if named is None:
+                return JSONResponse({"ok": False, "message": "There is no such customer to set up."}, status_code=404)
+            return await handler(named)
+
+        return route
 
     async def page(request: Request) -> HTMLResponse:
         return HTMLResponse(PAGE.read_text(encoding="utf-8"))
@@ -56,20 +68,21 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
         return FileResponse(PAGE.with_name(request.url.path.lstrip("/")), headers={"Cache-Control": "no-cache"})
 
     async def state(request: Request) -> JSONResponse:
-        return JSONResponse(ob.state() | {"desktop": desktop_block(), "companies": COMPANIES})
+        return JSONResponse(ob.state() | {"desktop": desktop_block(), "companies": COMPANIES,
+                                          "customers": {key: o.state() for key, o in obs.items()}})
 
-    async def onboard(request: Request) -> JSONResponse:
+    async def onboard(named: Onboarding) -> JSONResponse:
         # Starting processes and waiting for ports blocks, so it runs off the event loop.
-        result = await anyio.to_thread.run_sync(ob.onboard)
-        if result.get("ok"):
+        result = await anyio.to_thread.run_sync(named.onboard)
+        if result.get("ok") and named is ob:
             result["desktop"] = desktop_block()
         return JSONResponse(result, status_code=200 if result.get("ok") else 409)
 
-    async def check(request: Request) -> JSONResponse:
-        return JSONResponse({"rows": await ob.check()})
+    async def check(named: Onboarding) -> JSONResponse:
+        return JSONResponse({"rows": await named.check()})
 
     async def usage(request: Request) -> JSONResponse:
-        return JSONResponse(await ob.usage(), headers={"Cache-Control": "no-store"})
+        return JSONResponse({"customers": [c for o in obs.values() for c in (await o.usage())["customers"]]}, headers={"Cache-Control": "no-store"})
 
     async def join(request: Request) -> JSONResponse:
         result = await anyio.to_thread.run_sync(ob.join)
@@ -82,7 +95,8 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
     @contextlib.asynccontextmanager
     async def lifespan(app: Starlette):
         yield
-        await anyio.to_thread.run_sync(ob.launcher.stop)
+        for o in obs.values():
+            await anyio.to_thread.run_sync(o.launcher.stop)
 
     app = Starlette(routes=[
         Route("/", page),
@@ -91,8 +105,8 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
         Route("/offerings.css", offerings_file),
         Route("/api/offerings", offerings),
         Route("/api/state", state),
-        Route("/api/onboard", onboard, methods=["POST"]),
-        Route("/api/check", check),
+        Route("/api/onboard", for_customer(onboard), methods=["POST"]),
+        Route("/api/check", for_customer(check)),
         Route("/api/usage", usage),
         Route("/api/joiner", join, methods=["POST"]),
         Route("/api/joiner/first-calls", first_calls, methods=["POST"]),

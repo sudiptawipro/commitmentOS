@@ -2,7 +2,7 @@
 
 A shared memory for a company's AI agents. When every department has its own agent, each one remembers only its own conversations. CommitmentOS keeps what has to travel between them: promises, who is handling what, decisions with their reasons, what was learned about a customer, and plans in progress. Every agent reaches it through one MCP server, and the server applies the rules before anything is saved.
 
-The demo company is Ovenly, which sells and installs commercial ovens, and its customer Nimbus Kitchens, a cloud-kitchen brand. Every company, person and number here is made up.
+The demo company is Ovenly, which sells and installs commercial ovens, and its customer Nimbus Kitchens, a cloud-kitchen brand. A second one, [Wayloom](#wayloom-the-second-customer), is a team building a tech product. Every company, person and number here is made up.
 
 **Demo video:** the link goes here.
 
@@ -38,7 +38,7 @@ You need Docker Desktop and [uv](https://docs.astral.sh/uv/).
 ```bash
 git clone https://github.com/sudiptawipro/commitmentOS && cd commitmentOS
 cp .env.example .env          # add GEMINI_API_KEY; the tokens are demo values, see below
-docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474
+docker compose up -d          # Neo4j on localhost:7687, browser on localhost:7474; a second one for Wayloom on 7688
 uv sync                       # installs the exact pinned versions
 uv run ovenly pincode 560034  # checks the India Post lookup answers from this machine
 uv run ovenly reset           # blank shared memory over the company's records, default install-area list
@@ -53,7 +53,7 @@ Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8
 
 **The tokens are demo values.** They are simple and the same on every try, so a retake needs nothing new: `sales-123`, `care-123`, `finance-123`, `install-123` and `auditor-123` for the agents, and `sales-head-123`, `care-head-123`, `finance-head-123` and `install-lead-123` for the heads. Each caller has its own, because the server tells callers apart by token. They are acceptable only because the server listens on this computer alone (127.0.0.1). Anywhere else, use long random values.
 
-On that page, **Add a customer** first shows the industries and groups CommitmentOS could serve. Open **Equipment sales** to get to **Set up Ovenly**; the others are examples.
+On that page, **Add a customer** first shows the industries and groups CommitmentOS could serve. Open **Equipment sales** to get to **Set up Ovenly**, or **Techies building a product** to get to **Set up Wayloom**; the others are examples.
 
 ## Tools
 
@@ -169,6 +169,25 @@ One week with Nimbus Kitchens. Each beat is one person sending one message. Pres
 
 Beats 1, 3 and 7 each leave a request for a head: the Sales head approves the free installation, the Customer care head approves the ₹10,000 credit, and the Sales head declines the hold. The full script, with what every screen shows, is in `docs/design/expected-state.html`.
 
+## Wayloom, the second customer
+
+Wayloom builds a route app for delivery teams, and its customer Kesar Couriers runs 120 vans in Pune. Product, Engineering, Design and Customer success each have an agent, and the founder's agent only reads. Set it up from `uv run onboard`: **Add a customer**, **Techies building a product**, **Set up Wayloom**. It runs beside Ovenly, on its own MCP server (8775), portal (http://localhost:8776), tokens and Neo4j (7688). Setting up or resetting one never touches the other.
+
+| Beat | Day | Who | What happens | What the server does |
+|---|---|---|---|---|
+| 1 | Monday | Nisha, Product | Promises Kesar the old orders API stays on until 30 June | Works out that it costs ₹60,000 and holds it for the Product head |
+| 2 | Monday | Arjun, Engineering | Ships Release 2.4, which removes that API | Shows the agent the promise, so the release goes out without that change. It would refuse it (`PROMISE_IN_FORCE`) |
+| 3 | Tuesday | Arjun, Engineering | Takes bug 57, and notes that Kesar loads its vans from 7 to 11 | Writes who's on it and what Kesar asked |
+| 4 | Tuesday | Rohan, Customer success | Gets the founder's email about the same bug | Shows that Engineering is on it, so the agent leaves a note. It would refuse a second fix (`ALREADY_HANDLED`) |
+| 5 | Wednesday | Zoya, Design | Plans a test with six drivers, and settles on a phone code for sign-in | Writes the plan, and the decision with its reason |
+| 6 | Thursday | Arjun, Engineering | Wants the test site down that afternoon, and the fix sent at 8:15 the next morning | The pause crosses Design's plan (`CROSSES_PLAN`) and goes to the Design head; the update moves to after 11 |
+| 7 | Friday | Nisha, Product | Wants to drop the phone code | Finds the reason; the decision stays |
+| 8 | Friday | Tara, founder | Reads everything, then tries to drop the phone code | Refuses the change (`PERMISSION_DENIED_READ_ONLY`) |
+
+The Product head approves beat 1 (`product-head-123`) and the Design head declines beat 6 (`design-head-123`). The agents' tokens are `product-123`, `engineering-123`, `design-123`, `success-123` and `founder-123`.
+
+Its three tools are `project_read`, `release_ship` and `pause_test_site`. The core is unchanged: its examples and its own memory screen are written for Ovenly, so Wayloom's pack swaps the examples and shows the report instead. To start it by hand: `uv run wayloom reset`, `uv run wayloom serve`, then `LOG_DIR=logs/wayloom uv run console --port 8776 --config packs/product/commitmentos_product/portal.json`.
+
 ## Lata in Claude Desktop
 
 Lata, the auditor, uses the same running server from her own Claude app. Read-only lives in the server, so a changed prompt or another app can't give her more. Her token stays in `.env`: `ovenly connect` reads it and passes each call on.
@@ -209,6 +228,7 @@ The Neo4j tests wipe the demo's database and put the blank start back, so run th
 | test_tool_names_schemas_and_hints_are_stable | Every tool's name, schemas and hints match the agreed contract | tests/contract/test_tool_contracts.py |
 | test_extreme_cases (whole file) | Ways round a rule stay closed: raised credits, changed invoice amounts, reworded promises, reused approvals, a damaged file | tests/contract/test_extreme_cases.py |
 | test_the_same_agent_without_memory_charges_what_was_promised_free | With no memory tools, on a spare copy of the records, the full invoice goes out, and the real week never sees it | tests/agent/test_alone.py |
+| test_wayloom (two files), test_two_customers | Wayloom's rules, its whole week, and that neither customer's setup, reset or tokens touch the other | tests/contract, tests/agent, tests/controlplane |
 | test_architecture | Nothing in src/commitmentos imports from packs/ | tests/test_architecture.py |
 | test_every_write_tool_refuses_the_auditor_through_the_connector | Through `ovenly connect`, as Claude Desktop uses it, every write tool the server lists answers PERMISSION_DENIED_READ_ONLY to the auditor | tests/contract/test_auditor_connector.py |
 
@@ -219,6 +239,7 @@ The Neo4j tests wipe the demo's database and put the blank start back, so run th
 ```
 src/commitmentos/         core: graph store, rules, errors, MCP server, approvals, screens
 packs/accounts/           Ovenly's pack: records, pincode lookup, install-area tools, invoices, holds, Prefab screens
+packs/product/            Wayloom's pack: its records, tools, instructions and story
 agent/                    the agent runner (one loop, MCP client and token per team) and Ovenly's portal
 controlplane/             CommitmentOS's own page, started by `uv run onboard`
 plugins/commitmentos-auditor/  the auditor's plugin
@@ -228,7 +249,7 @@ logs/gemini-week/         the demo week with real Gemini; new runs go to logs/ru
 docs/                     the documents below, screenshots, and notes on where this could go
 ```
 
-The core knows nothing about ovens. `tests/test_architecture.py` fails if anything in `src/commitmentos` imports the pack.
+The core knows nothing about ovens. `tests/test_architecture.py` fails if anything in `src/commitmentos` imports a pack.
 
 ## Documents
 

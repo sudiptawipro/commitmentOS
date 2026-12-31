@@ -7,6 +7,7 @@ let calls = null, busy = "", problem = "";
 
 const KINDS = {Sales: "promises, plans and notes", "Customer care": "promises, decisions and notes", Finance: "decisions, plans and notes", Installation: "plans and notes"};
 function limits(a) {
+  if (a.limits) return [a.limits.may, a.limits.not];
   const may = ["Read the shared memory and records", "Show a screen beside the chat"], not = [];
   if (a.may_write) may.push(`Write ${KINDS[a.team] || "notes"}`); else not.push("Write or change anything");
   (a.rights.includes("billing") ? may : not).push("Send invoices", "Put an account on hold");
@@ -22,7 +23,7 @@ function render() {
   if (!rows.some(a => a.id === chosen)) chosen = data.joiner ? "joiner" : rows[0].id;
   listEl.innerHTML = rows.map(a => {
     const face = a.id === "joiner" ? `<i class="agface" aria-hidden="true">W</i>` : `<img class="agface" src="/static/face-${esc(a.id)}.svg" alt="">`;
-    const where = a.id === "joiner" ? `${a.team}, runs in ${a.client}` : a.id === "auditor" ? `${a.person}, reads only, in Claude Desktop` : `${a.person}, ${a.team}`;
+    const where = a.id === "joiner" ? `${a.team}, runs in ${a.client}` : a.id === "auditor" ? `${a.person}, reads only${data.ask_aside ? "" : ", in Claude Desktop"}` : `${a.person}, ${a.team}`;
     const state = a.id === "joiner" && !a.joined ? `<span class="muted">Not joined yet</span>`
       : a.connected ? `<span class="okdot">${a.id === "joiner" ? "Joined" : "Connected"}</span>` : `<span class="nodot">Not connected</span>`;
     return `<button type="button" class="agrow" data-agent="${esc(a.id)}" aria-pressed="${a.id === chosen}">${face}<span><b>${esc(a.name)}</b><small>${esc(where)}</small><small class="tok">${esc(a.token) || "No token"}</small></span>${state}</button>`;
@@ -32,7 +33,7 @@ function render() {
   const ul = xs => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   side.innerHTML = `<h2>${esc(a.name)}</h2>${a.problem ? `<p class="bad">${esc(a.problem)}</p>` : ""}
     <div class="aglimits"><div><h3>It may</h3>${ul(may)}</div><div><h3>It may not</h3>${ul(not)}</div></div>
-    <p class="muted small">Ovenly's pack sets this. The server checks it on every call, whatever the agent asks for.</p>
+    <p class="muted small">${esc(data.company)}'s pack sets this. The server checks it on every call, whatever the agent asks for.</p>
     ${a.id === "joiner" ? joinerHtml(a) : a.id === "auditor" ? desktopHtml() : `<h3>Where it works</h3><p>In Team chats, started by ${esc(a.person)}. It runs on Gemini and reaches the memory only over MCP.</p>`}`;
 }
 
@@ -53,6 +54,7 @@ function joinerHtml(a) {
     <span class="muted small">Real calls, made here with this agent's own token.</span>${err}`;
 }
 function desktopHtml() {
+  if (data.ask_aside) return `<h3>Where it works</h3><p>In this portal: Menu, ${esc(data.ask_aside)}.</p>`;
   if (!data.desktop) return `<h3>Where it works</h3><p>In Claude Desktop, or from Menu, Ask the auditor.</p>`;
   return `<h3>Connect it from Claude Desktop</h3><div class="agcode tall"><code>${esc(JSON.stringify(data.desktop, null, 2))}</code><button type="button" data-copy="desktop">Copy</button></div>
     <p class="muted small">Goes in Claude Desktop's settings file. It holds no token: the connector reads it from .env.</p>`;

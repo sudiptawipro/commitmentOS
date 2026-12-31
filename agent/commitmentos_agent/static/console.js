@@ -1,4 +1,4 @@
-// Ovenly's portal: team chats, the shared memory, and moving between the screens.
+// A customer's portal (Ovenly's, unless the console was started with another panes file): team chats, the shared memory, and moving between the screens.
 // Under the hood is wire.js, the Agents page agents.js, the Map map.js.
 {
 const $ = (s, el = document) => el.querySelector(s);
@@ -47,7 +47,7 @@ function beatOf(run) {
 // What reaches the shared memory: the memory tools, and the two actions the server checks against it first.
 // install_area_add and install_area_remove count too: the server writes a district's change to the memory.
 const MEMORY_TOOLS = new Set(["memory_check", "commitment_record", "commitment_update", "commitment_close",
-  "show_memory", "approval_request", "invoice_send", "account_hold", "install_area_add", "install_area_remove"]);
+  "show_memory", "approval_request", "invoice_send", "account_hold", "install_area_add", "install_area_remove", "release_ship", "pause_test_site"]);
 function storyOfRuns() {
   let last = null;
   return allRuns.map(r => {
@@ -161,7 +161,7 @@ function renderBeats() {
     const done = !next ? `<span class="bdone">${TICK}All beats done</span>` : was && was.state === "done" ? `<span class="bdone">${TICK}${esc(was.label)} done</span>` : "";
     words = done + (next ? `<button type="button" class="bnext" data-beat="${next.i}"><b>${next.state === "failed" ? "Try again" : "Next"}: ${esc(`${next.label}, ${team(next)}`)}</b> &nbsp;${esc(`${DAYS[next.day] || next.day} ${next.time} · ${next.title}`)}</button>` : "");
   }
-  const first = `<button type="button" class="bt" data-view="alone" title="The same invoice, by the same agent, without shared memory">Without memory</button>`;
+  const first = !cfg.without_memory ? "" : `<button type="button" class="bt" data-view="alone" title="The same invoice, by the same agent, without shared memory">Without memory</button>`;
   setHtml($("#beats"), `<div class="bts">${first}${nums}</div>${words}`);
 }
 // Puts a beat's message in the chat it belongs to, ready to read and send.
@@ -440,7 +440,7 @@ function renderMemory() {
 function renderAnswered(d) {
   const done = (d.approvals || []).filter(a => a.status !== "pending").slice().reverse();
   setHtml($("#appr-done"), done.map(a => `<div class="mcard"><div class="mcard-top"><span class="badge ${a.status === "approved" ? "ok" : "no"}">${esc(a.status === "approved" ? "Approved" : a.status === "declined" ? "Declined" : "Expired")} by the ${esc(a.approver_name)}</span><span class="muted small">${esc(when(a.decided_at))}</span></div>
-    <p class="mcard-what">${a.action === "account_hold" ? `Put Nimbus on hold, against "${esc(a.target.what)}"` : esc(a.target.what)}</p>${a.head_note ? `<p class="small mcard-line"><b>Their note:</b> ${esc(a.head_note)}</p>` : ""}</div>`).join("") || `<p class="muted small">Nothing answered yet.</p>`);
+    <p class="mcard-what">${cfg.actions[a.action] ? `${esc(cfg.actions[a.action].ask)}, against "${esc(a.target.what)}"` : esc(a.target.what)}</p>${a.head_note ? `<p class="small mcard-line"><b>Their note:</b> ${esc(a.head_note)}</p>` : ""}</div>`).join("") || `<p class="muted small">Nothing answered yet.</p>`);
 }
 
 // ---------- approvals ----------
@@ -448,9 +448,10 @@ function renderAnswered(d) {
 // The chat says who must decide. The request itself opens beside it, and only that head's own sign-in answers it.
 function approvalHtml(a) {
   const what = a.target.what;
-  const asks = {agree: `Approve "${what}"?`, account_hold: `Put Nimbus on hold? It goes against "${what}".`,
+  const crossing = cfg.actions[a.action];
+  const asks = {agree: `Approve "${what}"?`,
     commitment_update: `Change "${what}"?`, commitment_close: `Close "${what}"?`};
-  return `<div class="ask"><div><b>The ${esc(a.approver_name)} decides</b><span>${esc(asks[a.action] || `${(a.action || "").replace(/_/g, " ")}: ${what}?`)}</span></div>
+  return `<div class="ask"><div><b>The ${esc(a.approver_name)} decides</b><span>${esc(crossing ? `${crossing.ask}? It goes against "${what}".` : asks[a.action] || `${(a.action || "").replace(/_/g, " ")}: ${what}?`)}</span></div>
     ${answer && answer.key === a.id ? `<span class="muted small">Open on the right</span>` : `<button type="button" class="deep" data-request="${esc(a.id)}">Open the request</button>`}</div>`;
 }
 const waitingApprovals = () => ((mem || {}).approvals || []).filter(a => a.status === "pending");
@@ -481,7 +482,7 @@ function setConn(ok) {
 
 async function refreshMemory() {
   try {
-    const d = await (await fetch("/api/memory?subject=cust-nimbus")).json();
+    const d = await (await fetch(`/api/memory?subject=${encodeURIComponent(cfg.customer.id)}`)).json();
     if (!d.ok) { setConn(false); return; }
     mem = d;
     setConn(true);
@@ -495,9 +496,13 @@ async function refreshMemory() {
 
 // ---------- views ----------
 
+const company = () => (cfg.company || {}).name || "Ovenly";
 const HASH = {agents: "agents", alone: "without-memory", chat: "chats", mem: "memory", hood: "hood", how: "how"};
 const TITLE = {agents: "Agents", alone: "Without shared memory", chat: "Team chats", mem: "Shared memory", hood: "Under the hood", how: "How it's built"};
+// A portal without a comparison or a page about its own build leaves those screens out.
+const missing = v => (v === "alone" && !cfg.without_memory) || (v === "how" && !cfg.tool_search);
 function showView(v) {
+  if (missing(v)) v = "chat";
   view = v;
   for (const id of Object.keys(HASH)) $(`#v-${id}`).hidden = id !== v;
   const side = v === "agents" ? "admin" : "work";
@@ -507,7 +512,7 @@ function showView(v) {
     if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   $("#menu").open = false;
-  document.title = `Ovenly · ${TITLE[v]}`;
+  document.title = `${company()} · ${TITLE[v]}`;
   history.replaceState(null, "", `#${HASH[v]}`);
   if (v === "hood") renderHood(); else window.CosWire.stop();
   if (v === "mem" && mem) renderMemory();
@@ -602,7 +607,12 @@ async function boot() {
   m.textContent = cfg.model_ready ? `${cfg.model} · backup ${cfg.backup_model || "none"}`
     : (cfg.model ? "No model key: set GEMINI_API_KEY in .env" : "No model: set GEMINI_MODEL in .env");
   if (!cfg.model_ready) m.classList.add("bad");
-  $("#co-name").textContent = (cfg.company || {}).name || "Ovenly";
+  $("#co-name").textContent = company();
+  $(".pmark").textContent = company()[0];
+  $("#v-agents h1").textContent = `Who connects to ${company()}'s memory`;
+  document.querySelectorAll("#menu [data-view]").forEach(b => { b.hidden = missing(b.dataset.view); });
+  if (cfg.ask_aside) $("#ask-auditor").textContent = cfg.ask_aside;
+  window.CosWire.setup({company: company(), names: cfg.names, backs: cfg.backs});
   for (const spec of cfg.panes) {
     panes[spec.id] = {spec, who: spec.whoami || {}, runs: [], running: false};
     order.push(spec.id);

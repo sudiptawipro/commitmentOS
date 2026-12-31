@@ -1,4 +1,4 @@
-CommitmentOS test run: 281 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 316 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_alone.py::test_the_same_agent_without_memory_charges_what_was_promised_free
 PASSED  tests/agent/test_alone.py::test_each_try_starts_from_a_fresh_copy
@@ -49,6 +49,10 @@ PASSED  tests/agent/test_tool_search.py::test_a_refusals_next_step_is_followed_t
 PASSED  tests/agent/test_tool_search.py::test_arguments_sent_as_text_and_broken_calls[memory]
 PASSED  tests/agent/test_tool_search.py::test_lookups_in_one_turn_still_run_together[memory]
 PASSED  tests/agent/test_tool_search.py::test_the_portal_asks_both_ways_and_keeps_it_out_of_the_week[memory]
+PASSED  tests/agent/test_wayloom.py::test_wayloom_beats_run_in_order_from_a_blank_start[memory]
+PASSED  tests/agent/test_wayloom.py::test_every_wayloom_pane_matches_its_team_and_has_a_face_and_a_colour
+PASSED  tests/agent/test_wayloom.py::test_wayloom_has_its_own_portal_without_ovenlys_comparisons[/api/without-memory]
+PASSED  tests/agent/test_wayloom.py::test_wayloom_has_its_own_portal_without_ovenlys_comparisons[/api/tool-search]
 PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-sales]
 PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-support]
 PASSED  tests/contract/test_answer.py::test_only_finance_can_hold_an_account_or_send_an_invoice[memory-install]
@@ -234,6 +238,29 @@ PASSED  tests/contract/test_tool_search.py::test_the_same_checks_apply_through_i
 PASSED  tests/contract/test_tool_search.py::test_the_same_checks_apply_through_it[memory-sales-call_tool-args6-NOT_FOUND]
 PASSED  tests/contract/test_tool_search.py::test_the_same_checks_apply_through_it[memory-sales-search_tools-args7-NOT_FOUND]
 PASSED  tests/contract/test_tool_search.py::test_nothing_found_says_what_to_do[memory]
+PASSED  tests/contract/test_wayloom.py::test_a_release_cannot_remove_what_product_promised_to_keep[memory]
+PASSED  tests/contract/test_wayloom.py::test_without_a_promise_the_whole_release_ships[memory]
+PASSED  tests/contract/test_wayloom.py::test_a_promise_that_names_no_service_comes_back_with_the_fix[memory]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-product-release_ship-args0]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-product-pause_test_site-args1]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-design-release_ship-args0]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-design-pause_test_site-args1]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-success-release_ship-args0]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-success-pause_test_site-args1]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-founder-release_ship-args0]
+PASSED  tests/contract/test_wayloom.py::test_only_engineering_ships_or_takes_the_test_site_down[memory-founder-pause_test_site-args1]
+PASSED  tests/contract/test_wayloom.py::test_engineering_and_design_do_not_make_promises[memory]
+PASSED  tests/contract/test_wayloom.py::test_a_bug_has_one_team_on_it[memory]
+PASSED  tests/contract/test_wayloom.py::test_handling_the_whole_project_is_turned_into_one_record[memory]
+PASSED  tests/contract/test_wayloom.py::test_the_head_whose_plan_is_crossed_decides_about_the_test_site[memory-approve-going down]
+PASSED  tests/contract/test_wayloom.py::test_the_head_whose_plan_is_crossed_decides_about_the_test_site[memory-decline-up]
+PASSED  tests/contract/test_wayloom.py::test_two_crossed_plans_need_both_heads[memory]
+PASSED  tests/contract/test_wayloom.py::test_its_own_plan_does_not_stop_engineering[memory]
+PASSED  tests/contract/test_wayloom.py::test_a_decision_needs_its_reason[memory]
+PASSED  tests/contract/test_wayloom.py::test_agents_read_nothing_about_ovens[memory]
+PASSED  tests/contract/test_wayloom.py::test_its_screens_speak_of_wayloom[memory]
+PASSED  tests/contract/test_wayloom.py::test_each_customers_tokens_work_only_on_its_own_server[memory]
+PASSED  tests/contract/test_wayloom.py::test_a_reset_empties_only_its_own_memory
 PASSED  tests/contract/test_web_search.py::test_results_come_back_with_links_and_marked_untrusted[memory]
 PASSED  tests/contract/test_web_search.py::test_the_same_question_again_uses_no_quota[memory]
 PASSED  tests/contract/test_web_search.py::test_private_details_never_leave[memory-is cust-nimbus solvent]
@@ -257,6 +284,9 @@ PASSED  tests/contract/test_web_search.py::test_an_odd_answer_and_a_missing_key_
 PASSED  tests/contract/test_web_search.py::test_a_web_page_is_no_source_for_a_lesson[memory]
 PASSED  tests/contract/test_web_search.py::test_searching_writes_nothing[memory]
 PASSED  tests/contract/test_web_search.py::test_an_unknown_token_cannot_search[memory]
+PASSED  tests/controlplane/test_offerings.py::test_only_a_ready_company_can_be_set_up_and_every_ready_one_has_a_card
+PASSED  tests/controlplane/test_offerings.py::test_every_kind_is_filled_in_and_a_known_company_keeps_its_own_topics
+PASSED  tests/controlplane/test_offerings.py::test_the_page_loads_its_two_files
 PASSED  tests/controlplane/test_onboard.py::test_write_env_changes_only_the_token_lines
 PASSED  tests/controlplane/test_onboard.py::test_write_env_starts_from_the_example_when_there_is_no_env
 PASSED  tests/controlplane/test_onboard.py::test_onboarding_gives_each_agent_its_own_token_and_the_same_one_every_time
@@ -273,6 +303,11 @@ PASSED  tests/controlplane/test_onboard.py::test_the_architecture_page_opens_fro
 PASSED  tests/controlplane/test_onboard.py::test_usage_shows_counts_and_drops_anything_else_the_server_sends
 PASSED  tests/controlplane/test_onboard.py::test_usage_never_shows_a_missing_count_as_zero
 PASSED  tests/controlplane/test_onboard.py::test_usage_counts_the_warranty_agent_once_it_joins
+PASSED  tests/controlplane/test_two_customers.py::test_each_customer_is_set_up_and_checked_on_its_own
+PASSED  tests/controlplane/test_two_customers.py::test_an_unknown_customer_sets_up_nothing
+PASSED  tests/controlplane/test_two_customers.py::test_the_two_share_no_token_port_or_database
+PASSED  tests/controlplane/test_two_customers.py::test_wayloom_starts_its_own_programs
+PASSED  tests/controlplane/test_two_customers.py::test_a_missing_second_database_says_what_to_do
 PASSED  tests/store/test_store.py::test_create_get_link_find[memory]
 PASSED  tests/store/test_store.py::test_write_and_event_are_one_transaction[memory]
 PASSED  tests/store/test_store.py::test_check_from_invoice_finds_promise_on_its_order[memory]
