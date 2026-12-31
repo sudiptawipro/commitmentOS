@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
     "commitmentos-accounts",
     "commitmentos-agent",
+    "commitmentos",
+    "httpx>=0.28",
     "python-dotenv>=1.0",
     "uvicorn>=0.30",
 ]
@@ -14,6 +16,7 @@ dependencies = [
 onboard = "commitmentos_controlplane.cli:main"
 
 [tool.uv.sources]
+commitmentos = { workspace = true }
 commitmentos-accounts = { workspace = true }
 commitmentos-agent = { workspace = true }
 

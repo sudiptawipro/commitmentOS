@@ -257,3 +257,50 @@ def test_the_architecture_page_opens_from_the_customers_page() -> None:
         page = client.get("/architecture").text
     tools = anyio.run(build_server(Store()).mcp.list_tools)
     assert f"{len(tools)} tools" in page and "let at = 1" in page
+
+
+COUNTS = {"ok": True, "since": "2026-12-30T04:30:00+00:00", "waiting": 1, "stopped": {"CROSSES_PLAN": 1, "PROMISE_IN_FORCE": 2},
+          "saved": {"promise": 1, "handling": 2, "decision": 1, "learned": 1, "plan": 1, "note": 1}}
+
+
+def usage_page(tmp_path: Path, answer: Any, join: bool = False) -> dict[str, Any]:
+    """What the browser receives when Ovenly's server answers like this."""
+    launcher = FakeLauncher()
+
+    async def read(url: str) -> Any:
+        assert url == "http://127.0.0.1:8765/data/usage"
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher), read_usage=read)
+    with TestClient(build_app(ob)) as client:
+        assert client.get("/api/usage").json() == {"customers": []}  # nothing before Ovenly is set up
+        ob.onboard()
+        if join:
+            ob.join()
+        [customer] = client.get("/api/usage").json()["customers"]
+    return customer
+
+
+def test_usage_shows_counts_and_drops_anything_else_the_server_sends(tmp_path: Path) -> None:
+    secret = "Free installation for Nimbus"
+    got = usage_page(tmp_path, COUNTS | {"items": [secret], "stopped": COUNTS["stopped"] | {secret: 4},
+                                         "saved": COUNTS["saved"] | {secret: 9}})
+    assert secret not in json.dumps(got) and "123" not in json.dumps(got)  # no text and no token
+    assert got["up"] and got["connected"] == got["agents"] == len(AGENTS)
+    assert (got["counts"]["saved"], got["counts"]["stopped"], got["counts"]["waiting"]) == (7, 3, 1)
+    assert got["counts"]["stopped_by_rule"][0] == {"name": "A promise is in force", "count": 2}
+
+
+def test_usage_never_shows_a_missing_count_as_zero(tmp_path: Path) -> None:
+    down = usage_page(tmp_path, OSError("refused"))
+    assert not down["up"] and down["counts"] is None and down["connected"] == 0
+    for answer in (None, {}, COUNTS | {"waiting": "Ravi is waiting"}, COUNTS | {"saved": {}}, COUNTS | {"since": "Ravi"}):
+        got = usage_page(tmp_path, answer)
+        assert got["up"] and got["counts"] is None
+
+
+def test_usage_counts_the_warranty_agent_once_it_joins(tmp_path: Path) -> None:
+    got = usage_page(tmp_path, COUNTS, join=True)
+    assert got["connected"] == got["agents"] == len(AGENTS) + 1

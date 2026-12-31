@@ -11,7 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif}
 h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;margin:0;text-wrap:balance}h1{font-size:36px;line-height:1.15}h2{font-size:23px}p{margin:0}.m{color:var(--muted)}
 .bar{display:flex;align-items:center;gap:12px;height:62px;padding:0 28px;background:#262624;color:#C9C6BA;font-weight:500;font-size:15px;white-space:nowrap}
-.bar b{font:600 19px var(--serif);color:#fff}.bar button{align-self:stretch;margin-left:22px;border:0;border-block:3px solid transparent;border-bottom-color:#D97757;background:none;color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer;padding:0}.bar a{color:#C9C6BA;text-decoration:none;margin-left:14px}.bar a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.bar span{margin-left:auto;font-size:14px}
+.bar b{font:600 19px var(--serif);color:#fff}.bar button[data-go]:not([aria-current]){border-bottom-color:transparent;color:#C9C6BA;font-weight:500}.bar button[data-go]:hover{color:#fff}.bar button{align-self:stretch;margin-left:22px;border:0;border-block:3px solid transparent;border-bottom-color:#D97757;background:none;color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer;padding:0}.bar a{color:#C9C6BA;text-decoration:none;margin-left:14px}.bar a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.bar span{margin-left:auto;font-size:14px}
 main{max-width:1080px;margin:auto;padding:36px 28px}
 .t{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap}
 .btn{font:600 16px Figtree,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:11px;padding:11px 19px;min-height:46px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
@@ -31,12 +31,15 @@ label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;col
 .acts{display:flex;gap:10px}
 @keyframes sp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#steps li.run::before{animation:none;border-right-color:var(--clay)}}
 .side{padding-top:12px}.side h2+p{margin-top:6px}.hint{font-size:15px;margin-top:14px}dl{margin:14px 0 0}dl div{padding:9px 0;border-top:1px solid var(--line)}dt{font-weight:600}dd{margin:1px 0 0;color:var(--muted);font-size:16px}.also{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.cust{padding:26px 28px;margin-bottom:22px}.cust header{display:grid;grid-template-columns:56px 1fr auto;gap:22px;align-items:center}.cust header h2{font-size:23px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0 0;border-block:1px solid var(--line)}.tiles div{padding:18px 20px;border-left:1px solid var(--line);display:flex;flex-direction:column-reverse;justify-content:flex-end}.tiles div:first-child{border-left:0;padding-left:0}.tiles dt{font-weight:400;font-size:15px;color:var(--muted)}.tiles dd{margin:0;color:var(--ink);font:500 36px/1.2 var(--serif)}.tiles small{font:400 16px Figtree,sans-serif;color:var(--muted);margin-left:6px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:22px}.split h3{font-size:16px;font-weight:600;margin:0 0 8px}.split ul{list-style:none;margin:0;padding:0}.split li{display:grid;grid-template-columns:minmax(0,190px) 1fr 28px;gap:12px;align-items:center;padding:5px 0;font-size:15px}.split li i{height:8px;border-radius:0 4px 4px 0;background:var(--clay)}.split li b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.foot{font-size:15px;margin-top:20px}
 .err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:13px 16px;margin-top:18px;font-size:16px}
-@media(max-width:820px){#steps li{grid-template-columns:1fr;gap:10px}.two{grid-template-columns:1fr}.row{grid-template-columns:56px 1fr}.row>:nth-child(n+3){grid-column:2;justify-self:start}.bar span{display:none}main{padding:32px 18px}.under{flex-direction:column;align-items:flex-start;gap:4px}}
+@media(max-width:820px){#steps li{grid-template-columns:1fr;gap:10px}.two{grid-template-columns:1fr}.row{grid-template-columns:56px 1fr}.row>:nth-child(n+3){grid-column:2;justify-self:start}.bar span{display:none}main{padding:32px 18px}.tiles{grid-template-columns:1fr 1fr}.tiles div:nth-child(odd){border-left:0;padding-left:0}.split{grid-template-columns:1fr;gap:22px}.bar{overflow-x:auto;padding:0 18px}.bar>*{flex:none}.cust header{grid-template-columns:56px 1fr}.cust header>:last-child{grid-column:1/-1}.under{flex-direction:column;align-items:flex-start;gap:4px}}
 </style>
 </head>
 <body>
-<div class="bar"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#D97757"/><path d="M9 10H19L14 19Z" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="9" cy="10" r="2.6" fill="#fff"/><circle cx="19" cy="10" r="2.6" fill="#fff"/><circle cx="14" cy="19" r="2.6" fill="#fff"/></svg><b>CommitmentOS</b><button type="button" data-go="list">Customers</button><a href="/architecture">How it fits together</a><span>CommitmentOS team</span></div>
+<div class="bar"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#D97757"/><path d="M9 10H19L14 19Z" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="9" cy="10" r="2.6" fill="#fff"/><circle cx="19" cy="10" r="2.6" fill="#fff"/><circle cx="14" cy="19" r="2.6" fill="#fff"/></svg><b>CommitmentOS</b><button type="button" data-go="list" aria-current="page">Customers</button><button type="button" data-go="usage">Usage and health</button><a href="/architecture">How it fits together</a><span>CommitmentOS team</span></div>
 <main>
   <section id="empty" hidden>
     <div class="t"><h1>Customers</h1></div>
@@ -75,10 +78,24 @@ label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;col
     <p class="err" id="why" hidden></p>
     <div class="under"><p class="m">We can see that Ovenly is running. We can't see what its memory holds.</p><button type="button" class="link" id="again">Set up again</button></div>
   </section>
+
+  <section id="usage" hidden>
+    <div class="t"><div><h1>Usage and health</h1><p class="m">How each customer's shared memory is doing, in counts. What it says stays with the customer.</p></div></div>
+    <p class="err" id="usageErr" role="alert" hidden></p>
+    <div id="customers"></div>
+    <div class="card empty" id="noUsage" hidden><h2>Nothing to show yet</h2><p class="m">Counts appear here once a customer is set up.</p><button type="button" class="btn pri" data-go="add">Add a customer</button></div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const show = v => { for (const id of ["empty", "add", "setup", "live"]) $(id).hidden = id !== v; scrollTo(0, 0); };
+const show = v => {
+  for (const id of ["empty", "add", "setup", "live", "usage"]) $(id).hidden = id !== v;
+  for (const b of document.querySelectorAll(".bar [data-go]")) (b.dataset.go === "usage") === (v === "usage") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  document.title = `${v === "usage" ? "Usage and health" : "Customers"} · CommitmentOS`;
+  history.replaceState(null, "", v === "usage" ? "#health" : location.pathname);
+  scrollTo(0, 0);
+  if (v === "usage") usage();
+};
 const get = async (url, opt) => (await fetch(url, opt)).json();
 let done = false;
 let busy = false;
@@ -164,14 +181,58 @@ async function setUp() {
   busy = false;
 }
 
+// Usage and health. The server sends counts only, so there is nothing else here to show.
+const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+function tile(label, value, note) {
+  return make("div", {}, make("dt", {textContent: label}), make("dd", {}, value ?? "–", ...(note ? [make("small", {textContent: note})] : [])));
+}
+function bars(title, rows, none) {
+  const most = Math.max(1, ...rows.map(r => r.count));
+  const list = rows.map(r => {
+    const bar = make("i", {ariaHidden: "true"});
+    bar.style.width = `${100 * r.count / most}%`;
+    return make("li", {}, make("span", {textContent: r.name}), bar, make("b", {textContent: r.count}));
+  });
+  return make("div", {}, make("h3", {textContent: title}), rows.length ? make("ul", {}, ...list) : make("p", {className: "m", textContent: none}));
+}
+function customer(c) {
+  const n = c.counts;
+  const well = c.up && n && c.connected === c.agents;
+  const status = !c.up ? "Server not answering" : !n ? "Server up, counts missing" : well ? "Server up" : "Server up, some agents can't connect";
+  const day = n && n.since ? new Date(n.since).toLocaleString([], {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"}) : "";
+  const at = new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"});
+  const card = make("article", {className: "card cust"},
+    make("header", {}, make("span", {className: "big", ariaHidden: "true", textContent: c.name[0]}), make("h2", {textContent: c.name}), make("span", {className: well ? "ok" : "no", textContent: status})),
+    make("dl", {className: "tiles"},
+      tile("Agents connected", c.up ? c.connected : null, c.up ? `of ${c.agents}` : ""),
+      tile("Items saved", n && n.saved), tile("Steps stopped", n && n.stopped), tile("Approvals waiting", n && n.waiting)));
+  if (n) card.append(make("div", {className: "split"}, bars("Items saved, by topic", n.saved_by_topic), bars("Steps stopped, by rule", n.stopped_by_rule, "No rule has stopped a step yet.")));
+  card.append(make("p", {className: "m foot", textContent: `${day ? `Counted since this memory started, ${day}. ` : ""}Checked at ${at}.`}));
+  return card;
+}
+let asked = 0;
+async function usage() {
+  const mine = ++asked;
+  let got = null;
+  try { got = await get("/api/usage"); } catch (e) { /* said below */ }
+  if (mine !== asked) return;
+  fail($("usageErr"), got ? "" : "This program stopped answering. Is `uv run onboard` still running?");
+  $("customers").replaceChildren(...(got ? got.customers : []).map(customer));
+  $("noUsage").hidden = !got || got.customers.length > 0;
+}
+const refresh = () => { if (!$("usage").hidden && !document.hidden) usage(); };
+setInterval(refresh, 10000);
+addEventListener("focus", refresh);
+
 document.addEventListener("click", ev => {
   const go = ev.target.closest("[data-go]");
-  if (go && !busy) { show(go.dataset.go === "add" ? "add" : done ? "live" : "empty"); }
+  if (go && !busy) { show(go.dataset.go === "usage" ? "usage" : go.dataset.go === "add" ? "add" : done ? "live" : "empty"); }
 });
 $("form").onsubmit = ev => { ev.preventDefault(); setUp(); };
 $("kind").onchange = () => { fail($("err")); pickKind(); };
 $("again").onclick = () => { fail($("err"), "Setting up again empties Ovenly's shared memory."); show("add"); };
 (async () => {
+  const wantsUsage = location.hash === "#health";
   const s = await get("/api/state");
   done = s.done;
   companies = s.companies;
@@ -179,6 +240,7 @@ $("again").onclick = () => { fail($("err"), "Setting up again empties Ovenly's s
   pickKind();
   if (done) { show("live"); await check(); setInterval(() => { if (!busy && !$("live").hidden) check().catch(() => {}); }, 15000); }
   else show("empty");
+  if (wantsUsage) show("usage");
 })();
 </script>
 </body>

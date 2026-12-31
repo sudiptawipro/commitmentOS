@@ -31,6 +31,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from commitmentos_controlplane.usage import counts_only, read_usage
+
 REPO = Path(__file__).resolve().parents[2]
 SERVER_PORT = 8765
 CONSOLE_PORT = 8766
@@ -249,6 +251,7 @@ class Onboarding:
     launcher: Any = None
     whoami: Whoami = whoami_over_mcp
     call_tools: CallTools = call_over_mcp
+    read_usage: Callable[[str], Awaitable[dict[str, Any] | None]] = read_usage
     tokens: dict[str, str] = field(default_factory=dict)
     done: bool = False
     step: int = 0  # which of the page's four steps is running, 0 when none is
@@ -353,23 +356,38 @@ class Onboarding:
 
     async def check(self) -> list[dict[str, Any]]:
         """whoami with each new token. A row is connected only if the server names the right agent."""
-        rows = []
-        for slot in AGENTS:
-            token = self.tokens.get(slot.env)
-            row = {"env": slot.env, "agent": slot.agent_id, "ok": False, "detail": "No token yet"}
-            if token:
-                try:
-                    got = await self.whoami(self.url, token)
-                except Exception as err:  # noqa: BLE001 - shown on the page, not hidden
-                    row["detail"] = f"Couldn't reach the server: {type(err).__name__}"
+        return [await self._check_one(slot) for slot in AGENTS]
+
+    async def _check_one(self, slot: AgentSlot) -> dict[str, Any]:
+        token = self.tokens.get(slot.env)
+        row = {"env": slot.env, "agent": slot.agent_id, "ok": False, "detail": "No token yet"}
+        if token:
+            try:
+                got = await self.whoami(self.url, token)
+            except Exception as err:  # noqa: BLE001 - shown on the page, not hidden
+                row["detail"] = f"Couldn't reach the server: {type(err).__name__}"
+            else:
+                if got.get("ok") and got.get("agent") == slot.agent_id:
+                    row.update(ok=True, detail=("whoami answered: auditor, reads only" if not got.get("may_write")
+                                                else f"whoami answered: {got['agent']}"))
                 else:
-                    if got.get("ok") and got.get("agent") == slot.agent_id:
-                        row.update(ok=True, detail=("whoami answered: auditor, reads only" if not got.get("may_write")
-                                                    else f"whoami answered: {got['agent']}"))
-                    else:
-                        row["detail"] = (got.get("error") or {}).get("message") or f"Answered as {got.get('agent')}"
-            rows.append(row)
-        return rows
+                    row["detail"] = (got.get("error") or {}).get("message") or f"Answered as {got.get('agent')}"
+        return row
+
+    async def usage(self) -> dict[str, Any]:
+        """Each customer's health and usage, in counts only. Ovenly is the one customer, once it is set up."""
+        if not self.done:
+            return {"customers": []}
+        slots = [s for s in (*AGENTS, JOINER) if self.tokens.get(s.env)]
+        up, counts, connected = True, None, 0
+        try:
+            counts = counts_only(await self.read_usage(self.url.removesuffix("/mcp") + "/data/usage"))
+        except Exception:  # noqa: BLE001 - shown on the page as a server that didn't answer
+            up = False
+        if up:
+            connected = sum([(await self._check_one(slot))["ok"] for slot in slots])
+        return {"customers": [{"name": "Ovenly", "up": up, "agents": len(slots), "connected": connected,
+                               "counts": counts}]}
 
     def state(self) -> dict[str, Any]:
         return {"done": self.done, "step": self.step, "took": dict(self.took), "endpoint": self.url, "agents": self.agents(),
