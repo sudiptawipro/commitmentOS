@@ -49,9 +49,11 @@ uv run console                # terminal 2: Ovenly's portal on http://127.0.0.1:
 
 If the pincode check fails, set `PINCODE_SOURCE=offline` in `.env`: the same tool then answers from a small built-in table of the demo's pincodes.
 
-Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8760, which starts with no customers. Add a customer shows the industries and groups it could serve: open **Equipment sales**, then **Set up Ovenly** writes the demo tokens into `.env`, resets the memory, starts the server and the portal, and checks each agent, showing each step as it happens. Stop `ovenly serve` and `console` in other terminals first.
+Or let one page do the last two steps: `uv run onboard` opens http://127.0.0.1:8760, which starts with no customers. Add a customer, then **Set up Ovenly** writes the demo tokens into `.env`, resets the memory, starts the server and the portal, and checks each agent, showing each step as it happens. Stop `ovenly serve` and `console` in other terminals first.
 
 **The tokens are demo values.** They are simple and the same on every try, so a retake needs nothing new: `sales-123`, `care-123`, `finance-123`, `install-123` and `auditor-123` for the agents, and `sales-head-123`, `care-head-123`, `finance-head-123` and `install-lead-123` for the heads. Each caller has its own, because the server tells callers apart by token. They are acceptable only because the server listens on this computer alone (127.0.0.1). Anywhere else, use long random values.
+
+On that page, **Add a customer** first shows the industries and groups CommitmentOS could serve. Open **Equipment sales** to get to **Set up Ovenly**; the others are examples.
 
 ## Tools
 
