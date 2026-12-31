@@ -230,6 +230,18 @@ details.more > div { position: absolute; left: 14px; right: 14px; bottom: calc(1
   #v-hood { gap: 10px; } .w-low { flex: 1; }
 }
 
+/* One chat open: a roomy box to type in, larger words, and lines short enough to read across a wide screen. */
+.panes2.one .team textarea { min-height: 76px; max-height: 42vh; font-size: 17px; line-height: 1.45; padding: 11px 14px; }
+.chatwrap:not(.with-answer) .panes2.one { --side: max(18px, calc((100% - 1120px) / 2)); }
+.chatwrap:not(.with-answer) .panes2.one :is(.log, .chips, form) { padding-left: var(--side); padding-right: var(--side); }
+.chatwrap:not(.with-answer) .panes2.one .ask { margin-left: var(--side); margin-right: var(--side); }
+.chatwrap:not(.with-answer) .panes2.one :is(.bubble, .ask) { font-size: 17px; }
+.chatwrap:not(.with-answer) .panes2.one .bubble { padding: 11px 15px; } .chatwrap:not(.with-answer) .panes2.one .bubble .who { font-size: 13.5px; }
+.chatwrap:not(.with-answer) .panes2.one :is(.under, .under .link, .chip-btn, .more summary) { font-size: 14.5px; }
+.chatwrap:not(.with-answer) .panes2.one details.more > div { left: var(--side); right: var(--side); }
+.with-answer .panes2.one .team textarea { max-height: 30vh; font-size: 16px; }
+.panes2.one .team form button.primary { min-height: 46px; padding: 0 22px; font-size: 16px; }
+
 /* What goes in memory: the pack's three layers */
 .ptest{margin:0 0 10px;font-size:15px}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}

@@ -260,3 +260,11 @@ def test_without_the_control_plane_the_agents_page_still_lists_who_connects(monk
     page = client.get("/api/agents").json()
     assert len(page["agents"]) == 5 and page["joiner"] is None
     assert "uv run onboard" in client.post("/api/joiner").json()["message"]
+
+
+def test_the_typing_box_grows_with_the_message():
+    """With one chat open, a long demo message is readable before it's sent: only the stylesheet limits the box."""
+    script = (ROOT_STATIC / "console.js").read_text(encoding="utf-8")
+    styles = (ROOT_STATIC / "views.css").read_text(encoding="utf-8")
+    assert "box.style.height = `${box.scrollHeight + 2}px`" in script
+    assert ".panes2.one .team textarea { min-height: 76px; max-height: 42vh;" in styles

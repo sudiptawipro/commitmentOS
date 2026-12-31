@@ -279,7 +279,10 @@ function paneShell(id) {
       <textarea id="msg-${esc(id)}" rows="1" placeholder="${esc(p.spec.placeholder || "")}"></textarea>
       <button class="primary" type="submit">Send</button></form>`;
   const box = el.querySelector("textarea");
-  const grow = () => { box.style.height = "auto"; box.style.height = `${Math.min(box.scrollHeight + 2, 150)}px`; };
+  // As tall as the message, so it can be read before it's sent; the stylesheet sets the most it may take.
+  const grow = () => { box.style.height = "auto"; box.style.height = `${box.scrollHeight + 2}px`; };
+  let across = 0;
+  new ResizeObserver(() => { if (box.clientWidth !== across) { across = box.clientWidth; grow(); } }).observe(box);
   box.addEventListener("input", grow);
   el.querySelector("[data-chips]").addEventListener("click", ev => {
     const chip = ev.target.closest(".chip-btn");

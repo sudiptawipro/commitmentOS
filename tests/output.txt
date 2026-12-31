@@ -1,4 +1,4 @@
-CommitmentOS test run: 277 passed, 0 failed (in-memory store, no model, no network)
+CommitmentOS test run: 278 passed, 0 failed (in-memory store, no model, no network)
 
 PASSED  tests/agent/test_alone.py::test_the_same_agent_without_memory_charges_what_was_promised_free
 PASSED  tests/agent/test_alone.py::test_each_try_starts_from_a_fresh_copy
@@ -13,6 +13,7 @@ PASSED  tests/agent/test_console.py::test_insights_leave_out_runs_from_before_th
 PASSED  tests/agent/test_console.py::test_every_view_fits_one_laptop_frame
 PASSED  tests/agent/test_console.py::test_the_agents_page_lets_one_more_agent_in
 PASSED  tests/agent/test_console.py::test_without_the_control_plane_the_agents_page_still_lists_who_connects
+PASSED  tests/agent/test_console.py::test_the_typing_box_grows_with_the_message
 PASSED  tests/agent/test_demo.py::test_the_nine_beats_run_in_order_from_a_blank_start[memory]
 PASSED  tests/agent/test_demo.py::test_the_tests_harness_tokens_cover_every_beat_pane
 PASSED  tests/agent/test_names.py::test_every_pane_uses_the_one_name_for_its_team
