@@ -220,7 +220,7 @@ def test_setup_from_the_page_connects_every_agent(tmp_path: Path) -> None:
     ob = Onboarding(repo=tmp_path, launcher=launcher, whoami=whoami_in_process(launcher))
     with TestClient(build_app(ob)) as client:
         page = client.get("/").text
-        assert "No customers yet" in page and "Set up Ovenly" in page  # it starts empty
+        assert "No customers yet" in page and "Who is joining?" in page  # it starts empty
         first = client.post("/api/onboard").json()
         assert first["ok"] and first["desktop"]["mcpServers"]["commitmentos-auditor"]["args"][-2:] == ["--as", "auditor"]
         assert all(r["ok"] for r in client.get("/api/check").json()["rows"])

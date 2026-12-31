@@ -34,6 +34,7 @@ label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;col
 .err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:13px 16px;margin-top:18px;font-size:16px}
 @media(max-width:820px){#steps li{grid-template-columns:1fr;gap:10px}.two{grid-template-columns:1fr}.row{grid-template-columns:56px 1fr}.row>:nth-child(n+3){grid-column:2;justify-self:start}.bar span{display:none}main{padding:32px 18px}.under{flex-direction:column;align-items:flex-start;gap:4px}}
 </style>
+<link rel="stylesheet" href="/offerings.css">
 </head>
 <body>
 <div class="bar"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#D97757"/><path d="M9 10H19L14 19Z" fill="none" stroke="#fff" stroke-width="1.4"/><circle cx="9" cy="10" r="2.6" fill="#fff"/><circle cx="19" cy="10" r="2.6" fill="#fff"/><circle cx="14" cy="19" r="2.6" fill="#fff"/></svg><b>CommitmentOS</b><button type="button" data-go="list">Customers</button><a href="/architecture">How it fits together</a><span>CommitmentOS team</span></div>
@@ -44,17 +45,28 @@ label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;col
   </section>
 
   <section id="add" hidden>
-    <div class="t"><h1>Add a customer</h1></div>
-    <div class="two">
-      <form class="card pad" id="form">
-        <label for="co">Company</label><input id="co" value="Ovenly" readonly>
-        <label for="kind">What kind of company</label><select id="kind"></select>
-        <label for="admin">Their admin</label><input id="admin" value="Priya, Ovenly" readonly>
-        <button type="submit" class="btn pri" id="go">Set up Ovenly</button>
-        <p class="m hint" id="hint"></p>
-        <p class="err" id="err" role="alert" hidden></p>
-      </form>
-      <div class="side" id="topics"><h2 id="topicsTitle"></h2><p class="m" id="topicsSub"></p><dl id="topicList"></dl><p class="m also" id="also"></p></div>
+    <div id="choose">
+      <div class="t"><div><h1>Who is joining?</h1><p class="m lead">CommitmentOS stops teams and their agents from breaking each other's promises. It fits any group where one person's step can undo what another agreed.</p></div></div>
+      <dl class="offers" id="offers"></dl>
+      <div class="kinds"><h2>Industries</h2><p class="m">Open one to see who joins and what its memory keeps. Those marked in green can be set up today. The rest are examples.</p><ul id="industries"></ul></div>
+      <div class="kinds"><h2>Groups building something together</h2><p class="m">It doesn't have to be a company with customers.</p><ul id="groups"></ul></div>
+    </div>
+    <div id="chosen" hidden>
+      <button type="button" class="link back" data-go="add">All industries and groups</button>
+      <div class="t"><div><h1 id="kindTitle" tabindex="-1"></h1><p class="m lead" id="kindLine"></p></div></div>
+      <div class="two">
+        <div>
+          <form class="card pad" id="form">
+            <label for="co">Company</label><input id="co" readonly>
+            <label for="admin">Their admin</label><input id="admin" readonly>
+            <button type="submit" class="btn pri" id="go"></button>
+            <p class="m hint">One click does the whole setup, in about ten seconds.</p>
+            <p class="err" id="err" role="alert" hidden></p>
+          </form>
+          <div class="story"><h2>Without it</h2><p class="m" id="without"></p><h2>With CommitmentOS</h2><p class="m" id="with"></p><h2>Who joins</h2><div class="chips" id="who"></div></div>
+        </div>
+        <div class="side" id="topics"><h2 id="topicsTitle"></h2><p class="m" id="topicsSub"></p><dl id="topicList"></dl><p class="m also" id="also"></p></div>
+      </div>
     </div>
   </section>
 
@@ -76,6 +88,7 @@ label{display:block;font-weight:600;margin:0 0 7px}input,select{font:inherit;col
     <div class="under"><p class="m">We can see that Ovenly is running. We can't see what its memory holds.</p><button type="button" class="link" id="again">Set up again</button></div>
   </section>
 </main>
+<script src="/offerings.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const show = v => { for (const id of ["empty", "add", "setup", "live"]) $(id).hidden = id !== v; scrollTo(0, 0); };
@@ -83,22 +96,6 @@ const get = async (url, opt) => (await fetch(url, opt)).json();
 let done = false;
 let busy = false;
 let companies = [];
-
-// What this kind of company's shared memory keeps. Only Ovenly's can be set up; the others are examples.
-function pickKind() {
-  const c = companies.find(x => x.id === $("kind").value);
-  $("topicsTitle").textContent = `What ${c.company}'s shared memory keeps`;
-  $("topicsSub").textContent = c.ready ? "These become the columns of its shared memory." : "An example. Not available yet.";
-  $("topicList").replaceChildren(...c.topics.map(t => {
-    const row = document.createElement("div");
-    row.append(Object.assign(document.createElement("dt"), {textContent: t.name}), Object.assign(document.createElement("dd"), {textContent: t.example}));
-    return row;
-  }));
-  $("also").textContent = c.also || ""; $("also").hidden = !c.also;
-  $("co").value = c.ready ? c.company : ""; $("admin").value = c.ready ? "Priya, Ovenly" : "";
-  $("go").disabled = !c.ready; $("go").textContent = c.ready ? "Set up Ovenly" : "Not available yet";
-  $("hint").textContent = c.ready ? "One click does the whole setup, in about ten seconds." : "Each kind of company starts with its own topics. Today only Ovenly's kind can be set up.";
-}
 
 // What each step really did, from the program that is doing it. Nothing is filled in before its step has run.
 const chip = (text, code, cls) => {
@@ -168,15 +165,13 @@ document.addEventListener("click", ev => {
   const go = ev.target.closest("[data-go]");
   if (go && !busy) { show(go.dataset.go === "add" ? "add" : done ? "live" : "empty"); }
 });
-$("form").onsubmit = ev => { ev.preventDefault(); setUp(); };
-$("kind").onchange = () => { fail($("err")); pickKind(); };
+$("form").onsubmit = ev => { ev.preventDefault(); setUp(chosen); };
 $("again").onclick = () => { fail($("err"), "Setting up again empties Ovenly's shared memory."); show("add"); };
 (async () => {
   const s = await get("/api/state");
   done = s.done;
   companies = s.companies;
-  $("kind").replaceChildren(...companies.map(c => new Option(c.ready ? c.name : `${c.name} (example)`, c.id)));
-  pickKind();
+  await loadOfferings();
   if (done) { show("live"); await check(); setInterval(() => { if (!busy && !$("live").hidden) check().catch(() => {}); }, 15000); }
   else show("empty");
 })();
