@@ -15,9 +15,10 @@ from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.routing import Route
 
+from commitmentos_controlplane.offerings import catalogue
 from commitmentos_controlplane.onboard import Onboarding
 from commitmentos_controlplane.topics import COMPANIES
 
@@ -47,6 +48,12 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
 
     async def architecture(request: Request) -> HTMLResponse:
         return HTMLResponse(ARCHITECTURE.read_text(encoding="utf-8"))
+
+    async def offerings(request: Request) -> JSONResponse:
+        return JSONResponse(catalogue())
+
+    async def offerings_file(request: Request) -> FileResponse:
+        return FileResponse(PAGE.with_name(request.url.path.lstrip("/")), headers={"Cache-Control": "no-cache"})
 
     async def state(request: Request) -> JSONResponse:
         return JSONResponse(ob.state() | {"desktop": desktop_block(), "companies": COMPANIES})
@@ -80,6 +87,9 @@ def build_app(onboarding: Onboarding | None = None) -> Starlette:
     app = Starlette(routes=[
         Route("/", page),
         Route("/architecture", architecture),
+        Route("/offerings.js", offerings_file),
+        Route("/offerings.css", offerings_file),
+        Route("/api/offerings", offerings),
         Route("/api/state", state),
         Route("/api/onboard", onboard, methods=["POST"]),
         Route("/api/check", check),

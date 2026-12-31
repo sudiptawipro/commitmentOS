@@ -1,0 +1,13 @@
+/* Add a customer: what CommitmentOS offers, who it could be for, and one kind opened up. */
+.lead{font-size:19px;max-width:44em;margin-top:8px;white-space:pre-line}
+.offers{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin:0 0 44px;padding:22px 0;border-block:1px solid var(--line)}
+.offers div{padding:0;border:0}.offers dt{font:500 20px/1.25 var(--serif)}.offers dd{margin:6px 0 0;font-size:15px}
+.kinds{margin-bottom:40px}.kinds h2+p{margin:4px 0 16px}
+.kinds ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.kinds li{display:grid}
+.kind{font:inherit;color:inherit;text-align:left;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:5px}
+.kind:hover{border-color:var(--muted)}.kind b{font:500 20px/1.25 var(--serif)}.kind .m{font-size:15px}
+.kind.can{border-color:var(--good)}.kind .ok{font-size:15px;margin-top:auto;padding-top:7px}
+.back{padding:0;margin-bottom:12px;min-height:32px}#kindTitle:focus{outline:0}
+.story h2{font-size:20px}.story p{margin-top:4px}.story h2:not(:first-child){margin-top:20px}.story .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.story .chip{font-size:15px}
+#form+.story{margin-top:26px;padding:0 6px}#form[hidden]+.story{margin-top:0;padding:28px 32px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
+@media(max-width:900px){.offers,.kinds ul{grid-template-columns:1fr 1fr}}@media(max-width:600px){.offers,.kinds ul{grid-template-columns:1fr}.offers{gap:18px}}

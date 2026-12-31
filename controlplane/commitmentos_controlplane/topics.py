@@ -11,6 +11,7 @@ from typing import Any
 COMPANIES: list[dict[str, Any]] = [
     {
         "id": "equipment", "name": "B2B equipment seller", "company": "Ovenly", "ready": True,
+        "admin": "Priya, Ovenly",
         "topics": [
             {"kind": "promise", "name": "Promises", "example": "Installation is free on the 40-oven order"},
             {"kind": "handling", "name": "Being handled", "example": "Customer care is on the late-oven complaint"},
